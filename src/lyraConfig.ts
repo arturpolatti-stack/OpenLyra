@@ -1,0 +1,78 @@
+/**
+ * LYRA Engine Configuration
+ *
+ * Stored in localStorage under 'lyra_config'.
+ * The single user-facing knob is `teamSize`, which maps to the internal
+ * attendee threshold used by the immovability engine. Everything else is
+ * derived — no raw numeric thresholds are exposed in the UI.
+ */
+
+export type TeamSize = 'small' | 'medium' | 'large'
+
+export interface LYRAConfig {
+  /**
+   * How the user describes their typical meeting environment:
+   *   'small'  — solo, pair, or pod (≤5 people).  Threshold: 4
+   *   'medium' — growing team (6–20 people).        Threshold: 6
+   *   'large'  — org-wide or cross-functional.      Threshold: 8  (default)
+   *
+   * Used to set the minimum attendee count at which an event is treated
+   * as institutionally fixed without any learned history.
+   */
+  teamSize: TeamSize
+
+  /**
+   * Whether to call /api/normalize for model-quality title translation
+   * before inference. Disable to use local regex only (faster, offline).
+   * Default: true
+   */
+  useModelNormalization: boolean
+}
+
+const STORAGE_KEY = 'lyra_config'
+
+// Internal threshold mapping — not exposed in config or UI
+const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
+  small:  4,
+  medium: 6,
+  large:  8,
+}
+
+// Immovability score threshold is fixed at 0.5 — not user-adjustable
+export const IMMOVABILITY_SCORE_THRESHOLD = 0.5
+
+const DEFAULTS: LYRAConfig = {
+  teamSize: 'large',
+  useModelNormalization: true,
+}
+
+export function getConfig(): LYRAConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return { ...DEFAULTS }
+    const saved = JSON.parse(raw) as Partial<LYRAConfig>
+    return { ...DEFAULTS, ...saved }
+  } catch {
+    return { ...DEFAULTS }
+  }
+}
+
+/**
+ * Returns the attendee count above which a meeting is treated as immovable
+ * without any learned history, derived from the user's teamSize setting.
+ */
+export function getImmovableAttendeeThreshold(): number {
+  try { return ATTENDEE_THRESHOLD[getConfig().teamSize] }
+  catch { return ATTENDEE_THRESHOLD.large }
+}
+
+export function setConfig(patch: Partial<LYRAConfig>): void {
+  try {
+    const current = getConfig()
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
+  } catch { /* silent */ }
+}
+
+export function resetConfig(): void {
+  try { localStorage.removeItem(STORAGE_KEY) } catch { /* silent */ }
+}
