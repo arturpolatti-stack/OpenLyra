@@ -11,6 +11,7 @@ import { INFERENCE_KEYWORDS as KW } from './keywords'
 import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
 import { durationMinutes as durationMin } from './time'
+import { THRESHOLDS } from './thresholds'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -149,6 +150,16 @@ export function classifyEvent(
   const [winClass, winScore] = ranked[0]
 
   if (winScore.score === 0) return null // low — don't classify, don't surface
+
+  // Two people and no title evidence is not a meeting until proven otherwise:
+  // staying unclassified is better than a confident-looking wrong guess.
+  if (
+    winClass === 'collaborative' &&
+    !hasTitleEvidence(winScore) &&
+    (event.attendees?.length ?? 0) <= THRESHOLDS.inference.ambiguousPairMaxAttendees
+  ) {
+    return null
+  }
 
   // 'high' needs title evidence. Circumstance alone is a guess and is
   // surfaced as an assumption.

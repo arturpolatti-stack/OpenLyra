@@ -72,6 +72,7 @@ export interface CalendarEvent {
   endTime: string // HH:MM (24h)
   location: string | null
   description?: string
+  /** Everyone invited, including the person themselves. */
   attendees: string[]
   isAllDay?: boolean
   nature?: EventNature
