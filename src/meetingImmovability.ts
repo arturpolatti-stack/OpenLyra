@@ -15,7 +15,7 @@ import type { CalendarEvent } from './types'
 import { HARDCODED_IMMOVABLE_PATTERNS } from './keywords'
 import { getStorage } from './storage'
 import { buildHeaders, fetchWithTimeout } from './network'
-import { getImmovableAttendeeThreshold } from './lyraConfig'
+import { getConfig, getImmovableAttendeeThreshold } from './lyraConfig'
 import { THRESHOLDS } from './thresholds'
 import { hasKeyword } from './textMatch'
 
@@ -284,13 +284,20 @@ function immovableEndpointFromBackendUrl(backendUrl: string): string {
  * Syncs local sightings to the backend so patterns persist across devices.
  * Fire-and-forget: never blocks the engine or the UI.
  * Call once after recordSightings completes.
+ *
+ * Calendar titles are personal data, so this is opt-in: nothing is sent
+ * unless the person agreed (`setConfig({ syncConsent: true })`). The consent
+ * is read from storage on every call, so withdrawing it takes effect at once.
+ * Returns whether a request was started.
  */
 export function syncImmovabilityToBackend(
   events: CalendarEvent[],
   today: string,
   backendUrl = '/api/immovable-patterns',
   authToken?: string,
-): void {
+): boolean {
+  if (!getConfig().syncConsent) return false
+
   const sightings = events
     .filter(e => !e.isAllDay && e.title)
     .map(e => ({
@@ -299,7 +306,7 @@ export function syncImmovabilityToBackend(
       today,
     }))
 
-  if (sightings.length === 0) return
+  if (sightings.length === 0) return false
 
   const endpoint = immovableEndpointFromBackendUrl(backendUrl)
 
@@ -307,5 +314,6 @@ export function syncImmovabilityToBackend(
     method: 'POST',
     headers: buildHeaders(endpoint, authToken),
     body: JSON.stringify({ sightings }),
-  }).catch(() => { /* network failures are silent — localStorage is the source of truth */ })
+  }).catch(() => { /* network failures are silent — local storage is the source of truth */ })
+  return true
 }

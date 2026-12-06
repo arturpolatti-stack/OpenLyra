@@ -27,6 +27,15 @@ export interface LyraConfig {
    * Default: true
    */
   useModelNormalization: boolean
+
+  /**
+   * Whether the person agreed to upload their learned meeting patterns
+   * (title patterns and attendee counts) to the backend so they follow them
+   * across devices. Off until the host asks and the person says yes;
+   * `syncImmovabilityToBackend` does nothing while it is off.
+   * Default: false
+   */
+  syncConsent: boolean
 }
 
 import { getStorage } from './storage'
@@ -43,6 +52,7 @@ const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
 const DEFAULTS: LyraConfig = {
   teamSize: 'large',
   useModelNormalization: true,
+  syncConsent: false,
 }
 
 /** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
@@ -56,6 +66,8 @@ function sanitizeConfig(raw: unknown): LyraConfig {
   if (typeof saved.useModelNormalization === 'boolean') {
     config.useModelNormalization = saved.useModelNormalization
   }
+  // Only a literal `true` counts: anything else, including a corrupt value, means no consent.
+  config.syncConsent = saved.syncConsent === true
   return config
 }
 

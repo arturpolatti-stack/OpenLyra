@@ -11,7 +11,8 @@ import {
   EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS,
   type ImmovabilityRecord,
 } from './meetingImmovability'
-import { setStorage } from './storage'
+import { getStorage, setStorage } from './storage'
+import { setConfig } from './lyraConfig'
 import type { CalendarEvent } from './rulesEngine'
 
 // ─── localStorage stub ────────────────────────────────────────────────────────
@@ -163,6 +164,33 @@ describe('getImmovableList', () => {
 // ─── Backend sync ────────────────────────────────────────────────────────────
 
 describe('syncImmovabilityToBackend', () => {
+  beforeEach(() => setConfig({ syncConsent: true }))
+
+  it('sends nothing without consent, and reports it', () => {
+    setConfig({ syncConsent: false })
+    const fetchMock = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://backend.example.com')).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('stops as soon as consent is withdrawn', () => {
+    const fetchMock = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://b.example.com')).toBe(true)
+    setConfig({ syncConsent: false })
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://b.example.com')).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a corrupt stored consent value as no consent', () => {
+    getStorage().setItem('lyra_config', JSON.stringify({ syncConsent: 'yes' }))
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY)).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('accepts a backend origin and posts to /api/immovable-patterns with auth', () => {
     const fetchMock = vi.fn().mockResolvedValue({})
     vi.stubGlobal('fetch', fetchMock)
