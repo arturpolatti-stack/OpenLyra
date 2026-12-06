@@ -30,6 +30,14 @@ export const THRESHOLDS = {
   deceptiveSafety: { maxMeetingMin: 4 * 60, minMarginMin: 15 },
   weekShape: { criticalHeavyDays: 3, slackWorkMin: 4 * 60, minDaysForNoSlack: 4 },
 
+  /** In-app suggestions shown next to an event. */
+  suggestions: {
+    minBufferBeforeHighStakesMin: 15,
+    suggestedBufferMin: 30,
+    minFocusBlockMin: 60,
+    suggestedFocusBlockMin: 90,
+  },
+
   /** Meeting immovability: scores are 0–1 and a meeting is immovable from `scoreThreshold`. */
   immovability: {
     scoreThreshold: 0.5,

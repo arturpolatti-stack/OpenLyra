@@ -159,6 +159,28 @@ export const EN_COPY: Copy = {
     },
   },
 
+  eventClassLabels: {
+    'high-stakes': 'High-stakes',
+    'deep-work': 'Deep work',
+    collaborative: 'Collaborative',
+    administrative: 'Administrative',
+    social: 'Social',
+    personal: 'Personal',
+    travel: 'Travel',
+    recovery: 'Recovery',
+  },
+
+  suggestions: {
+    genericTitle: 'This event has a generic title — a specific name helps Lyra read your day more accurately.',
+    buffer: (minutesBefore, suggestedMin) =>
+      `Only ${minutesBefore}min before this — looks high-stakes. Want to add a ${suggestedMin}-min buffer?`,
+    highStakesDescription: 'This looks like a high-stakes event. A brief description helps Lyra give better context before it.',
+    focusTooShort: (minutes, suggestedMin) =>
+      `This focus block is only ${minutes}min — not enough for real depth. Worth extending to ${suggestedMin}min?`,
+    collaborativeNoAttendees: 'This looks like a team event but has no attendees — adding them helps Lyra track your collaboration load.',
+    invitePrompt: 'Should someone else be in this?',
+  },
+
   headlines: {
     overcommitment: day => `${day} looks like it breaks.`,
     fragmentation: day => `${day} is too scattered to be productive.`,
