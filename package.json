@@ -2,6 +2,7 @@
   "name": "lyra-engine",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "The scheduling rules engine behind Lyra, an iPhone calendar product.",
   "type": "module",
   "scripts": {

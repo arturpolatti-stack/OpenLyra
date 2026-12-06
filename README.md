@@ -108,4 +108,8 @@ I designed and built Lyra myself, working with AI coding agents. The product
 thesis, the rules and the decisions about what the engine may say, and when it
 should stay quiet, are mine.
 
+## License
+
+[MIT](LICENSE) © 2026 Artur Polatti
+
 — Artur Polatti · [polatti.me](https://polatti.me)
