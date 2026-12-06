@@ -10,6 +10,7 @@
 
 import { enrichEvents, type EventNature } from './eventInference'
 import { preScanWeek, preScanWeekAsync, type WeekPreScan } from './calendarPreScan'
+import { getConfig } from './lyraConfig'
 import { sanitizeEvents } from './sanitizeEvents'
 import { recordSightings, isImmovable, assessImmovability } from './meetingImmovability'
 
@@ -1195,18 +1196,23 @@ function normalizeEndpointFromBackendUrl(backendUrl?: string): string | undefine
 }
 
 /**
- * Async entry point — calls /api/normalize for model-quality translation,
+ * Async entry point — unless `useModelNormalization` is off, calls /api/normalize for model-quality translation,
  * falls back to local regex if unavailable. Use this in the production app.
  */
 export async function analyzeWeekAsync(
   input: CalendarEvent[],
-  options: { backendUrl?: string; authToken?: string } = {},
+  options: { backendUrl?: string; authToken?: string; useModelNormalization?: boolean } = {},
 ): Promise<WeekAnalysis> {
   const rawEvents = sanitizeEvents(input)
-  const preScan = await preScanWeekAsync(
-    rawEvents,
-    normalizeEndpointFromBackendUrl(options.backendUrl),
-    options.authToken,
-  )
+
+  // Titles only leave the device when the user has opted in (default: on, see lyraConfig).
+  const useModel = options.useModelNormalization ?? getConfig().useModelNormalization
+  const preScan = useModel
+    ? await preScanWeekAsync(
+        rawEvents,
+        normalizeEndpointFromBackendUrl(options.backendUrl),
+        options.authToken,
+      )
+    : preScanWeek(rawEvents)
   return _runAnalysis(rawEvents, preScan)
 }

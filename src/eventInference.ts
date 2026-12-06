@@ -135,11 +135,21 @@ function effectiveTitle(event: CalendarEvent): string {
 
 // ─── Corrections (user feedback loop) ────────────────────────────────────────
 
+const EVENT_CLASSES = new Set<string>(Object.keys(EVENT_CLASS_LABELS))
+
+/** Stored JSON is untrusted: only entries mapping to a known EventClass survive. */
 function getCorrections(): Record<string, EventClass> {
+  // Null-prototype object so keys such as "__proto__" are plain data.
+  const result: Record<string, EventClass> = Object.create(null)
   try {
     const raw = localStorage.getItem('lyra_event_corrections')
-    return raw ? (JSON.parse(raw) as Record<string, EventClass>) : {}
-  } catch { return {} }
+    const parsed: unknown = raw ? JSON.parse(raw) : null
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return result
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === 'string' && EVENT_CLASSES.has(value)) result[key] = value as EventClass
+    }
+  } catch { /* fall through with whatever was valid */ }
+  return result
 }
 
 export function saveCorrection(
@@ -155,9 +165,8 @@ export function saveCorrection(
 
     // Append to correction log (capped at 100 entries)
     type LogEntry = { ts: number; eventId: string; title: string; correction: EventClass }
-    const log: LogEntry[] = JSON.parse(
-      localStorage.getItem('lyra_correction_log') ?? '[]',
-    )
+    const parsedLog: unknown = JSON.parse(localStorage.getItem('lyra_correction_log') ?? '[]')
+    const log: LogEntry[] = Array.isArray(parsedLog) ? (parsedLog as LogEntry[]) : []
     log.push({ ts: Date.now(), eventId, title: titlePattern, correction: correctedClass })
     localStorage.setItem('lyra_correction_log', JSON.stringify(log.slice(-100)))
   } catch { /* silent fail */ }
@@ -173,16 +182,16 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   const hour = startHour(event)
   const attendees = event.attendees?.length ?? 0
 
-  const s = (_cls: EventClass): ClassScore => ({ score: 0, signals: [] })
+  const s = (): ClassScore => ({ score: 0, signals: [] })
   const scores: Record<EventClass, ClassScore> = {
-    'high-stakes':    s('high-stakes'),
-    'deep-work':      s('deep-work'),
-    'collaborative':  s('collaborative'),
-    'administrative': s('administrative'),
-    'social':         s('social'),
-    'personal':       s('personal'),
-    'travel':         s('travel'),
-    'recovery':       s('recovery'),
+    'high-stakes':    s(),
+    'deep-work':      s(),
+    'collaborative':  s(),
+    'administrative': s(),
+    'social':         s(),
+    'personal':       s(),
+    'travel':         s(),
+    'recovery':       s(),
   }
 
   function add(cls: EventClass, pts: number, signal: string) {
