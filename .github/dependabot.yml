@@ -10,6 +10,9 @@ updates:
         patterns: ['vitest', '@vitest/*']
       eslint:
         patterns: ['eslint', '@eslint/*', 'typescript-eslint']
+      # react and react-dom must have the same version, and @types/* follow them.
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
     ignore:
       # typescript-eslint does not support TypeScript 6 or newer yet
       # (peer range >=4.8.4 <6.1.0): the lint step breaks. Revisit when it does.
