@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { setStorage } from './storage'
 import { analyzeWeekAsync, type CalendarEvent } from './rulesEngine'
 import { preScanWeekAsync } from './calendarPreScan'
 import { canSendCredentials, buildHeaders, parseNormalizedTitles } from './network'
@@ -14,10 +15,10 @@ const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
 const store: Record<string, string> = {}
 beforeEach(() => {
   Object.keys(store).forEach(k => delete store[k])
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store[k] ?? null,
-    setItem: (k: string, v: string) => { store[k] = v },
-    removeItem: (k: string) => { delete store[k] },
+  setStorage({
+    getItem: k => store[k] ?? null,
+    setItem: (k, v) => { store[k] = v },
+    removeItem: k => { delete store[k] },
   })
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })

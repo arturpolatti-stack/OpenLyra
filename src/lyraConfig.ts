@@ -1,5 +1,5 @@
 /**
- * LYRA Engine Configuration
+ * Lyra engine configuration
  *
  * Stored via the injectable storage (see storage.ts) under 'lyra_config'.
  * The single user-facing knob is `teamSize`, which maps to the internal
@@ -9,7 +9,7 @@
 
 export type TeamSize = 'small' | 'medium' | 'large'
 
-export interface LYRAConfig {
+export interface LyraConfig {
   /**
    * How the user describes their typical meeting environment:
    *   'small'  — solo, pair, or pod (≤5 people).  Threshold: 4
@@ -40,13 +40,13 @@ const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
   large:  8,
 }
 
-const DEFAULTS: LYRAConfig = {
+const DEFAULTS: LyraConfig = {
   teamSize: 'large',
   useModelNormalization: true,
 }
 
 /** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
-function sanitizeConfig(raw: unknown): LYRAConfig {
+function sanitizeConfig(raw: unknown): LyraConfig {
   const config = { ...DEFAULTS }
   if (typeof raw !== 'object' || raw === null) return config
   const saved = raw as Record<string, unknown>
@@ -59,7 +59,7 @@ function sanitizeConfig(raw: unknown): LYRAConfig {
   return config
 }
 
-export function getConfig(): LYRAConfig {
+export function getConfig(): LyraConfig {
   try {
     const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULTS }
@@ -77,7 +77,7 @@ export function getImmovableAttendeeThreshold(): number {
   return ATTENDEE_THRESHOLD[getConfig().teamSize]
 }
 
-export function setConfig(patch: Partial<LYRAConfig>): void {
+export function setConfig(patch: Partial<LyraConfig>): void {
   try {
     const current = getConfig()
     getStorage().setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))

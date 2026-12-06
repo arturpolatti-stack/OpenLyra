@@ -1,5 +1,7 @@
 # Lyra engine
 
+[![CI](https://github.com/arturpolatti-stack/OpenLyra/actions/workflows/ci.yml/badge.svg)](https://github.com/arturpolatti-stack/OpenLyra/actions/workflows/ci.yml)
+
 The scheduling rules engine behind **Lyra**, an iPhone calendar product.
 Lyra reads your week and says one true thing about it, or nothing at all.
 
@@ -9,10 +11,14 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # 11 test files, 156 tests
+npm test              # 13 test files, 168 tests
 npm run typecheck
 npm run lint
+npm run check         # lint + typecheck + tests with coverage thresholds
 ```
+
+Requires Node 20 or newer. The engine has one runtime dependency
+(`tinyld`, for language detection) and runs in Node, browsers and WebViews.
 
 ## What it does
 
@@ -22,7 +28,7 @@ secondary insight. An insight is a headline, the facts behind it and **one**
 concrete fix.
 
 ```ts
-import { analyzeWeek } from './src/rulesEngine'
+import { analyzeWeek } from './src'
 
 const { insight } = analyzeWeek(events)
 // insight.headline → "Monday looks like it breaks."
@@ -31,6 +37,17 @@ const { insight } = analyzeWeek(events)
 ```
 
 ## The pipeline
+
+```mermaid
+flowchart LR
+  A[Calendar events] --> B[sanitizeEvents]
+  B --> C[Pre-scan<br/>language + normalise]
+  C --> D[Inference<br/>what is each event?]
+  D --> E[10 day rules<br/>+ 1 week rule]
+  E --> F[Triage<br/>rank + suppress]
+  F --> G[Immovability check<br/>is the fix possible?]
+  G --> H[Insight or silence]
+```
 
 Every week passes through the same steps:
 
@@ -69,11 +86,13 @@ Every week passes through the same steps:
 
 | Area | Files |
 | --- | --- |
+| Public API | `index.ts`, the only module hosts should import |
 | Entry points | `rulesEngine.ts` (`analyzeWeek`, `analyzeWeekAsync`) |
 | Domain types | `types.ts` |
 | Rules (one pure function each) | `rules/*.ts`, registered in `rules/index.ts` |
 | Tunable numbers | `thresholds.ts` |
 | Keyword and pattern lists | `keywords.ts` |
+| Per-event nudges | `suggestions.ts` |
 | Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
 | User-facing wording | `copy/` (`en.ts`, `pt-BR.ts`; the `Copy` contract is in `copy/types.ts`) |
 | Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
@@ -91,7 +110,7 @@ catalog. Rules pass facts (numbers, titles, durations) and never build
 sentences. English and Brazilian Portuguese ship in the box:
 
 ```ts
-import { analyzeWeek, PT_BR_COPY } from './src/rulesEngine'
+import { analyzeWeek, PT_BR_COPY } from './src'
 
 analyzeWeek(events, { copy: PT_BR_COPY }).insight.headline
 // → "Segunda-feira parece que vai quebrar."
@@ -136,8 +155,25 @@ does, it stays quiet.
   edge cases.
 - **Unit tests** for the pre-scan and the immovability model.
 
-Immovability is learnt across weeks and stored in `localStorage`, so the
-tests run in jsdom.
+Learned state goes through the injectable store, so tests run in plain Node
+with a fresh in-memory store per test (`src/test/setup.ts`). `npm run
+test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
+
+## Known limits
+
+- Event ids must be unique per occurrence. Some calendar providers reuse one
+  identifier for every instance of a recurring event; the host must make them
+  unique before calling the engine.
+- Keyword matching is a word-start heuristic, so a few false positives remain
+  (`demo` also matches `Democracy`). It is deliberately simple and auditable.
+- `syncImmovabilityToBackend` sends title patterns to a backend you configure.
+  Only call it after the person has agreed to sync.
+- Nothing here is published to npm: `package.json` exposes `src/index.ts` for
+  bundlers, and there is no build step.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## How it was made
 
@@ -150,7 +186,3 @@ should stay quiet, are mine.
 [MIT](LICENSE) © 2026 Artur Polatti
 
 — Artur Polatti · [polatti.me](https://polatti.me)
-
-## License
-
-[MIT](LICENSE) © 2026 Artur Polatti

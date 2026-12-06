@@ -21,15 +21,6 @@ export function formatDuration(minutes: number): string {
   return `${h}h${m}m`
 }
 
-export function formatMinutes(minutes: number): string {
-  return `${minutes}min`
-}
-
-export function dayLabel(date: string): string {
-  const d = new Date(date + 'T12:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'long' })
-}
-
 /** Returns sorted events for a day, filtering all-day events */
 export function timedEvents(events: CalendarEvent[]): CalendarEvent[] {
   return events

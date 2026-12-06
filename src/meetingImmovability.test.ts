@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   recordSightings,
   isImmovable,
@@ -11,6 +11,7 @@ import {
   EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS,
   type ImmovabilityRecord,
 } from './meetingImmovability'
+import { setStorage } from './storage'
 import type { CalendarEvent } from './rulesEngine'
 
 // ─── localStorage stub ────────────────────────────────────────────────────────
@@ -18,15 +19,11 @@ import type { CalendarEvent } from './rulesEngine'
 const store: Record<string, string> = {}
 beforeEach(() => {
   Object.keys(store).forEach(k => delete store[k])
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store[k] ?? null,
-    setItem: (k: string, v: string) => { store[k] = v },
-    removeItem: (k: string) => { delete store[k] },
+  setStorage({
+    getItem: k => store[k] ?? null,
+    setItem: (k, v) => { store[k] = v },
+    removeItem: k => { delete store[k] },
   })
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -293,8 +290,8 @@ describe('createImmovabilityAssessor', () => {
   it('reads the learned records once, however many events it assesses', () => {
     let reads = 0
     const base = { ...store }
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => { reads++; return base[k] ?? null },
+    setStorage({
+      getItem: k => { reads++; return base[k] ?? null },
       setItem: () => {},
       removeItem: () => {},
     })
