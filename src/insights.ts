@@ -6,7 +6,9 @@
 
 import type { CalendarEvent, Flag, Insight } from './types'
 import type { Copy } from './copy'
-import { assessImmovability } from './meetingImmovability'
+import type { ImmovabilityAssessment } from './meetingImmovability'
+
+export type AssessImmovability = (event: CalendarEvent) => ImmovabilityAssessment
 
 export function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
   const day = copy.dayLabel(date)
@@ -40,12 +42,16 @@ function hasStructuralSignals(event: CalendarEvent): boolean {
  * immovable-but-mandatory. Returns null when no structural data is present
  * (legacy events keep today's fix copy exactly).
  */
-function structuralFix(involved: CalendarEvent[], copy: Copy): string | null {
+function structuralFix(
+  involved: CalendarEvent[],
+  copy: Copy,
+  assess: AssessImmovability,
+): string | null {
   const structural = involved.filter(hasStructuralSignals)
   if (structural.length === 0) return null
 
   const assessed = involved
-    .map(e => ({ event: e, assessment: assessImmovability(e) }))
+    .map(e => ({ event: e, assessment: assess(e) }))
     .sort((a, b) => a.assessment.score - b.assessment.score)
 
   // Escapability beats movability: declining removes the load entirely.
@@ -67,7 +73,7 @@ function structuralFix(involved: CalendarEvent[], copy: Copy): string | null {
 /**
  * Redundancy validator — second reasoning pass before delivering the insight.
  *
- * Walks the ranked flag list and for each candidate:
+ * Takes the top-ranked flag and checks its fix is actionable:
  *   - If ALL affected events are immovable → keep the flag (it's still a real
  *     problem) but rewrite the fix so it's actionable given the constraint.
  *     If one of them is escapable (user is optional), say so — "you can't
@@ -76,44 +82,43 @@ function structuralFix(involved: CalendarEvent[], copy: Copy): string | null {
  *     target the most-movable event when structural signals are available.
  *
  * This ensures the engine never tells the user to reschedule something that
- * cannot be rescheduled.
+ * cannot be rescheduled. With no flags it returns `allClear`.
  */
 export function validateAndRefineInsight(
   rankedFlags: Array<{ flag: Flag; date: string }>,
-  immovableEventIds: Set<string>,
-  fallback: Insight,
-  eventsById: Map<string, CalendarEvent>,
+  immovableEventIds: ReadonlySet<string>,
+  allClear: Insight,
+  eventsById: ReadonlyMap<string, CalendarEvent>,
   copy: Copy,
+  assess: AssessImmovability,
 ): Insight {
-  for (const { flag, date } of rankedFlags) {
-    const insight = buildInsight(flag, date, copy)
+  const top = rankedFlags[0]
+  if (!top) return allClear
 
-    // No affected events recorded → treat as movable, return as-is
-    if (flag.eventIds.length === 0) return insight
+  const { flag, date } = top
+  const insight = buildInsight(flag, date, copy)
 
-    const involved = flag.eventIds
-      .map(id => eventsById.get(id))
-      .filter((e): e is CalendarEvent => e !== undefined)
+  // No affected events recorded → treat as movable, return as-is
+  if (flag.eventIds.length === 0) return insight
 
-    const allImmovable = flag.eventIds.every(id => immovableEventIds.has(id))
+  const involved = flag.eventIds
+    .map(id => eventsById.get(id))
+    .filter((e): e is CalendarEvent => e !== undefined)
 
-    if (allImmovable) {
-      // Even an immovable set can have an escape hatch: the user is optional.
-      const escapable = involved.find(e => assessImmovability(e).isEscapable)
-      return {
-        ...insight,
-        fix: escapable
-          ? copy.immovableButOptional(escapable.title)
-          : (copy.immovableFixes[flag.ruleId] ?? insight.fix),
-        isAdaptedForImmovable: true,
-      }
+  if (flag.eventIds.every(id => immovableEventIds.has(id))) {
+    // Even an immovable set can have an escape hatch: the user is optional.
+    const escapable = involved.find(e => assess(e).isEscapable)
+    return {
+      ...insight,
+      fix: escapable
+        ? copy.immovableButOptional(escapable.title)
+        : (copy.immovableFixes[flag.ruleId] ?? insight.fix),
+      isAdaptedForImmovable: true,
     }
-
-    const refined = structuralFix(involved, copy)
-    return refined ? { ...insight, fix: refined } : insight
   }
 
-  return fallback
+  const refined = structuralFix(involved, copy, assess)
+  return refined ? { ...insight, fix: refined } : insight
 }
 
 /**

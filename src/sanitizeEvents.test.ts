@@ -30,6 +30,19 @@ describe('sanitizeEvents', () => {
     expect(Number.isNaN(r.days[0]?.totalWorkMinutes ?? 0)).toBe(false)
   })
 
+  it('fills in missing attendees and location instead of crashing the rules', () => {
+    const loose = ev({ attendees: undefined as unknown as string[], location: undefined as unknown as null })
+    const [e] = sanitizeEvents([loose])
+    expect(e.attendees).toEqual([])
+    expect(e.location).toBeNull()
+    expect(() => analyzeWeek([loose])).not.toThrow()
+  })
+
+  it('drops attendees that are not strings', () => {
+    const [e] = sanitizeEvents([ev({ attendees: ['a@x.com', 7, null] as unknown as string[] })])
+    expect(e.attendees).toEqual(['a@x.com'])
+  })
+
   it('keeps all-day events and valid events untouched', () => {
     const list = [ev({ id: 'x', isAllDay: true, startTime: '', endTime: '' }), ev({ id: 'y' })]
     expect(sanitizeEvents(list)).toEqual(list)

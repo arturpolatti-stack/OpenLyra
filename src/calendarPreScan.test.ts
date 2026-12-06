@@ -158,3 +158,14 @@ describe('preScanWeek — week summary', () => {
     expect(scan.events.map(e => e.eventId)).toEqual(['a', 'b', 'c'])
   })
 })
+
+describe('preScanWeek — normalisation map', () => {
+  it.each([
+    ['Aeropuerto', 'airport'],
+    ['Presentación', 'presentation'],
+    ['Présentation', 'presentation'],
+    ['Descanso', 'rest break'],
+  ])('normalises %s', (title, expected) => {
+    expect(preScanWeek([makeEvent({ title })]).events[0].normalizedTitle.toLowerCase()).toBe(expected)
+  })
+})

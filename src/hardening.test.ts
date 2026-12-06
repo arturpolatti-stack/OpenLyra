@@ -127,3 +127,31 @@ describe('localStorage validation', () => {
     expect(classifyEvent(ev({ id: 'e2', title: 'zzz', attendees: [] }))?.signals).not.toContain('user:correction')
   })
 })
+
+describe('all-clear insight', () => {
+  it('is marked so callers do not mistake it for a real overcommitment warning', async () => {
+    const { analyzeWeek } = await import('./rulesEngine')
+    const calm = analyzeWeek([ev({ title: 'Reading', startTime: '10:00', endTime: '11:00' })])
+    expect(calm.insight.isAllClear).toBe(true)
+  })
+
+  it('is not set on a real finding', async () => {
+    const { analyzeWeek } = await import('./rulesEngine')
+    const day = Array.from({ length: 6 }, (_, i) =>
+      ev({ id: `m${i}`, title: 'Sync', startTime: `${8 + i * 2}:00`, endTime: `${9 + i * 2}:50`, attendees: ['a@x.com', 'b@x.com'] }))
+    expect(analyzeWeek(day).insight.isAllClear).toBeUndefined()
+  })
+})
+
+describe('sighting date', () => {
+  it('does not depend on the order events arrive in', async () => {
+    const { analyzeWeek } = await import('./rulesEngine')
+    const mon = ev({ id: 'mon', title: 'Standup', date: '2026-05-18' })
+    const fri = ev({ id: 'fri', title: 'Standup', date: '2026-05-22' })
+    analyzeWeek([mon, fri])
+    const first = store.lyra_immovable_meetings
+    Object.keys(store).forEach(k => delete store[k])
+    analyzeWeek([fri, mon])
+    expect(store.lyra_immovable_meetings).toBe(first)
+  })
+})
