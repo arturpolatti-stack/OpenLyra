@@ -15,7 +15,9 @@ import type { CalendarEvent } from './types'
 import { HARDCODED_IMMOVABLE_PATTERNS } from './keywords'
 import { getStorage } from './storage'
 import { buildHeaders, fetchWithTimeout } from './network'
-import { getImmovableAttendeeThreshold, IMMOVABILITY_SCORE_THRESHOLD } from './lyraConfig'
+import { getImmovableAttendeeThreshold } from './lyraConfig'
+import { THRESHOLDS } from './thresholds'
+import { hasKeyword } from './textMatch'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -35,28 +37,24 @@ const STORAGE_KEY = 'lyra_immovable_meetings'
 const MAX_RECORDS = 200
 
 // Default attendee threshold — overridden at runtime by lyraConfig
-const DEFAULT_IMMOVABLE_ATTENDEES = 8
+const IMM = THRESHOLDS.immovability
 
-// ── Structural calibrations (starting values — tune from beta data) ──────────
-// The user organizes the event: they control it, so immovability is capped low
-// no matter what title patterns or learned signals say (user confirmation wins).
-export const ORGANIZER_SCORE_CAP = 0.2
-// Non-declined external attendees: cross-company coordination is expensive
-// to reschedule, so immovability rises meaningfully.
-export const EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS = 0.25
+// Re-exported for hosts and tests; the values live in thresholds.ts.
+export const ORGANIZER_SCORE_CAP = IMM.organizerScoreCap
+export const EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS = IMM.externalAttendeeBonus
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function patternKey(title: string): string {
   return title
     .toLowerCase()
-    .replace(/[^\w\s]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
 function matchesHardcoded(key: string): boolean {
-  return HARDCODED_IMMOVABLE_PATTERNS.some(p => key.includes(p))
+  return hasKeyword(key, HARDCODED_IMMOVABLE_PATTERNS)
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -93,24 +91,19 @@ function saveRecords(records: ImmovabilityRecord[]): void {
   } catch { /* silent */ }
 }
 
+/** Score of the first tier whose minimum is reached (tiers are sorted high to low). */
+function tierScore(value: number, tiers: ReadonlyArray<{ min: number; score: number }>): number {
+  return tiers.find(t => value >= t.min)?.score ?? 0
+}
+
 function computeScore(record: ImmovabilityRecord): number {
   if (record.confirmedByUser) return 1.0
 
   let score = 0
-
-  // Hardcoded institutional pattern
-  if (matchesHardcoded(record.titlePattern)) score += 0.50
-
-  // Attendee count (at peak)
-  const a = record.attendeeHighWaterMark
-  if (a >= DEFAULT_IMMOVABLE_ATTENDEES) score += 0.35
-  else if (a >= 6) score += 0.25
-  else if (a >= 4) score += 0.10
-
+  if (matchesHardcoded(record.titlePattern)) score += IMM.hardcodedPatternScore
+  score += tierScore(record.attendeeHighWaterMark, IMM.attendeeTiers)
   // Recurrence bonus — the more times we've seen it, the more certain we are
-  if (record.seenCount >= 8)      score += 0.20
-  else if (record.seenCount >= 4) score += 0.12
-  else if (record.seenCount >= 2) score += 0.06
+  score += tierScore(record.seenCount, IMM.recurrenceTiers)
 
   return Math.min(score, 1.0)
 }
@@ -162,7 +155,7 @@ export function recordSightings(events: CalendarEvent[], today: string): void {
 // ─── Structural immovability assessment ──────────────────────────────────────
 
 export interface ImmovabilityAssessment {
-  score: number        // 0–1; >= IMMOVABILITY_SCORE_THRESHOLD = immovable
+  score: number        // 0–1; >= THRESHOLDS.immovability.scoreThreshold = immovable
   isImmovable: boolean
   isEscapable: boolean // the user is an optional attendee — they can skip even an immovable event
 }
@@ -178,57 +171,68 @@ function liveAttendeeCount(event: CalendarEvent): number {
   return event.attendees?.length ?? 0
 }
 
+export interface ImmovabilityAssessor {
+  assess(event: CalendarEvent): ImmovabilityAssessment
+  isImmovable(event: CalendarEvent): boolean
+}
+
 /**
- * Full immovability assessment combining learned/soft signals with structural
- * facts from the calendar provider. Structural facts dominate inference:
+ * Builds an assessor that reads the learned records and the configured
+ * attendee threshold once, so assessing many events does not re-parse
+ * storage for each of them.
  *
- *   - confirmedByUser → 1.0, always (existing behavior, wins over everything)
+ * It combines learned/soft signals with structural facts from the calendar
+ * provider. Structural facts dominate inference:
+ *
+ *   - confirmedByUser → 1.0, always (wins over everything)
  *   - isOrganizer     → score capped at ORGANIZER_SCORE_CAP (the user controls it)
  *   - external non-declined attendees → +EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS
  *   - isOptional      → isEscapable: a distinct dimension, not blended into score
  *                       (an all-hands is immovable AND skippable)
  *
  * Every structural adjustment is gated on the field being present, so events
- * without structural data (old fixtures, EventKit edge cases) score exactly
- * as they did before.
+ * without structural data score from learned signals alone.
  */
-export function assessImmovability(event: CalendarEvent): ImmovabilityAssessment {
-  const isEscapable = event.isOptional === true
+export function createImmovabilityAssessor(): ImmovabilityAssessor {
+  const records = new Map(loadRecords().map(r => [r.titlePattern, r]))
+  const attendeeThreshold = getImmovableAttendeeThreshold()
 
-  if (event.isAllDay) return { score: 0, isImmovable: false, isEscapable }
+  function assess(event: CalendarEvent): ImmovabilityAssessment {
+    const isEscapable = event.isOptional === true
 
-  const key = patternKey(event.title)
-  const record = loadRecords().find(r => r.titlePattern === key)
+    if (event.isAllDay) return { score: 0, isImmovable: false, isEscapable }
 
-  // User confirmation always wins — even over the organizer cap.
-  if (record?.confirmedByUser) return { score: 1.0, isImmovable: true, isEscapable }
+    const key = patternKey(event.title)
+    const record = records.get(key)
 
-  const threshold = (() => { try { return getImmovableAttendeeThreshold() } catch { return DEFAULT_IMMOVABLE_ATTENDEES } })()
+    // User confirmation always wins — even over the organizer cap.
+    if (record?.confirmedByUser) return { score: 1.0, isImmovable: true, isEscapable }
 
-  let score: number
-  if (liveAttendeeCount(event) >= threshold) score = 1.0
-  else if (matchesHardcoded(key)) score = 1.0
-  else score = record?.score ?? 0
+    let score: number
+    if (liveAttendeeCount(event) >= attendeeThreshold) score = 1.0
+    else if (matchesHardcoded(key)) score = 1.0
+    else score = record?.score ?? 0
 
-  // Structural adjustments — each gated on the field being present.
-  if (event.attendeeDetails?.some(a => a.isExternal && a.responseStatus !== 'declined')) {
-    score = Math.min(score + EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS, 1.0)
+    // Structural adjustments — each gated on the field being present.
+    if (event.attendeeDetails?.some(a => a.isExternal && a.responseStatus !== 'declined')) {
+      score = Math.min(score + EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS, 1.0)
+    }
+    if (event.isOrganizer === true) {
+      score = Math.min(score, ORGANIZER_SCORE_CAP)
+    }
+
+    return { score, isImmovable: score >= IMM.scoreThreshold, isEscapable }
   }
-  if (event.isOrganizer === true) {
-    score = Math.min(score, ORGANIZER_SCORE_CAP)
-  }
 
-  return {
-    score,
-    isImmovable: score >= IMMOVABILITY_SCORE_THRESHOLD,
-    isEscapable,
-  }
+  return { assess, isImmovable: event => assess(event).isImmovable }
 }
 
-/**
- * Returns true when a single event should be treated as immovable.
- * Thin wrapper over assessImmovability for existing call sites.
- */
+/** One-off assessment. Prefer `createImmovabilityAssessor` when assessing many events. */
+export function assessImmovability(event: CalendarEvent): ImmovabilityAssessment {
+  return createImmovabilityAssessor().assess(event)
+}
+
+/** Returns true when a single event should be treated as immovable. */
 export function isImmovable(event: CalendarEvent): boolean {
   return assessImmovability(event).isImmovable
 }
@@ -266,7 +270,7 @@ export function confirmImmovable(titlePattern: string, today: string): void {
  */
 export function getImmovableList(): ImmovabilityRecord[] {
   return loadRecords()
-    .filter(r => r.score >= 0.5 || r.confirmedByUser)
+    .filter(r => r.score >= IMM.scoreThreshold || r.confirmedByUser)
     .sort((a, b) => b.score - a.score || b.seenCount - a.seenCount)
 }
 

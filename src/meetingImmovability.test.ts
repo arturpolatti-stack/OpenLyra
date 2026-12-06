@@ -5,6 +5,7 @@ import {
   confirmImmovable,
   getImmovableList,
   syncImmovabilityToBackend,
+  createImmovabilityAssessor,
   assessImmovability,
   ORGANIZER_SCORE_CAP,
   EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS,
@@ -270,5 +271,36 @@ describe('assessImmovability', () => {
     expect(small.score).toBe(0)
     expect(small.isImmovable).toBe(false)
     expect(small.isEscapable).toBe(false)
+  })
+})
+
+// ─── Accented patterns and one-time storage reads ────────────────────────────
+
+describe('accented title patterns', () => {
+  it('treats an accented institutional pattern as immovable', () => {
+    expect(isImmovable(makeEvent({ title: 'Reunião geral' }))).toBe(true)
+    expect(isImmovable(makeEvent({ title: 'Avaliação anual' }))).toBe(true)
+  })
+
+  it('keeps accents in the stored pattern key', () => {
+    recordSightings([makeEvent({ title: 'Reunião de diretoria' })], TODAY)
+    const raw = JSON.parse(store['lyra_immovable_meetings']) as ImmovabilityRecord[]
+    expect(raw[0].titlePattern).toBe('reunião de diretoria')
+  })
+})
+
+describe('createImmovabilityAssessor', () => {
+  it('reads the learned records once, however many events it assesses', () => {
+    let reads = 0
+    const base = { ...store }
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => { reads++; return base[k] ?? null },
+      setItem: () => {},
+      removeItem: () => {},
+    })
+    const assessor = createImmovabilityAssessor()
+    const readsAfterSetup = reads
+    for (let i = 0; i < 25; i++) assessor.assess(makeEvent({ id: `e${i}`, title: `Event ${i}` }))
+    expect(reads).toBe(readsAfterSetup)
   })
 })

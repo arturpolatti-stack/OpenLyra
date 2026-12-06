@@ -4,15 +4,18 @@
 
 import type { WeekPreScan } from './calendarPreScan'
 
-export type EventClass =
-  | 'deep-work'
-  | 'collaborative'
-  | 'high-stakes'
-  | 'administrative'
-  | 'social'
-  | 'personal'
-  | 'travel'
-  | 'recovery'
+export const EVENT_CLASSES = [
+  'deep-work',
+  'collaborative',
+  'high-stakes',
+  'administrative',
+  'social',
+  'personal',
+  'travel',
+  'recovery',
+] as const
+
+export type EventClass = (typeof EVENT_CLASSES)[number]
 
 export type InferenceConfidence = 'high' | 'medium' | 'low'
 
@@ -108,6 +111,7 @@ export interface Insight {
   fix: string         // single concrete action
   affectedDate: string
   affectedEventIds: string[]
+  isAllClear?: boolean              // true when nothing needs attention (ruleId/severity are placeholders)
   isAdaptedForImmovable?: boolean  // true when fix was rewritten around a fixed meeting
   isPendingInviteJudgment?: boolean // true when a pending (needsAction) invite is what breaks the day
   pendingEventId?: string           // the pending invite that tips the analysis to critical

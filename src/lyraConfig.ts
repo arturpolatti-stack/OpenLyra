@@ -40,9 +40,6 @@ const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
   large:  8,
 }
 
-// Immovability score threshold is fixed at 0.5 — not user-adjustable
-export const IMMOVABILITY_SCORE_THRESHOLD = 0.5
-
 const DEFAULTS: LYRAConfig = {
   teamSize: 'large',
   useModelNormalization: true,
@@ -77,8 +74,7 @@ export function getConfig(): LYRAConfig {
  * without any learned history, derived from the user's teamSize setting.
  */
 export function getImmovableAttendeeThreshold(): number {
-  try { return ATTENDEE_THRESHOLD[getConfig().teamSize] }
-  catch { return ATTENDEE_THRESHOLD.large }
+  return ATTENDEE_THRESHOLD[getConfig().teamSize]
 }
 
 export function setConfig(patch: Partial<LYRAConfig>): void {

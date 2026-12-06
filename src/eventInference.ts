@@ -8,8 +8,9 @@
 
 import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from './types'
 import { INFERENCE_KEYWORDS as KW } from './keywords'
+import { findKeyword } from './textMatch'
+import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
 import { toMinutes as toMin, durationMinutes as durationMin } from './time'
-import { getStorage } from './storage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -44,9 +45,7 @@ function startHour(event: CalendarEvent): number {
 }
 
 function matchKw(title: string, cls: EventClass): string | null {
-  // Prefer normalizedTitle (English) when available for consistent matching
-  const t = title.toLowerCase()
-  return KW[cls].find(k => t.includes(k)) ?? null
+  return findKeyword(title.toLowerCase(), KW[cls])
 }
 
 function effectiveTitle(event: CalendarEvent): string {
@@ -55,42 +54,7 @@ function effectiveTitle(event: CalendarEvent): string {
 
 // ─── Corrections (user feedback loop) ────────────────────────────────────────
 
-const EVENT_CLASSES = new Set<string>(Object.keys(EVENT_CLASS_LABELS))
-
-/** Stored JSON is untrusted: only entries mapping to a known EventClass survive. */
-function getCorrections(): Record<string, EventClass> {
-  // Null-prototype object so keys such as "__proto__" are plain data.
-  const result: Record<string, EventClass> = Object.create(null)
-  try {
-    const raw = getStorage().getItem('lyra_event_corrections')
-    const parsed: unknown = raw ? JSON.parse(raw) : null
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return result
-    for (const [key, value] of Object.entries(parsed)) {
-      if (typeof value === 'string' && EVENT_CLASSES.has(value)) result[key] = value as EventClass
-    }
-  } catch { /* fall through with whatever was valid */ }
-  return result
-}
-
-export function saveCorrection(
-  eventId: string,
-  titlePattern: string,
-  correctedClass: EventClass,
-): void {
-  try {
-    const corrections = getCorrections()
-    corrections[eventId] = correctedClass
-    corrections[titlePattern.toLowerCase().trim()] = correctedClass
-    getStorage().setItem('lyra_event_corrections', JSON.stringify(corrections))
-
-    // Append to correction log (capped at 100 entries)
-    type LogEntry = { ts: number; eventId: string; title: string; correction: EventClass }
-    const parsedLog: unknown = JSON.parse(getStorage().getItem('lyra_correction_log') ?? '[]')
-    const log: LogEntry[] = Array.isArray(parsedLog) ? (parsedLog as LogEntry[]) : []
-    log.push({ ts: Date.now(), eventId, title: titlePattern, correction: correctedClass })
-    getStorage().setItem('lyra_correction_log', JSON.stringify(log.slice(-100)))
-  } catch { /* silent fail */ }
-}
+export { saveCorrection }
 
 // ─── Core classifier ──────────────────────────────────────────────────────────
 
@@ -173,11 +137,13 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
  * Main classification function.
  * Returns null when confidence is 'low' (caller should treat event as unclassified).
  */
-export function classifyEvent(event: CalendarEvent): EventNature | null {
+export function classifyEvent(
+  event: CalendarEvent,
+  corrections: ReadonlyMap<string, EventClass> = loadCorrections(),
+): EventNature | null {
   // User corrections take absolute precedence
-  const corrections = getCorrections()
-  const byId    = corrections[event.id]
-  const byTitle = corrections[event.title.toLowerCase().trim()]
+  const byId    = corrections.get(event.id)
+  const byTitle = corrections.get(correctionTitleKey(event.title))
 
   if (byId || byTitle) {
     return {
@@ -317,11 +283,10 @@ export function getInvitePrompt(
  * Enriches a list of events with nature classifications.
  * Returns new event objects — originals are not mutated.
  */
-export function enrichEvents(
-  events: CalendarEvent[],
-): Array<CalendarEvent & { nature?: EventNature }> {
+export function enrichEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const corrections = loadCorrections() // read the store once, not once per event
   return events.map(event => {
-    const nature = classifyEvent(event)
+    const nature = classifyEvent(event, corrections)
     return nature ? { ...event, nature } : { ...event }
   })
 }

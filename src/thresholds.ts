@@ -29,6 +29,30 @@ export const THRESHOLDS = {
   protectedWork: { meetingsBeforeMin: 4 * 60, minBlockMin: 60, minMarginMin: 15 },
   deceptiveSafety: { maxMeetingMin: 4 * 60, minMarginMin: 15 },
   weekShape: { criticalHeavyDays: 3, slackWorkMin: 4 * 60, minDaysForNoSlack: 4 },
+
+  /** Meeting immovability: scores are 0–1 and a meeting is immovable from `scoreThreshold`. */
+  immovability: {
+    scoreThreshold: 0.5,
+    /** Attendee count treated as institutionally fixed when the user has not set a team size. */
+    defaultAttendeeThreshold: 8,
+    hardcodedPatternScore: 0.5,
+    /** Learned score by peak attendee count, first match wins. */
+    attendeeTiers: [
+      { min: 8, score: 0.35 },
+      { min: 6, score: 0.25 },
+      { min: 4, score: 0.1 },
+    ],
+    /** Learned score by number of days a pattern was seen, first match wins. */
+    recurrenceTiers: [
+      { min: 8, score: 0.2 },
+      { min: 4, score: 0.12 },
+      { min: 2, score: 0.06 },
+    ],
+    /** The user organizes the event, so they control it: immovability is capped. */
+    organizerScoreCap: 0.2,
+    /** Non-declined external attendees make rescheduling expensive. */
+    externalAttendeeBonus: 0.25,
+  },
 } as const
 
 export const hoursLabel = (min: number): string => `${min / 60}h`

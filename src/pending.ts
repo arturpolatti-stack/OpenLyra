@@ -28,10 +28,10 @@ export function runAnalysis(
   const confirmed = rawEvents.filter(e => e.isPending !== true)
 
   const baseline = runCore(confirmed, preScan, true, copy)
-  if (pending.length === 0) return baseline.analysis
+  if (pending.length === 0) return baseline
 
   // A critical baseline outranks any pending-invite judgment.
-  if (baseline.analysis.insight.severity === 'critical') return baseline.analysis
+  if (baseline.insight.severity === 'critical') return baseline
 
   // Attribute by adding pending invites one at a time, chronologically.
   const chronological = [...pending].sort((a, b) =>
@@ -43,18 +43,18 @@ export function runAnalysis(
     added.push(pendingEvent)
     const hypothetical = runCore([...confirmed, ...added], preScan, false, copy)
 
-    if (hypothetical.analysis.insight.severity === 'critical') {
+    if (hypothetical.insight.severity === 'critical') {
       const confirmedById = new Map(confirmed.map(e => [e.id, e]))
       return {
-        ...baseline.analysis,
-        insight: buildPendingInviteInsight(pendingEvent, hypothetical.analysis.insight, confirmedById, copy),
-        secondaryInsight: baseline.usedFallback
-          ? baseline.analysis.secondaryInsight
-          : baseline.analysis.insight,
+        ...baseline,
+        insight: buildPendingInviteInsight(pendingEvent, hypothetical.insight, confirmedById, copy),
+        secondaryInsight: baseline.insight.isAllClear
+          ? baseline.secondaryInsight
+          : baseline.insight,
       }
     }
   }
 
   // No pending invite tips the week to critical → silence is also a judgment.
-  return baseline.analysis
+  return baseline
 }

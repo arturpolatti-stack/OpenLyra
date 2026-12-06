@@ -7,7 +7,7 @@ import type { WeekPreScan } from './calendarPreScan'
 import type { Copy } from './copy'
 import type { RuleContext } from './rules'
 import { enrichEvents } from './eventInference'
-import { recordSightings, isImmovable } from './meetingImmovability'
+import { recordSightings, createImmovabilityAssessor } from './meetingImmovability'
 import { DAY_RULES, checkBadWeekShape } from './rules'
 import { scoreFlag, suppressReason } from './triage'
 import { validateAndRefineInsight } from './insights'
@@ -20,7 +20,7 @@ export function runCore(
   preScan: WeekPreScan,
   recordPatterns: boolean,
   copy: Copy,
-): { analysis: WeekAnalysis; usedFallback: boolean } {
+): WeekAnalysis {
   const ctx: RuleContext = { copy }
   const preScanById = new Map(preScan.events.map(e => [e.eventId, e]))
 
@@ -33,11 +33,16 @@ export function runCore(
   // ── Step 2: Record immovability sightings & build immovable ID set ────────
   // Sightings are skipped for hypothetical runs (pending-invite simulation)
   // so unaccepted invites never pollute the learning store.
-  const today = rawEvents[0]?.date ?? new Date().toISOString().split('T')[0]
-  if (recordPatterns) recordSightings(rawEvents, today)
+  if (recordPatterns && rawEvents.length > 0) {
+    // Earliest date, so the result does not depend on the order events arrive in.
+    const sightingDate = rawEvents.reduce((min, e) => (e.date < min ? e.date : min), rawEvents[0].date)
+    recordSightings(rawEvents, sightingDate)
+  }
 
+  // Learned records are read once, after the sightings above are stored.
+  const immovability = createImmovabilityAssessor()
   const immovableEventIds = new Set(
-    rawEvents.filter(e => isImmovable(e)).map(e => e.id),
+    rawEvents.filter(e => immovability.isImmovable(e)).map(e => e.id),
   )
 
   // ── Step 3: Enrich events with inferred nature ────────────────────────────
@@ -92,7 +97,7 @@ export function runCore(
   // Second reasoning pass: before delivering the insight, confirm the fix
   // is actionable. If all affected events are immovable, rewrite the fix
   // to work around the constraint rather than suggesting the impossible.
-  const fallbackInsight: Insight = {
+  const allClearInsight: Insight = {
     ruleId: 'overcommitment',
     severity: 'warning',
     confidence: 'high',
@@ -102,6 +107,7 @@ export function runCore(
     fix: copy.allClear.fix,
     affectedDate: days[0]?.date ?? '',
     affectedEventIds: [],
+    isAllClear: true,
   }
 
   // ── Suppression: remove low-confidence warnings before selecting primary ──
@@ -109,7 +115,14 @@ export function runCore(
 
   const eventsById = new Map(events.map(e => [e.id, e]))
 
-  const insight = validateAndRefineInsight(surfaceableFlags, immovableEventIds, fallbackInsight, eventsById, copy)
+  const insight = validateAndRefineInsight(
+    surfaceableFlags,
+    immovableEventIds,
+    allClearInsight,
+    eventsById,
+    copy,
+    immovability.assess,
+  )
 
   // Secondary insight: next-ranked flag that is distinct from the primary rule
   const secondaryCandidate = surfaceableFlags.find(({ flag }) => flag.ruleId !== insight.ruleId)
@@ -117,21 +130,19 @@ export function runCore(
     ? validateAndRefineInsight(
         surfaceableFlags.filter(f => f.flag.ruleId !== insight.ruleId),
         immovableEventIds,
-        fallbackInsight,
+        allClearInsight,
         eventsById,
         copy,
+        immovability.assess,
       )
     : undefined
 
   return {
-    analysis: {
-      days,
-      flags: weekFlags,
-      insight,
-      secondaryInsight,
-      preScan,
-      immovableIds: [...immovableEventIds],
-    },
-    usedFallback: surfaceableFlags.length === 0,
+    days,
+    flags: weekFlags,
+    insight,
+    secondaryInsight,
+    preScan,
+    immovableIds: [...immovableEventIds],
   }
 }
