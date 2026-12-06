@@ -1,0 +1,96 @@
+/*
+ * Lyra design tokens.
+ * Values match the iPhone app. Components read only these variables,
+ * so a theme is a single :root override.
+ */
+:root {
+  /* Ink scale, darkest to lightest */
+  --ink-0: #080808;
+  --ink-1: #0e0e0e;
+  --ink-2: #181818;
+  --ink-3: #2a2a2a;
+  --ink-4: #252525;
+  --ink-5: #303030;
+  --ink-6: #565656;
+  --ink-7: #888888;
+  --ink-8: #aaaaaa;
+  --ink-9: #d0d0d0;
+  --ink-10: #e0e0e0;
+  --ink-11: #f5f5f5;
+  --ink-12: #ffffff;
+
+  /* Semantic surfaces and text */
+  --surface-page: var(--ink-0);
+  --surface-card: var(--ink-2);
+  --surface-raised: var(--ink-3);
+  --border-subtle: var(--ink-4);
+  --border-strong: var(--ink-5);
+  --text-primary: var(--ink-10);
+  --text-strong: var(--ink-11);
+  --text-secondary: var(--ink-7);
+  --text-label: var(--ink-6);
+
+  /* Signals */
+  --signal-ok: #3a7a50;
+  --signal-ok-bg: #0a1a10;
+  --signal-warn: #9a8848;
+  --signal-warn-bg: #1a1600;
+  --signal-err: #7a3838;
+  --signal-err-bg: #180808;
+
+  /* Accent families, one per kind of risk */
+  --accent-structure-border: #8888cc;
+  --accent-structure-tag: #aaaaee;
+  --accent-structure-bg: #0e0e1a;
+  --accent-structure-line: #2e2e4a;
+
+  --accent-load-border: #884444;
+  --accent-load-tag: #dd9999;
+  --accent-load-bg: #160a0a;
+  --accent-load-line: #3a2020;
+
+  --accent-drift-border: #9a8848;
+  --accent-drift-tag: #c8aa60;
+  --accent-drift-bg: #1a1600;
+  --accent-drift-line: #3a3020;
+
+  /* Type */
+  --font-serif: ui-serif, 'New York', Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'DM Mono', Menlo, monospace;
+
+  /* Radius */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --radius-2xl: 28px;
+  --radius-pill: 100px;
+
+  /* Space, on an 8pt base */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* Motion */
+  --dur-fast: 150ms;
+  --dur-base: 250ms;
+  --dur-slow: 400ms;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.1);
+
+  --focus-ring: 0 0 0 2px var(--surface-page), 0 0 0 4px var(--ink-9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
+}

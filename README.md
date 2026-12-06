@@ -4,13 +4,16 @@ The scheduling rules engine behind **Lyra**, an iPhone calendar product.
 Lyra reads your week and says one true thing about it, or nothing at all.
 
 This repository holds the engine and its tests, taken out of the app so the
-logic can be read and run on its own. The iPhone app (React, TypeScript and
-Capacitor, with a Swift EventKit plugin) is not included.
+logic can be read and run on its own, plus [`ui/`](ui), the insight
+components rebuilt on top of it. The rest of the iPhone app (React,
+TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # 4 test files, 97 tests
+npm test          # engine: 4 test files, 97 tests
 npm run typecheck
+npm run dev       # UI playground, running the real engine in the browser
+npm run test:ui   # UI component tests
 ```
 
 ## What it does
@@ -101,6 +104,15 @@ does, it stays quiet.
 
 Immovability is learnt across weeks and stored in `localStorage`, so the
 tests run in jsdom.
+
+## UI
+
+[`ui/`](ui) holds Lyra's insight card and its parts: the severity tag, the
+confidence meter, the day strip, the evidence list, the review, confirm and
+undo flow, and the quiet state. They are built on the app's design tokens,
+with framer-motion, reduced-motion support and accessible focus handling. A
+playground runs the engine on sample weeks so each state can be seen with
+real output. See [ui/README.md](ui/README.md).
 
 ## How it was made
 
