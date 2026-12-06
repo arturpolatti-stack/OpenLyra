@@ -1,15 +1,21 @@
 import type { CalendarEvent, Flag } from '../types'
+import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { durationMinutes, formatDuration, formatMinutes, dayLabel, timedEvents, blockMargins } from '../time'
+import { durationMinutes, formatDuration, timedEvents, blockMargins } from '../time'
 import { isFocusBlock, isMeeting } from '../eventPredicates'
 import { THRESHOLDS } from '../thresholds'
 
 const T = THRESHOLDS
 
+/** Hides the "no neighbouring event" sentinel from user-facing text. */
+const visibleMargin = (margin: number): number | null =>
+  margin >= T.noNeighbourMargin ? null : margin
+
 /** Rule 10 — Deceptive Safety */
-export function checkDeceptiveSafety(events: CalendarEvent[], date: string): Flag | null {
+export function checkDeceptiveSafety(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
   const sorted = timedEvents(events)
   const focusBlocks = sorted.filter(isFocusBlock)
+  const c = copy.flags.deceptiveSafety
   const meetingMins = sorted.filter(isMeeting).reduce((sum, e) => sum + durationMinutes(e), 0)
 
   // Low meeting count but focus blocks present
@@ -29,14 +35,14 @@ export function checkDeceptiveSafety(events: CalendarEvent[], date: string): Fla
       ruleId: 'deceptive_safety',
       tier: 'usually-true',
       severity: 'critical',
-      title: 'Deceptive Safety',
-      detail: `${dayLabel(date)} looks like your best day — low meetings, focus blocks — but "${block.title}" at ${block.startTime} has zero margin. One delay and it collapses.`,
+      title: c.title,
+      detail: c.detail({ day: copy.dayLabel(date), title: block.title, start: block.startTime }),
       eventIds: squeezedBlocks.map(b => b.id),
     }, [
-      `${formatDuration(meetingMins)} total meeting time`,
-      `${focusBlocks.length} focus block(s) detected`,
-      `"${block.title}" margin before: ${formatMinutes(marginBefore)}`,
-      `"${block.title}" margin after: ${formatMinutes(marginAfter)}`,
+      c.evidence.meetingTime(formatDuration(meetingMins)),
+      c.evidence.focusBlocks(focusBlocks.length),
+      c.evidence.marginBefore(block.title, visibleMargin(marginBefore)),
+      c.evidence.marginAfter(block.title, visibleMargin(marginAfter)),
     ])
   }
   return null

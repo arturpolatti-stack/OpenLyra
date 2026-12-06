@@ -9,7 +9,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # 8 test files, 122 tests
+npm test          # 9 test files, 130 tests
 npm run typecheck
 npm run lint
 ```
@@ -75,13 +75,31 @@ Every week passes through the same steps:
 | Tunable numbers | `thresholds.ts` |
 | Keyword and pattern lists | `keywords.ts` |
 | Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
-| User-facing wording | `copy.ts` (swap the `Copy` catalog to localise headlines and fixes) |
+| User-facing wording | `copy/` (`en.ts`, `pt-BR.ts`; the `Copy` contract is in `copy/types.ts`) |
 | Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
 | Network and input safety | `network.ts`, `sanitizeEvents.ts` |
 
 The engine never touches `localStorage` directly. Call `setStorage(store)` to
 inject your own store (for example Capacitor Preferences); without one it uses
 `localStorage` when present and an in-memory store otherwise.
+
+## Internationalisation
+
+Every sentence the engine produces, from a flag's `title`, `detail` and
+`evidence` to the insight's `headline` and `fix`, comes from a `Copy`
+catalog. Rules pass facts (numbers, titles, durations) and never build
+sentences. English and Brazilian Portuguese ship in the box:
+
+```ts
+import { analyzeWeek, PT_BR_COPY } from './src/rulesEngine'
+
+analyzeWeek(events, { copy: PT_BR_COPY }).insight.headline
+// → "Segunda-feira parece que vai quebrar."
+```
+
+To add a language, implement the `Copy` interface in `src/copy/`. TypeScript
+refuses a catalog that misses a message, and the i18n tests run every rule
+through each catalog.
 
 ## Design decisions
 

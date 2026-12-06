@@ -1,15 +1,18 @@
 import type { CalendarEvent, Flag } from '../types'
+import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { formatMinutes, dayLabel, timedEvents, gapBetween } from '../time'
+import { timedEvents, gapBetween } from '../time'
 import { isFocusBlock, isLifeEvent, isFreeBlock, isSubstantialEvent } from '../eventPredicates'
 import { THRESHOLDS } from '../thresholds'
 
 const T = THRESHOLDS
 
 /** Rule 04 — Impossible Transition */
-export function checkImpossibleTransition(events: CalendarEvent[], date: string): Flag | null {
+export function checkImpossibleTransition(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+  const day = copy.dayLabel(date)
   const sorted = timedEvents(events).filter(e => !isFreeBlock(e) && !isLifeEvent(e))
   let worstFlag: Flag | null = null
+  const c = copy.flags.impossibleTransition
 
   // Returns true if an event has no physical location (null, empty, or remote-only)
   const isRemoteOrNull = (e: CalendarEvent) =>
@@ -37,13 +40,17 @@ export function checkImpossibleTransition(events: CalendarEvent[], date: string)
         ruleId: 'impossible_transition',
         tier: 'non-negotiable',
         severity: 'critical',
-        title: 'Impossible Transition',
-        detail: `${gap <= 0 ? 'Overlap' : `Only ${gap}min`} between "${a.title}" (${a.location}) and "${b.title}" (${b.location}) on ${dayLabel(date)}.`,
+        title: c.criticalTitle,
+        detail: c.critical({
+          day, gapMin: gap,
+          fromTitle: a.title, fromLocation: a.location ?? '',
+          toTitle: b.title, toLocation: b.location ?? '',
+        }),
         eventIds: [a.id, b.id],
       }, [
-        `Transition gap: ${formatMinutes(gap)}`,
-        `Different physical locations: ${a.location} -> ${b.location}`,
-        `Critical threshold: <${T.transition.criticalGapMin}min between physical locations`,
+        c.evidence.gap(gap),
+        c.evidence.differentLocations(a.location ?? '', b.location ?? ''),
+        c.evidence.criticalThreshold(T.transition.criticalGapMin),
       ])
       if (!worstFlag || worstFlag.severity === 'warning') worstFlag = flag
     } else if (isSubstantialEvent(a) && isSubstantialEvent(b) && gap < T.transition.warningGapMin && !(isRemoteOrNull(a) && isRemoteOrNull(b))) {
@@ -52,13 +59,13 @@ export function checkImpossibleTransition(events: CalendarEvent[], date: string)
         ruleId: 'impossible_transition',
         tier: 'non-negotiable',
         severity: 'warning',
-        title: 'Risky Transition',
-        detail: `Only ${gap}min between "${a.title}" and "${b.title}" on ${dayLabel(date)} — no buffer.`,
+        title: c.warningTitle,
+        detail: c.warning({ day, gapMin: gap, fromTitle: a.title, toTitle: b.title }),
         eventIds: [a.id, b.id],
       }, [
-        `Transition gap: ${formatMinutes(gap)}`,
-        'At least one event has a physical location',
-        `Warning threshold: <${T.transition.warningGapMin}min between substantial events`,
+        c.evidence.gap(gap),
+        c.evidence.physicalLocation,
+        c.evidence.warningThreshold(T.transition.warningGapMin),
       ])
       if (!worstFlag) worstFlag = flag
     }

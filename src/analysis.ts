@@ -5,6 +5,7 @@
 import type { CalendarEvent, DayAnalysis, Flag, Insight, WeekAnalysis } from './types'
 import type { WeekPreScan } from './calendarPreScan'
 import type { Copy } from './copy'
+import type { RuleContext } from './rules'
 import { enrichEvents } from './eventInference'
 import { recordSightings, isImmovable } from './meetingImmovability'
 import { DAY_RULES, checkBadWeekShape } from './rules'
@@ -20,6 +21,7 @@ export function runCore(
   recordPatterns: boolean,
   copy: Copy,
 ): { analysis: WeekAnalysis; usedFallback: boolean } {
+  const ctx: RuleContext = { copy }
   const preScanById = new Map(preScan.events.map(e => [e.eventId, e]))
 
   // Attach normalized titles so the inference layer works in English
@@ -54,7 +56,7 @@ export function runCore(
     const flags: Flag[] = []
 
     for (const rule of DAY_RULES) {
-      const flag = rule(dayEvents, date)
+      const flag = rule(dayEvents, date, ctx)
       if (flag) flags.push(flag)
     }
 
@@ -75,7 +77,7 @@ export function runCore(
 
   // Week-level rule
   const weekFlags: Flag[] = []
-  const weekShapeFlag = checkBadWeekShape(days)
+  const weekShapeFlag = checkBadWeekShape(days, ctx)
   if (weekShapeFlag) weekFlags.push(weekShapeFlag)
 
   // Triage: collect all flags, pick the highest priority
@@ -94,10 +96,10 @@ export function runCore(
     ruleId: 'overcommitment',
     severity: 'warning',
     confidence: 'high',
-    headline: copy.fallback.headline,
-    body: copy.fallback.body,
-    evidence: [copy.fallback.evidence],
-    fix: copy.fallback.fix,
+    headline: copy.allClear.headline,
+    body: copy.allClear.body,
+    evidence: [copy.allClear.evidence],
+    fix: copy.allClear.fix,
     affectedDate: days[0]?.date ?? '',
     affectedEventIds: [],
   }

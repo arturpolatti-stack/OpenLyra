@@ -1,27 +1,31 @@
 import type { CalendarEvent, Flag } from '../types'
+import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { dayLabel, timedEvents } from '../time'
+import { timedEvents } from '../time'
 import { isStakesEvent } from '../eventPredicates'
 import { THRESHOLDS } from '../thresholds'
 
 const T = THRESHOLDS
 
 /** Rule 07 — Stacked Stakes */
-export function checkStackedStakes(events: CalendarEvent[], date: string): Flag | null {
+export function checkStackedStakes(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+  const day = copy.dayLabel(date)
   const stakeEvents = timedEvents(events).filter(isStakesEvent)
+  const titles = stakeEvents.map(e => e.title)
+  const c = copy.flags.stackedStakes
 
   if (stakeEvents.length >= T.stackedStakes.critical) {
     return makeFlag({
       ruleId: 'stacked_stakes',
       tier: 'usually-true',
       severity: 'critical',
-      title: 'Stacked Stakes',
-      detail: `${stakeEvents.length} high-stakes events on ${dayLabel(date)}: ${stakeEvents.map(e => `"${e.title}"`).join(', ')}.`,
+      title: c.title,
+      detail: c.critical({ day, count: stakeEvents.length, titles }),
       eventIds: stakeEvents.map(e => e.id),
     }, [
-      `${stakeEvents.length} high-stakes events detected`,
-      `Critical threshold: >=${T.stackedStakes.critical} high-stakes events`,
-      'Detected from title, inferred nature, location, or attendee domain signals',
+      c.evidence.detected(stakeEvents.length),
+      c.evidence.criticalThreshold(T.stackedStakes.critical),
+      c.evidence.detectionNote,
     ])
   }
   if (stakeEvents.length >= T.stackedStakes.warning) {
@@ -29,13 +33,13 @@ export function checkStackedStakes(events: CalendarEvent[], date: string): Flag 
       ruleId: 'stacked_stakes',
       tier: 'usually-true',
       severity: 'warning',
-      title: 'Stacked Stakes',
-      detail: `${stakeEvents.length} high-stakes events on ${dayLabel(date)}: ${stakeEvents.map(e => `"${e.title}"`).join(' + ')}.`,
+      title: c.title,
+      detail: c.warning({ day, count: stakeEvents.length, titles }),
       eventIds: stakeEvents.map(e => e.id),
     }, [
-      `${stakeEvents.length} high-stakes events detected`,
-      `Warning threshold: >=${T.stackedStakes.warning} high-stakes events`,
-      'Detected from title, inferred nature, location, or attendee domain signals',
+      c.evidence.detected(stakeEvents.length),
+      c.evidence.warningThreshold(T.stackedStakes.warning),
+      c.evidence.detectionNote,
     ])
   }
   return null
