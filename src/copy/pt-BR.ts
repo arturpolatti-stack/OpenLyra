@@ -1,4 +1,5 @@
 import type { Copy } from './types'
+import { weekdayName } from '../time'
 
 const COUNT_WORDS: Record<number, string> = { 3: 'Três', 4: 'Quatro', 5: 'Cinco', 6: 'Seis', 7: 'Sete' }
 const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n)
@@ -9,9 +10,7 @@ export const PT_BR_COPY: Copy = {
   locale: 'pt-BR',
 
   dayLabel(date) {
-    return capitalize(
-      new Date(date + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long' }),
-    )
+    return capitalize(weekdayName(date, 'pt-BR'))
   },
 
   flags: {

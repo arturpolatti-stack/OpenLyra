@@ -62,7 +62,7 @@ export type Tier = 'non-negotiable' | 'usually-true'
 
 /**
  * One calendar event, as the host maps it from its provider.
- * `id` must be unique per occurrence (see sanitizeEvents).
+ * `id` should be unique per occurrence; duplicates are renamed by sanitizeEvents.
  */
 export interface CalendarEvent {
   id: string
