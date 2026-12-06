@@ -7,6 +7,7 @@
  */
 
 import type { CalendarEvent } from './rulesEngine'
+import { getStorage } from './storage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -142,7 +143,7 @@ function getCorrections(): Record<string, EventClass> {
   // Null-prototype object so keys such as "__proto__" are plain data.
   const result: Record<string, EventClass> = Object.create(null)
   try {
-    const raw = localStorage.getItem('lyra_event_corrections')
+    const raw = getStorage().getItem('lyra_event_corrections')
     const parsed: unknown = raw ? JSON.parse(raw) : null
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return result
     for (const [key, value] of Object.entries(parsed)) {
@@ -161,14 +162,14 @@ export function saveCorrection(
     const corrections = getCorrections()
     corrections[eventId] = correctedClass
     corrections[titlePattern.toLowerCase().trim()] = correctedClass
-    localStorage.setItem('lyra_event_corrections', JSON.stringify(corrections))
+    getStorage().setItem('lyra_event_corrections', JSON.stringify(corrections))
 
     // Append to correction log (capped at 100 entries)
     type LogEntry = { ts: number; eventId: string; title: string; correction: EventClass }
-    const parsedLog: unknown = JSON.parse(localStorage.getItem('lyra_correction_log') ?? '[]')
+    const parsedLog: unknown = JSON.parse(getStorage().getItem('lyra_correction_log') ?? '[]')
     const log: LogEntry[] = Array.isArray(parsedLog) ? (parsedLog as LogEntry[]) : []
     log.push({ ts: Date.now(), eventId, title: titlePattern, correction: correctedClass })
-    localStorage.setItem('lyra_correction_log', JSON.stringify(log.slice(-100)))
+    getStorage().setItem('lyra_correction_log', JSON.stringify(log.slice(-100)))
   } catch { /* silent fail */ }
 }
 

@@ -12,6 +12,7 @@
  */
 
 import type { CalendarEvent } from './rulesEngine'
+import { getStorage } from './storage'
 import { buildHeaders, fetchWithTimeout } from './network'
 import { getImmovableAttendeeThreshold, IMMOVABILITY_SCORE_THRESHOLD } from './lyraConfig'
 
@@ -95,7 +96,7 @@ function isImmovabilityRecord(v: unknown): v is ImmovabilityRecord {
 /** Stored JSON is untrusted: malformed entries are discarded, never trusted via a cast. */
 function loadRecords(): ImmovabilityRecord[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter(isImmovabilityRecord) : []
@@ -106,7 +107,7 @@ function saveRecords(records: ImmovabilityRecord[]): void {
   try {
     // Keep newest MAX_RECORDS entries (sorted by lastSeen desc)
     const sorted = [...records].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted.slice(0, MAX_RECORDS)))
+    getStorage().setItem(STORAGE_KEY, JSON.stringify(sorted.slice(0, MAX_RECORDS)))
   } catch { /* silent */ }
 }
 
