@@ -1,0 +1,59 @@
+import type { CalendarEvent, EventClass, InferenceConfidence } from '../types'
+import { preScanWeek } from '../calendarPreScan'
+import { classifyEvent } from '../eventInference'
+import { CORPUS, type CorpusRow } from './corpus'
+
+export interface Outcome {
+  row: CorpusRow
+  got: EventClass | null
+  confidence: InferenceConfidence | null
+}
+
+function toEvent(row: CorpusRow, index: number): CalendarEvent {
+  const [title, attendees, time] = row
+  const [startTime, endTime] = time.split('-')
+  return {
+    id: `c${index}`, title, date: '2026-06-02', startTime, endTime, location: null,
+    attendees: Array.from({ length: attendees }, (_, i) => `p${i}@example.com`),
+  }
+}
+
+/** Runs each row through the same pre-scan + classifier the engine uses. */
+export function classifyCorpus(rows: readonly CorpusRow[] = CORPUS): Outcome[] {
+  const events = rows.map(toEvent)
+  const byId = new Map(preScanWeek(events).events.map(e => [e.eventId, e.normalizedTitle]))
+  return rows.map((row, i) => {
+    const nature = classifyEvent({ ...events[i], normalizedTitle: byId.get(events[i].id) })
+    return { row, got: nature?.class ?? null, confidence: nature?.confidence ?? null }
+  })
+}
+
+export interface Report {
+  total: number
+  correct: number
+  accuracy: number
+  /** Wrong AND high confidence: the only kind that can reach the person as a confident mistake. */
+  confidentMistakes: Outcome[]
+  mistakes: Outcome[]
+  perClass: Record<string, { precision: number; recall: number; support: number }>
+}
+
+export function summarize(outcomes: Outcome[]): Report {
+  const mistakes = outcomes.filter(o => o.got !== o.row[3])
+  const classes = [...new Set(outcomes.map(o => o.row[3]))]
+  const perClass: Report['perClass'] = {}
+  for (const cls of classes) {
+    const support = outcomes.filter(o => o.row[3] === cls).length
+    const predicted = outcomes.filter(o => o.got === cls).length
+    const hits = outcomes.filter(o => o.got === cls && o.row[3] === cls).length
+    perClass[cls] = { precision: predicted ? hits / predicted : 1, recall: hits / support, support }
+  }
+  return {
+    total: outcomes.length,
+    correct: outcomes.length - mistakes.length,
+    accuracy: (outcomes.length - mistakes.length) / outcomes.length,
+    confidentMistakes: mistakes.filter(o => o.confidence === 'high'),
+    mistakes,
+    perClass,
+  }
+}

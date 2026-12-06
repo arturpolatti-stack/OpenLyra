@@ -12,7 +12,15 @@ describe('hasKeyword (matches at the start of a word)', () => {
   it('matches the keyword, its plural and longer forms', () => {
     expect(hasKeyword('team sync', ['sync'])).toBe(true)
     expect(hasKeyword('weekly syncs', ['sync'])).toBe(true)
-    expect(hasKeyword('running club', ['run'])).toBe(true)
+    expect(hasKeyword('morning runs', ['morning'])).toBe(true)
+  })
+
+  it('requires a whole word for keywords of three letters or fewer', () => {
+    expect(hasKeyword('run club', ['run'])).toBe(true)
+    expect(hasKeyword('5k run!', ['run'])).toBe(true)
+    expect(hasKeyword('runbook walkthrough', ['run'])).toBe(false)
+    expect(hasKeyword('ceo offsite', ['ceo'])).toBe(true)
+    expect(hasKeyword('ceos forum', ['ceo'])).toBe(false)
   })
 
   it('does not match inside another word', () => {

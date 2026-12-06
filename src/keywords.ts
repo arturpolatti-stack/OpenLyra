@@ -32,7 +32,7 @@ export const CONTEXTUAL_STAKES_KEYWORDS = ['workshop', 'planning', 'planejamento
 
 export const LIFE_KEYWORDS = [
   'jantar', 'dinner', 'almoço', 'almoco', 'lunch', 'brunch',
-  'academia', 'gym', 'pilates', 'yoga', 'corrida', 'run',
+  'academia', 'gym', 'pilates', 'yoga', 'corrida', 'run', 'running',
   'personal', 'pessoal', 'família', 'familia', 'family',
 ]
 
@@ -48,6 +48,7 @@ export const INFERENCE_KEYWORDS: Record<EventClass, string[]> = {
     'launch', 'lançamento', 'demo day', 'performance review', 'avaliação',
     'approval', 'aprovação', 'legal', 'compliance', 'ceo', 'cto', 'coo', 'cfo',
     'presentation', 'apresentação', 'apresentacao', 'entrevista', 'interview',
+    'entretien', 'colloquio', 'vorstellungsgespräch',
     'client presentation', 'client pitch', 'reunião com cliente',
     'annual review', 'revisão anual', 'budget', 'orçamento',
   ],
@@ -67,14 +68,14 @@ export const INFERENCE_KEYWORDS: Record<EventClass, string[]> = {
   ],
   'administrative': [
     'admin', 'e-mail', 'email', 'inbox', 'invoice', 'nota fiscal',
-    'expense', 'despesa', 'tarefas', 'tasks', 'to-do', 'todo',
+    'expense', 'despesa', 'tarefas', 'tasks', 'to-do', 'todo', 'notas fiscais',
     'atualizar', 'update status', 'relatório', 'relatorio', 'report',
     'paperwork', 'burocracia', 'filing', 'archiving',
   ],
   'social': [
     'jantar', 'dinner', 'almoço', 'almoco', 'lunch', 'brunch', 'lanche',
     'happy hour', 'drinks', 'café', 'coffee', 'catch up', 'catch-up',
-    'networking', 'celebração', 'celebration', 'aniversário', 'birthday',
+    'networking', 'celebração', 'celebration', 'aniversário', 'birthday', 'book club',
     'confraternização', 'team lunch', 'team dinner',
   ],
   'personal': [
@@ -83,12 +84,13 @@ export const INFERENCE_KEYWORDS: Record<EventClass, string[]> = {
     'médico', 'medico', 'doctor', 'dentist', 'dentista',
     'therapy', 'terapeuta', 'psicólogo', 'psicologa', 'consulta', 'exame',
     'pessoal', 'personal', 'família', 'familia', 'family',
+    'terapia', 'haircut', 'cabelo', 'running', 'jog', 'kids', 'dog',
   ],
   'travel': [
     'gru', 'cgh', 'sdu', 'gig', 'aeroporto', 'airport', 'flight', 'voo',
     'embarque', 'boarding', 'check-in', 'hotel', 'transfer', 'shuttle',
     'uber para', 'taxi', 'viagem', 'trip', 'partida', 'chegada', 'arrival',
-    'departure', 'onibus', 'ônibus', 'trem',
+    'departure', 'onibus', 'ônibus', 'trem', 'train',
   ],
   'recovery': [
     'rest', 'recovery', 'recuperação', 'break', 'pausa', 'descanso',

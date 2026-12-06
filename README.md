@@ -11,7 +11,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # 15 test files, 184 tests
+npm test              # 16 test files, 191 tests
 npm run typecheck
 npm run lint
 npm run check         # lint + typecheck + tests with coverage thresholds
@@ -154,6 +154,10 @@ does, it stays quiet.
 - **Regression tests** (`rulesEngine.regression.test.ts`) for every rule's
   edge cases.
 - **Unit tests** for the pre-scan and the immovability model.
+- **Classifier evaluation** (`src/eval/`): 120 labelled titles in six
+  languages with a precision/recall report and a list of known misses. The
+  corpus is hand-written, so it is a regression guard, not a measure of
+  accuracy on real calendars (see `src/eval/README.md`).
 
 Learned state goes through the injectable store, so tests run in plain Node
 with a fresh in-memory store per test (`src/test/setup.ts`). `npm run
