@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { classifyCorpus, summarize } from './evaluate'
+
+/* eslint-disable no-console -- the report is the point of this test when EVAL_REPORT is set */
+declare const process: { env: Record<string, string | undefined> }
+
+const report = summarize(classifyCorpus())
+
+/**
+ * Titles the classifier still gets wrong, on purpose left visible. Fixing one
+ * means removing it here; a new entry means a regression.
+ */
+const KNOWN_MISSES = [
+  'Comida de empresa',                          // no keyword: nothing says "social"
+  'Family dinner',                              // "dinner" (social) and "family" (personal) tie
+  'Interview the interviewers (calibration)',   // keyword "interview" outweighs the context
+  'Legal team lunch',                           // "legal" (high-stakes) ties with "lunch" (social)
+  'Flight safety training',                     // "flight" says travel; the whole phrase does not
+]
+
+describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)', () => {
+  it('prints the report when EVAL_REPORT is set', () => {
+    if (!process.env.EVAL_REPORT) return
+    const pct = (n: number) => `${(n * 100).toFixed(0)}%`
+    console.log(`\naccuracy ${pct(report.accuracy)} (${report.correct}/${report.total}), confident mistakes ${report.confidentMistakes.length}`)
+    console.table(Object.fromEntries(Object.entries(report.perClass).map(([k, v]) =>
+      [k, { precision: pct(v.precision), recall: pct(v.recall), support: v.support }])))
+    for (const m of report.mistakes) {
+      console.log(`  ${m.confidence ?? '-'}\t${m.row[0]}  expected ${m.row[3]}, got ${m.got}`)
+    }
+  })
+
+  it('only misses the titles listed as known misses', () => {
+    expect(report.mistakes.map(m => m.row[0]).sort()).toEqual([...KNOWN_MISSES].sort())
+  })
+
+  it('keeps accuracy at or above 95%', () => {
+    expect(report.accuracy).toBeGreaterThanOrEqual(0.95)
+  })
+
+  it('never states a mistake with high confidence more than the known cases', () => {
+    expect(report.confidentMistakes.length).toBeLessThanOrEqual(4)
+  })
+
+  it('classifies a solo, long, early event by its title first', () => {
+    const flight = classifyCorpus([['Flight to NYC', 0, '07:00-15:00', 'travel']])[0]
+    expect(flight.got).toBe('travel')
+  })
+
+  it('does not call a structural guess high-confidence', () => {
+    // No keyword anywhere: solo, 2h, morning looks like deep work, but only as an assumption.
+    const guess = classifyCorpus([['Zorp', 0, '09:00-11:00', 'deep-work']])[0]
+    expect(guess.confidence).toBe('medium')
+  })
+})

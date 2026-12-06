@@ -38,6 +38,8 @@ export { saveCorrection }
 
 interface ClassScore { score: number; signals: string[] }
 
+const hasTitleEvidence = (s: ClassScore): boolean => s.signals.some(sig => sig.startsWith('title:'))
+
 function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   const t = effectiveTitle(event).toLowerCase()
   const dur = durationMin(event)
@@ -133,17 +135,22 @@ export function classifyEvent(
   }
 
   const scores = scoreAllClasses(event)
+  const entries = Object.entries(scores) as Array<[EventClass, ClassScore]>
 
-  // Pick winner
-  const ranked = (Object.entries(scores) as Array<[EventClass, ClassScore]>)
-    .sort((a, b) => b[1].score - a[1].score)
+  // What the title says outranks circumstance (duration, hour, attendees):
+  // an 8-hour solo "Flight to NYC" is travel, not deep work. Circumstance
+  // only decides when no class has any title evidence.
+  const titled = entries.filter(([, s]) => hasTitleEvidence(s))
+  const ranked = (titled.length > 0 ? titled : entries).sort((a, b) => b[1].score - a[1].score)
 
   const [winClass, winScore] = ranked[0]
 
   if (winScore.score === 0) return null  // low — don't classify, don't surface
 
+  // 'high' needs title evidence. Circumstance alone is a guess and is
+  // surfaced as an assumption.
   const confidence: InferenceConfidence =
-    winScore.score >= 3 ? 'high' : winScore.score >= 1 ? 'medium' : 'low'
+    winScore.score >= 3 && hasTitleEvidence(winScore) ? 'high' : winScore.score >= 1 ? 'medium' : 'low'
 
   if (confidence === 'low') return null
 
