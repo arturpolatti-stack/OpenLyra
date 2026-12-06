@@ -1,7 +1,7 @@
 /**
  * LYRA Engine Configuration
  *
- * Stored in localStorage under 'lyra_config'.
+ * Stored via the injectable storage (see storage.ts) under 'lyra_config'.
  * The single user-facing knob is `teamSize`, which maps to the internal
  * attendee threshold used by the immovability engine. Everything else is
  * derived — no raw numeric thresholds are exposed in the UI.
@@ -29,6 +29,8 @@ export interface LYRAConfig {
   useModelNormalization: boolean
 }
 
+import { getStorage } from './storage'
+
 const STORAGE_KEY = 'lyra_config'
 
 // Internal threshold mapping — not exposed in config or UI
@@ -46,12 +48,25 @@ const DEFAULTS: LYRAConfig = {
   useModelNormalization: true,
 }
 
+/** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
+function sanitizeConfig(raw: unknown): LYRAConfig {
+  const config = { ...DEFAULTS }
+  if (typeof raw !== 'object' || raw === null) return config
+  const saved = raw as Record<string, unknown>
+  if (typeof saved.teamSize === 'string' && Object.hasOwn(ATTENDEE_THRESHOLD, saved.teamSize)) {
+    config.teamSize = saved.teamSize as TeamSize
+  }
+  if (typeof saved.useModelNormalization === 'boolean') {
+    config.useModelNormalization = saved.useModelNormalization
+  }
+  return config
+}
+
 export function getConfig(): LYRAConfig {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULTS }
-    const saved = JSON.parse(raw) as Partial<LYRAConfig>
-    return { ...DEFAULTS, ...saved }
+    return sanitizeConfig(JSON.parse(raw))
   } catch {
     return { ...DEFAULTS }
   }
@@ -69,10 +84,10 @@ export function getImmovableAttendeeThreshold(): number {
 export function setConfig(patch: Partial<LYRAConfig>): void {
   try {
     const current = getConfig()
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
+    getStorage().setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
   } catch { /* silent */ }
 }
 
 export function resetConfig(): void {
-  try { localStorage.removeItem(STORAGE_KEY) } catch { /* silent */ }
+  try { getStorage().removeItem(STORAGE_KEY) } catch { /* silent */ }
 }

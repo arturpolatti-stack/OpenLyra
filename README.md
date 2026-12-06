@@ -10,8 +10,9 @@ TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # engine: 4 test files, 97 tests
+npm test          # engine: 8 test files, 122 tests
 npm run typecheck
+npm run lint
 npm run dev       # UI playground, running the real engine in the browser
 npm run test:ui   # UI component tests
 ```
@@ -66,6 +67,24 @@ Every week passes through the same steps:
 | `bad_week_shape` (week-level) | medium |
 | `protected_work_collapse` | low |
 | `deceptive_safety` | low |
+
+## Code layout
+
+| Area | Files |
+| --- | --- |
+| Entry points | `rulesEngine.ts` (`analyzeWeek`, `analyzeWeekAsync`) |
+| Domain types | `types.ts` |
+| Rules (one pure function each) | `rules/*.ts`, registered in `rules/index.ts` |
+| Tunable numbers | `thresholds.ts` |
+| Keyword and pattern lists | `keywords.ts` |
+| Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
+| User-facing wording | `copy.ts` (swap the `Copy` catalog to localise headlines and fixes) |
+| Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
+| Network and input safety | `network.ts`, `sanitizeEvents.ts` |
+
+The engine never touches `localStorage` directly. Call `setStorage(store)` to
+inject your own store (for example Capacitor Preferences); without one it uses
+`localStorage` when present and an in-memory store otherwise.
 
 ## Design decisions
 
@@ -125,3 +144,7 @@ should stay quiet, are mine.
 [MIT](LICENSE) © 2026 Artur Polatti
 
 — Artur Polatti · [polatti.me](https://polatti.me)
+
+## License
+
+[MIT](LICENSE) © 2026 Artur Polatti

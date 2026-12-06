@@ -1,0 +1,115 @@
+/**
+ * Shared domain types for the Lyra engine.
+ */
+
+import type { WeekPreScan } from './calendarPreScan'
+
+export type EventClass =
+  | 'deep-work'
+  | 'collaborative'
+  | 'high-stakes'
+  | 'administrative'
+  | 'social'
+  | 'personal'
+  | 'travel'
+  | 'recovery'
+
+export type InferenceConfidence = 'high' | 'medium' | 'low'
+
+export interface EventNature {
+  class: EventClass
+  confidence: InferenceConfidence
+  signals: string[]
+  assumption: boolean   // true when confidence === 'medium' → surface to user
+}
+
+export type Language = 'en' | 'pt' | 'es' | 'fr' | 'de' | 'it' | 'unknown'
+
+
+export type Severity = 'warning' | 'critical'
+export type Confidence = 'low' | 'medium' | 'high'
+
+export type RuleId =
+  | 'overcommitment'
+  | 'fragmentation'
+  | 'insufficient_recovery'
+  | 'impossible_transition'
+  | 'meeting_saturation'
+  | 'late_day_spill'
+  | 'stacked_stakes'
+  | 'false_slack'
+  | 'protected_work_collapse'
+  | 'deceptive_safety'
+  | 'bad_week_shape'
+
+export type Tier = 'non-negotiable' | 'usually-true'
+
+export interface CalendarEvent {
+  id: string
+  title: string
+  normalizedTitle?: string  // engine-facing translation; set by pre-scan
+  date: string        // YYYY-MM-DD
+  startTime: string   // HH:MM (24h)
+  endTime: string     // HH:MM (24h)
+  location: string | null
+  attendees: string[]
+  isAllDay?: boolean
+  nature?: EventNature
+
+  // ── Structural reschedulability signals (optional; mapped from Google Calendar) ──
+  isOrganizer?: boolean          // the user organized this event
+  selfResponseStatus?: 'accepted' | 'declined' | 'tentative' | 'needsAction'
+  isOptional?: boolean           // the user is marked as an optional attendee
+  isPending?: boolean            // convenience: selfResponseStatus === 'needsAction'
+  attendeeDetails?: Array<{
+    name: string                 // displayName or email
+    optional: boolean
+    responseStatus: 'accepted' | 'declined' | 'tentative' | 'needsAction'
+    isExternal: boolean          // email domain differs from the user's domain
+  }>
+}
+
+export interface Flag {
+  ruleId: RuleId
+  tier: Tier
+  severity: Severity
+  confidence: Confidence
+  title: string        // short label
+  detail: string       // one specific sentence with facts
+  evidence: string[]   // machine-readable facts that justify the flag
+  eventIds: string[]   // which events triggered this
+}
+
+export interface DayAnalysis {
+  date: string
+  events: CalendarEvent[]
+  flags: Flag[]
+  totalWorkMinutes: number
+  totalMeetingMinutes: number
+  isHeavy: boolean   // overcommitment warning or worse, OR meeting saturation warning or worse
+}
+
+export interface WeekAnalysis {
+  days: DayAnalysis[]
+  flags: Flag[]                   // week-level flags (bad_week_shape)
+  insight: Insight                // primary triaged output for the user
+  secondaryInsight?: Insight      // next-ranked issue; shown on expansion
+  preScan: WeekPreScan            // language, attendee, and normalization summary
+  immovableIds: string[]          // event IDs classified as immovable this week
+}
+
+export interface Insight {
+  ruleId: RuleId
+  severity: Severity
+  confidence: Confidence
+  headline: string    // e.g. "Thursday looks like it breaks."
+  body: string        // specific facts
+  evidence: string[]
+  fix: string         // single concrete action
+  affectedDate: string
+  affectedEventIds: string[]
+  isAdaptedForImmovable?: boolean  // true when fix was rewritten around a fixed meeting
+  isPendingInviteJudgment?: boolean // true when a pending (needsAction) invite is what breaks the day
+  pendingEventId?: string           // the pending invite that tips the analysis to critical
+}
+

@@ -11,7 +11,10 @@
  * Pattern: same conventions as lyra_event_corrections / lyra_correction_log.
  */
 
-import type { CalendarEvent } from './rulesEngine'
+import type { CalendarEvent } from './types'
+import { HARDCODED_IMMOVABLE_PATTERNS } from './keywords'
+import { getStorage } from './storage'
+import { buildHeaders, fetchWithTimeout } from './network'
 import { getImmovableAttendeeThreshold, IMMOVABILITY_SCORE_THRESHOLD } from './lyraConfig'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,25 +45,6 @@ export const ORGANIZER_SCORE_CAP = 0.2
 // to reschedule, so immovability rises meaningfully.
 export const EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS = 0.25
 
-// Title patterns that carry a strong institutional prior — almost always fixed.
-const HARDCODED_PATTERNS: string[] = [
-  'all hands', 'all-hands', 'allhands',
-  'town hall', 'townhall',
-  'board meeting', 'board review', 'board call',
-  'company meeting', 'company all hands',
-  'investor meeting', 'investor update', 'investor call',
-  'annual review', 'performance review', 'avaliação anual', 'revisão anual',
-  'demo day', 'launch event', 'lançamento',
-  'earnings call', 'earnings review',
-  'quarterly business review', 'qbr',
-  // PT equivalents
-  'reunião geral', 'reuniao geral',
-  'assembleia',
-  'reunião de diretoria', 'reuniao de diretoria',
-  'reunião com investidor', 'reuniao com investidor',
-  'revisão de desempenho', 'revisao de desempenho',
-]
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function patternKey(title: string): string {
@@ -72,13 +56,32 @@ function patternKey(title: string): string {
 }
 
 function matchesHardcoded(key: string): boolean {
-  return HARDCODED_PATTERNS.some(p => key.includes(p))
+  return HARDCODED_IMMOVABLE_PATTERNS.some(p => key.includes(p))
 }
 
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+function isImmovabilityRecord(v: unknown): v is ImmovabilityRecord {
+  if (typeof v !== 'object' || v === null) return false
+  const r = v as Record<string, unknown>
+  return (
+    typeof r.titlePattern === 'string' &&
+    typeof r.firstSeen === 'string' &&
+    typeof r.lastSeen === 'string' &&
+    isFiniteNumber(r.seenCount) &&
+    isFiniteNumber(r.attendeeHighWaterMark) &&
+    typeof r.confirmedByUser === 'boolean' &&
+    isFiniteNumber(r.score)
+  )
+}
+
+/** Stored JSON is untrusted: malformed entries are discarded, never trusted via a cast. */
 function loadRecords(): ImmovabilityRecord[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as ImmovabilityRecord[]) : []
+    const raw = getStorage().getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter(isImmovabilityRecord) : []
   } catch { return [] }
 }
 
@@ -86,7 +89,7 @@ function saveRecords(records: ImmovabilityRecord[]): void {
   try {
     // Keep newest MAX_RECORDS entries (sorted by lastSeen desc)
     const sorted = [...records].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sorted.slice(0, MAX_RECORDS)))
+    getStorage().setItem(STORAGE_KEY, JSON.stringify(sorted.slice(0, MAX_RECORDS)))
   } catch { /* silent */ }
 }
 
@@ -294,12 +297,11 @@ export function syncImmovabilityToBackend(
 
   if (sightings.length === 0) return
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (authToken) headers['Authorization'] = `Bearer ${authToken}`
+  const endpoint = immovableEndpointFromBackendUrl(backendUrl)
 
-  fetch(immovableEndpointFromBackendUrl(backendUrl), {
+  fetchWithTimeout(endpoint, {
     method: 'POST',
-    headers,
+    headers: buildHeaders(endpoint, authToken),
     body: JSON.stringify({ sightings }),
   }).catch(() => { /* network failures are silent — localStorage is the source of truth */ })
 }
