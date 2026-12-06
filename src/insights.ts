@@ -14,10 +14,10 @@ export function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
     ruleId: flag.ruleId,
     severity: flag.severity,
     confidence: flag.confidence,
-    headline: copy.headlines[flag.ruleId]?.(day) ?? copy.fallbackHeadline(day),
+    headline: copy.headlines[flag.ruleId]?.(day) ?? copy.unknownRule.headline(day),
     body: flag.detail,
     evidence: flag.evidence,
-    fix: copy.fixes[flag.ruleId] ?? copy.fallbackFix,
+    fix: copy.fixes[flag.ruleId] ?? copy.unknownRule.fix,
     affectedDate: date,
     affectedEventIds: flag.eventIds,
   }

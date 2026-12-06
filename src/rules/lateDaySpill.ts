@@ -1,16 +1,19 @@
 import type { CalendarEvent, Flag } from '../types'
+import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { toMinutes, durationMinutes, formatDuration, dayLabel, timedEvents } from '../time'
+import { toMinutes, durationMinutes, formatDuration, timedEvents } from '../time'
 import { isWorkEvent } from '../eventPredicates'
 import { THRESHOLDS, hoursLabel, clockLabel } from '../thresholds'
 
 const T = THRESHOLDS
 
 /** Rule 06 — Late-Day Spill */
-export function checkLateDaySpill(events: CalendarEvent[], date: string): Flag | null {
+export function checkLateDaySpill(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+  const day = copy.dayLabel(date)
   const sorted = timedEvents(events)
   const workMins = sorted.filter(isWorkEvent).reduce((sum, e) => sum + durationMinutes(e), 0)
 
+  const c = copy.flags.lateDaySpill
   const lateEvents = sorted.filter(e => toMinutes(e.endTime) > T.lateDay.criticalEndMin)
   const spillEvents = sorted.filter(
     e => toMinutes(e.startTime) >= T.lateDay.spillStartMin && isWorkEvent(e) && workMins > T.lateDay.spillMinWorkMin
@@ -22,12 +25,12 @@ export function checkLateDaySpill(events: CalendarEvent[], date: string): Flag |
       ruleId: 'late_day_spill',
       tier: 'usually-true',
       severity: 'critical',
-      title: 'Late-Day Spill',
-      detail: `"${e.title}" ends at ${e.endTime} on ${dayLabel(date)}.`,
+      title: c.title,
+      detail: c.critical({ day, eventTitle: e.title, endTime: e.endTime }),
       eventIds: lateEvents.map(e => e.id),
     }, [
-      `Latest late event ends at ${e.endTime}`,
-      `Critical threshold: event ends after ${clockLabel(T.lateDay.criticalEndMin)}`,
+      c.evidence.latestEnd(e.endTime),
+      c.evidence.criticalThreshold(clockLabel(T.lateDay.criticalEndMin)),
     ])
   }
   if (spillEvents.length > 0) {
@@ -36,13 +39,16 @@ export function checkLateDaySpill(events: CalendarEvent[], date: string): Flag |
       ruleId: 'late_day_spill',
       tier: 'usually-true',
       severity: 'warning',
-      title: 'Late-Day Spill',
-      detail: `"${e.title}" starts at ${e.startTime} on ${dayLabel(date)} after ${formatDuration(workMins)} already scheduled.`,
+      title: c.title,
+      detail: c.warning({ day, eventTitle: e.title, startTime: e.startTime, work: formatDuration(workMins) }),
       eventIds: spillEvents.map(e => e.id),
     }, [
-      `"${e.title}" starts at ${e.startTime}`,
-      `${formatDuration(workMins)} scheduled work before/including late event`,
-      `Warning threshold: event starts after ${clockLabel(T.lateDay.spillStartMin)} with >${hoursLabel(T.lateDay.spillMinWorkMin)} work`,
+      c.evidence.eventStarts(e.title, e.startTime),
+      c.evidence.workIncluded(formatDuration(workMins)),
+      c.evidence.warningThreshold(
+        clockLabel(T.lateDay.spillStartMin),
+        hoursLabel(T.lateDay.spillMinWorkMin),
+      ),
     ])
   }
   return null

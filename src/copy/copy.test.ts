@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { analyzeWeek, EN_COPY, type CalendarEvent, type Copy } from './rulesEngine'
-import { THRESHOLDS } from './thresholds'
+import { analyzeWeek, EN_COPY, type CalendarEvent, type Copy } from '../rulesEngine'
+import { THRESHOLDS } from '../thresholds'
 
 const ev = (id: string, start: string, end: string, o: Partial<CalendarEvent> = {}): CalendarEvent => ({
   id, title: 'Sync', date: '2026-05-19', startTime: start, endTime: end, location: null, attendees: ['a@x.com', 'b@x.com'], ...o,

@@ -16,7 +16,7 @@ import { EN_COPY, type Copy } from './copy'
 import type { CalendarEvent, WeekAnalysis } from './types'
 
 export type * from './types'
-export { EN_COPY, type Copy } from './copy'
+export { EN_COPY, PT_BR_COPY, type Copy } from './copy'
 
 export interface AnalyzeOptions {
   /** Wording catalog for headlines and fixes. Defaults to English. */
