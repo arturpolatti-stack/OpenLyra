@@ -29,7 +29,11 @@ jobs:
       - run: npm run build
       - run: npm run smoke
       - run: npm pack --dry-run
-      - run: npm run typecheck:ui
-      - run: npm run test:ui
-      - run: npm run build:ui
+      # The ui workspace's test tooling (jsdom 31) needs Node >= 22.22; the engine itself supports 20.
+      - if: matrix.node == 22
+        run: npm run typecheck:ui
+      - if: matrix.node == 22
+        run: npm run test:ui
+      - if: matrix.node == 22
+        run: npm run build:ui
       - run: npm audit --audit-level=moderate
