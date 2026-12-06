@@ -6,29 +6,14 @@
  * Does not modify the rules engine. Enriches event data before it enters.
  */
 
-import type { CalendarEvent } from './rulesEngine'
+import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from './types'
+import { INFERENCE_KEYWORDS as KW } from './keywords'
+import { toMinutes as toMin, durationMinutes as durationMin } from './time'
 import { getStorage } from './storage'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type EventClass =
-  | 'deep-work'
-  | 'collaborative'
-  | 'high-stakes'
-  | 'administrative'
-  | 'social'
-  | 'personal'
-  | 'travel'
-  | 'recovery'
-
-export type InferenceConfidence = 'high' | 'medium' | 'low'
-
-export interface EventNature {
-  class: EventClass
-  confidence: InferenceConfidence
-  signals: string[]
-  assumption: boolean   // true when confidence === 'medium' → surface to user
-}
+export type { EventClass, EventNature, InferenceConfidence }
 
 export interface EventSuggestion {
   type: 'buffer' | 'title' | 'description' | 'duration'
@@ -52,73 +37,7 @@ export const EVENT_CLASS_LABELS: Record<EventClass, string> = {
   'recovery':       'Recovery',
 }
 
-// ─── Signal keyword banks ─────────────────────────────────────────────────────
-
-const KW: Record<EventClass, string[]> = {
-  'high-stakes': [
-    'investor', 'investidor', 'pitch', 'board', 'fundraise', 'fundraising',
-    'due diligence', 'signing', 'assinatura', 'contrato', 'contract',
-    'launch', 'lançamento', 'demo day', 'performance review', 'avaliação',
-    'approval', 'aprovação', 'legal', 'compliance', 'ceo', 'cto', 'coo', 'cfo',
-    'presentation', 'apresentação', 'apresentacao', 'entrevista', 'interview',
-    'client presentation', 'client pitch', 'reunião com cliente',
-    'annual review', 'revisão anual', 'budget', 'orçamento',
-  ],
-  'deep-work': [
-    'foco', 'focus', 'deep work', 'deep-work', 'concentra', 'trabalho profundo',
-    'bloco de foco', 'focus block', 'protected time', 'no meetings',
-    'sem reuniões', 'coding', 'writing', 'research', 'building', 'designing',
-    'desenvolvimento', 'development', 'draft', 'rascunho', 'criação', 'create',
-    'sprint', 'solo work', 'trabalho solo', 'study', 'estudo',
-  ],
-  'collaborative': [
-    'reunião', 'reuniao', 'meeting', 'sync', 'sincronia', 'standup', 'stand-up',
-    '1:1', '1on1', 'one-on-one', 'retro', 'retrospective', 'retrospectiva',
-    'planning', 'planejamento', 'kickoff', 'kick-off', 'call', 'workshop',
-    'brainstorm', 'weekly', 'daily', 'monthly', 'team meeting', 'all hands',
-    'town hall', 'quarterly', 'trimestral', 'alignment', 'alinhamento',
-  ],
-  'administrative': [
-    'admin', 'e-mail', 'email', 'inbox', 'invoice', 'nota fiscal',
-    'expense', 'despesa', 'tarefas', 'tasks', 'to-do', 'todo',
-    'atualizar', 'update status', 'relatório', 'relatorio', 'report',
-    'paperwork', 'burocracia', 'filing', 'archiving',
-  ],
-  'social': [
-    'jantar', 'dinner', 'almoço', 'almoco', 'lunch', 'brunch', 'lanche',
-    'happy hour', 'drinks', 'café', 'coffee', 'catch up', 'catch-up',
-    'networking', 'celebração', 'celebration', 'aniversário', 'birthday',
-    'confraternização', 'team lunch', 'team dinner',
-  ],
-  'personal': [
-    'academia', 'gym', 'crossfit', 'pilates', 'yoga', 'corrida', 'run',
-    'treino', 'workout', 'spinning', 'natação', 'swim', 'musculação',
-    'médico', 'medico', 'doctor', 'dentist', 'dentista',
-    'therapy', 'terapeuta', 'psicólogo', 'psicologa', 'consulta', 'exame',
-    'pessoal', 'personal', 'família', 'familia', 'family',
-  ],
-  'travel': [
-    'gru', 'cgh', 'sdu', 'gig', 'aeroporto', 'airport', 'flight', 'voo',
-    'embarque', 'boarding', 'check-in', 'hotel', 'transfer', 'shuttle',
-    'uber para', 'taxi', 'viagem', 'trip', 'partida', 'chegada', 'arrival',
-    'departure', 'onibus', 'ônibus', 'trem',
-  ],
-  'recovery': [
-    'rest', 'recovery', 'recuperação', 'break', 'pausa', 'descanso',
-    'recharge', 'decompression', 'folga', 'intervalo', 'breathing room',
-  ],
-}
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function toMin(time: string): number {
-  const [h, m] = time.split(':').map(Number)
-  return h * 60 + m
-}
-
-function durationMin(event: CalendarEvent): number {
-  return Math.max(0, toMin(event.endTime) - toMin(event.startTime))
-}
 
 function startHour(event: CalendarEvent): number {
   return parseInt(event.startTime.split(':')[0], 10)

@@ -1,0 +1,82 @@
+/**
+ * Time and formatting helpers shared by the rules.
+ */
+
+import type { CalendarEvent } from './types'
+import { THRESHOLDS } from './thresholds'
+
+export function toMinutes(time: string): number {
+  const [h, m] = time.split(':').map(Number)
+  return h * 60 + m
+}
+
+export function durationMinutes(event: CalendarEvent): number {
+  return Math.max(0, toMinutes(event.endTime) - toMinutes(event.startTime))
+}
+
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  if (m === 0) return `${h}h`
+  return `${h}h${m}m`
+}
+
+export function formatMinutes(minutes: number): string {
+  return `${minutes}min`
+}
+
+export function dayLabel(date: string): string {
+  const d = new Date(date + 'T12:00:00')
+  return d.toLocaleDateString('en-US', { weekday: 'long' })
+}
+
+/** Returns sorted events for a day, filtering all-day events */
+export function timedEvents(events: CalendarEvent[]): CalendarEvent[] {
+  return events
+    .filter(e => !e.isAllDay)
+    .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+}
+
+/** Gap in minutes between two events (negative = overlap) */
+export function gapBetween(a: CalendarEvent, b: CalendarEvent): number {
+  return toMinutes(b.startTime) - toMinutes(a.endTime)
+}
+
+
+/** Compute gap segments in a workday (08:00–20:00) between events */
+export function workdayGaps(events: CalendarEvent[]): number[] {
+  const sorted = timedEvents(events)
+  const WORKDAY_START = THRESHOLDS.workday.startMin
+  const WORKDAY_END = THRESHOLDS.workday.endMin
+
+  const freeSegments: number[] = []
+  let cursor = WORKDAY_START
+
+  for (const e of sorted) {
+    const start = Math.max(toMinutes(e.startTime), WORKDAY_START)
+    const end = Math.min(toMinutes(e.endTime), WORKDAY_END)
+    if (start > cursor) freeSegments.push(start - cursor)
+    cursor = Math.max(cursor, end)
+  }
+
+  if (cursor < WORKDAY_END) freeSegments.push(WORKDAY_END - cursor)
+  return freeSegments.filter(g => g > 0)
+}
+
+/**
+ * Free minutes just before and just after a block among the day's sorted
+ * timed events. A side with no neighbouring event reports `noNeighbourMargin`.
+ */
+export function blockMargins(
+  sorted: CalendarEvent[],
+  block: CalendarEvent,
+): { marginBefore: number; marginAfter: number } {
+  const blockStart = toMinutes(block.startTime)
+  const blockEnd = toMinutes(block.endTime)
+  const prevEvent = sorted.filter(e => toMinutes(e.endTime) <= blockStart).slice(-1)[0]
+  const nextEvent = sorted.filter(e => toMinutes(e.startTime) >= blockEnd)[0]
+  return {
+    marginBefore: prevEvent ? blockStart - toMinutes(prevEvent.endTime) : THRESHOLDS.noNeighbourMargin,
+    marginAfter: nextEvent ? toMinutes(nextEvent.startTime) - blockEnd : THRESHOLDS.noNeighbourMargin,
+  }
+}

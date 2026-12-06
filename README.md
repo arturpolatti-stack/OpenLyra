@@ -9,7 +9,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # 6 test files, 115 tests
+npm test          # 8 test files, 122 tests
 npm run typecheck
 npm run lint
 ```
@@ -64,6 +64,24 @@ Every week passes through the same steps:
 | `bad_week_shape` (week-level) | medium |
 | `protected_work_collapse` | low |
 | `deceptive_safety` | low |
+
+## Code layout
+
+| Area | Files |
+| --- | --- |
+| Entry points | `rulesEngine.ts` (`analyzeWeek`, `analyzeWeekAsync`) |
+| Domain types | `types.ts` |
+| Rules (one pure function each) | `rules/*.ts`, registered in `rules/index.ts` |
+| Tunable numbers | `thresholds.ts` |
+| Keyword and pattern lists | `keywords.ts` |
+| Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
+| User-facing wording | `copy.ts` (swap the `Copy` catalog to localise headlines and fixes) |
+| Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
+| Network and input safety | `network.ts`, `sanitizeEvents.ts` |
+
+The engine never touches `localStorage` directly. Call `setStorage(store)` to
+inject your own store (for example Capacitor Preferences); without one it uses
+`localStorage` when present and an in-memory store otherwise.
 
 ## Design decisions
 
