@@ -14,6 +14,14 @@ export function durationMinutes(event: CalendarEvent): number {
   return Math.max(0, toMinutes(event.endTime) - toMinutes(event.startTime))
 }
 
+/**
+ * Weekday name of a calendar date (`YYYY-MM-DD`). Computed in UTC so the
+ * result never depends on the device's time zone or DST rules.
+ */
+export function weekdayName(date: string, locale: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+}
+
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60

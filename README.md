@@ -11,7 +11,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # 13 test files, 168 tests
+npm test              # 15 test files, 181 tests
 npm run typecheck
 npm run lint
 npm run check         # lint + typecheck + tests with coverage thresholds
@@ -161,9 +161,14 @@ test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
 
 ## Known limits
 
-- Event ids must be unique per occurrence. Some calendar providers reuse one
-  identifier for every instance of a recurring event; the host must make them
-  unique before calling the engine.
+- Event ids should be unique per occurrence. Providers that reuse one id for
+  every instance of a recurring event are handled: the engine renames the
+  duplicates (`<id>@<date>T<start>`), so ids in the output can differ from
+  the ones sent. Send unique ids if you need to map results back directly.
+- Times are the person's local wall-clock values; the engine never converts
+  time zones or reads the device clock. An event that crosses midnight is
+  counted only up to 24:00 of its start day, and multi-day events are not
+  modelled.
 - Keyword matching is a word-start heuristic, so a few false positives remain
   (`demo` also matches `Democracy`). It is deliberately simple and auditable.
 - `syncImmovabilityToBackend` sends title patterns to a backend you configure.
