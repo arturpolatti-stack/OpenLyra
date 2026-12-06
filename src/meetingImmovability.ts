@@ -12,6 +12,7 @@
  */
 
 import type { CalendarEvent } from './rulesEngine'
+import { buildHeaders, fetchWithTimeout } from './network'
 import { getImmovableAttendeeThreshold, IMMOVABILITY_SCORE_THRESHOLD } from './lyraConfig'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -75,10 +76,29 @@ function matchesHardcoded(key: string): boolean {
   return HARDCODED_PATTERNS.some(p => key.includes(p))
 }
 
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+
+function isImmovabilityRecord(v: unknown): v is ImmovabilityRecord {
+  if (typeof v !== 'object' || v === null) return false
+  const r = v as Record<string, unknown>
+  return (
+    typeof r.titlePattern === 'string' &&
+    typeof r.firstSeen === 'string' &&
+    typeof r.lastSeen === 'string' &&
+    isFiniteNumber(r.seenCount) &&
+    isFiniteNumber(r.attendeeHighWaterMark) &&
+    typeof r.confirmedByUser === 'boolean' &&
+    isFiniteNumber(r.score)
+  )
+}
+
+/** Stored JSON is untrusted: malformed entries are discarded, never trusted via a cast. */
 function loadRecords(): ImmovabilityRecord[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as ImmovabilityRecord[]) : []
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter(isImmovabilityRecord) : []
   } catch { return [] }
 }
 
@@ -294,12 +314,11 @@ export function syncImmovabilityToBackend(
 
   if (sightings.length === 0) return
 
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (authToken) headers['Authorization'] = `Bearer ${authToken}`
+  const endpoint = immovableEndpointFromBackendUrl(backendUrl)
 
-  fetch(immovableEndpointFromBackendUrl(backendUrl), {
+  fetchWithTimeout(endpoint, {
     method: 'POST',
-    headers,
+    headers: buildHeaders(endpoint, authToken),
     body: JSON.stringify({ sightings }),
   }).catch(() => { /* network failures are silent — localStorage is the source of truth */ })
 }

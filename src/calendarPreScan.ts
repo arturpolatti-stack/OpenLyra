@@ -10,6 +10,7 @@
  */
 
 import type { CalendarEvent } from './rulesEngine'
+import { buildHeaders, fetchWithTimeout, parseNormalizedTitles } from './network'
 
 // tinyld: lightweight statistical language detector used as fallback
 // when keyword matching returns 'unknown'. Handles short strings well.
@@ -256,24 +257,19 @@ export async function preScanWeekAsync(
   authToken?: string,
 ): Promise<WeekPreScan> {
   const titles = events.map(e => e.title)
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-  if (authToken) headers.Authorization = `Bearer ${authToken}`
 
   try {
-    const res = await fetch(backendUrl, {
+    const res = await fetchWithTimeout(backendUrl, {
       method: 'POST',
-      headers,
+      headers: buildHeaders(backendUrl, authToken),
       body: JSON.stringify({ titles }),
     })
 
     if (res.ok) {
-      const data = await res.json() as { normalized?: string[] }
-      const normalized = data.normalized ?? []
-      if (normalized.length === titles.length) {
-        return buildWeekPreScan(events, normalized)
-      }
+      const normalized = parseNormalizedTitles(await res.json(), titles.length)
+      if (normalized) return buildWeekPreScan(events, normalized)
     }
-  } catch { /* network error — fall through to local fallback */ }
+  } catch { /* network error, timeout or bad JSON — fall through to local fallback */ }
 
   // Fallback: regex-based normalization
   return buildWeekPreScan(events, titles.map(normalizeTitle))

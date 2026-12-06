@@ -46,12 +46,25 @@ const DEFAULTS: LYRAConfig = {
   useModelNormalization: true,
 }
 
+/** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
+function sanitizeConfig(raw: unknown): LYRAConfig {
+  const config = { ...DEFAULTS }
+  if (typeof raw !== 'object' || raw === null) return config
+  const saved = raw as Record<string, unknown>
+  if (typeof saved.teamSize === 'string' && Object.hasOwn(ATTENDEE_THRESHOLD, saved.teamSize)) {
+    config.teamSize = saved.teamSize as TeamSize
+  }
+  if (typeof saved.useModelNormalization === 'boolean') {
+    config.useModelNormalization = saved.useModelNormalization
+  }
+  return config
+}
+
 export function getConfig(): LYRAConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULTS }
-    const saved = JSON.parse(raw) as Partial<LYRAConfig>
-    return { ...DEFAULTS, ...saved }
+    return sanitizeConfig(JSON.parse(raw))
   } catch {
     return { ...DEFAULTS }
   }
