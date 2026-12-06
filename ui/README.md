@@ -1,8 +1,11 @@
 # Lyra UI
 
-The insight components from Lyra, rebuilt as a small, clean package and driven
-by the real engine in `../src`. Pick a sample week in the playground; the
-engine runs in the browser and the card renders what it decided.
+Lyra's insight components, rebuilt as a small, clean package and driven by the
+real engine in `../src`. They follow the v7 prototype
+([polatti.me/prototipos/lyra](https://polatti.me/prototipos/lyra)): its
+tokens, its curves and its micro-interactions. Pick a sample week in the
+playground; the engine runs in the browser and the card renders what it
+decided.
 
 ```bash
 # from the repository root
@@ -15,43 +18,52 @@ npm run test:ui    # component tests
 
 | Component | What it does |
 | --- | --- |
-| `InsightCard` | The core surface: one headline, the facts behind it, one fix. Takes an engine `Insight` and, optionally, the affected `DayAnalysis`. |
-| `SeverityTag` | Mono tag that names the day and the risk. A filled dot is critical, a ring is a warning. |
-| `ConfidenceMeter` | Three bars for the engine's confidence, without a number that implies false precision. |
-| `DayStrip` | The day as a strip: where it is packed, where the gaps are, which blocks the insight is about. Pending invites are hatched. |
-| `EvidenceList` | The facts. Three show; the rest fold away. |
-| `FixAction` | Review → confirm → undo. Nothing changes on one tap, and an applied fix stays undoable for six seconds. |
-| `QuietState` | What Lyra shows when nothing survives triage. Saying nothing is a feature. |
+| `InsightCard` | One headline, the facts behind it, one fix. Takes an engine `Insight` and, optionally, the affected `DayAnalysis`. Each part rises in after the one before it. |
+| `RuleEyebrow` | "THURSDAY · DECEPTIVE SAFETY", in warn for a critical day and icy for a warning. |
+| `DayTimeline` | The day in mono times. Flagged events get a bar that grows in and a pulsing chip; a dashed bridge names a gap too short to travel. Pending invites show muted, without counting. |
+| `WhyList` | The facts as a receipt. Three show; the rest open with a grid-rows accordion. |
+| `FixAction` | Apply → confirm → done, with an undo toast that counts down. Undo reverts and offers the fix again. |
+| `QuietState` | "Nothing to fix. Go live it." The 11 checks tick in one by one. |
+| `Button`, `Chip`, `ConfidenceMeter`, `DoneMark` | The primitives the rest are made of. |
+
+## Motion
+
+All of it comes from `tokens/tokens.css`:
+
+- Four durations (`120 / 240 / 420 / 720ms`) and four curves: `e-out` for
+  feedback, `e-emph` for things arriving, `e-inout` for things leaving and a
+  real spring written with CSS `linear()` where the browser supports it.
+- Every duration is multiplied by `--ms`. Setting it to `4` gives slow motion
+  (there is a toggle in the playground); `prefers-reduced-motion` sets it to
+  `.001`. Timers in JS read the same variable through `motionScale()`.
+- Entrances are staggered: each `[data-s]` element rises 14px out of a 4px
+  blur, 55ms after the one before it.
+- Buttons press to `.972` on a fast ease-out and spring back. The primary
+  sweeps a highlight across on hover and its arrow nudges right.
+- Confirmation draws: the circle, then the check. The undo toast springs in
+  and a bar counts down the six-second window.
 
 ## Decisions
 
-**Colour says what kind of risk it is.** Every rule maps to one of three accent
-families (`lib/accent.ts`): *structure* (the day looks fine but will not hold),
-*load* (too much asked of one day) and *drift* (work that leaks or fragments).
-Components set `data-family`; the colour follows from CSS variables.
+**Tone says how bad it is, not what it is.** A critical day is warn, a
+warning is icy, and err is kept for failures (a write that did not go
+through), so red never means two things.
 
-**Tokens first.** `tokens/tokens.css` holds the app's ink scale, signals,
-accents, radii, spacing and motion. Components read only those variables, so a
-theme is one `:root` override. `tokens/tokens.ts` mirrors the motion values
-for framer-motion.
+**The fix is a state machine.** `fixReducer` is a pure function with five
+phases (`idle`, `confirming`, `applied`, `settled`, `reverted`), tested on its
+own. Nothing changes on one tap.
 
-**The fix is a state machine.** `fixReducer` is a pure function with four
-phases (`idle`, `confirming`, `applied`, `settled`), tested on its own.
-Focus moves to the next action once it has animated in, and each phase is
-announced through an `aria-live` region.
+**Focus follows the hand.** The next action mounts only after the previous one
+has animated out, so it takes focus when it mounts, and only after the person
+has acted. Each phase is announced through an `aria-live` region.
 
-**Motion and haptics respect the person.** `MotionConfig reducedMotion="user"`
-and the CSS tokens both drop motion under `prefers-reduced-motion`. Haptics
-(`lib/haptics.ts`) use `navigator.vibrate` where it exists; the iPhone app
-maps the same three intents (select, confirm, undo) to UIKit feedback
-generators.
-
-**Accessible by default.** 44pt targets, visible focus rings, a skip link,
-real headings and lists, and a text description of every block on the day
-strip for screen readers.
+**Haptics are a bonus.** `lib/haptics.ts` uses `navigator.vibrate` where it
+exists, and only after the person has interacted with the page. The iPhone app
+maps the same intents to UIKit feedback generators.
 
 ## What is not here
 
 The app's backend, calendar sync, authentication, payments and assistant
-integrations stay private. This package is the presentation layer only, and
-it makes no network calls.
+integrations stay private. The components make no network calls; the
+playground loads its fonts (Space Grotesk, Inter, JetBrains Mono) from Google
+Fonts and falls back to system fonts without them.

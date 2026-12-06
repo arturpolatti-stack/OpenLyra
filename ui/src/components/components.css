@@ -1,138 +1,172 @@
-/* Lyra components. Every value comes from tokens.css. */
+/*
+ * Lyra components, v7. Every value comes from tokens.css; every duration is
+ * multiplied by --ms.
+ */
 
 .ly-visually-hidden {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-.ly-eyebrow {
-  margin: 0 0 var(--space-2);
-  font: 500 10px/1.2 var(--font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-label);
+:where(.ly-insight, .ly-quiet, .ly-fix, .ly-card) { font-family: var(--font-b); color: var(--text); }
+:where(.ly-insight, .ly-quiet, .ly-fix) :focus-visible { outline: 2px solid var(--icy); outline-offset: 2px; border-radius: 8px; }
+
+/* ── Staggered entrance ───────────────────────────── */
+[data-s] {
+  animation: ly-rise calc(var(--d-slow) * var(--ms)) var(--e-emph) backwards;
+  animation-delay: calc((var(--i, 0) * 55ms + 140ms) * var(--ms));
 }
+@keyframes ly-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes ly-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ly-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes ly-draw { to { stroke-dashoffset: 0; } }
+@keyframes ly-spin { to { transform: rotate(360deg); } }
 
-.ly-row { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+/* ── Type ─────────────────────────────────────────── */
+.ly-eyebrow { margin: 0; font: 500 11px/14px var(--font-m); letter-spacing: .12em; text-transform: uppercase; color: var(--icy); }
+.ly-eyebrow[data-tone='warn'] { color: var(--warn); }
+.ly-eyebrow[data-tone='ok'] { color: var(--ok); }
+.ly-eyebrow[data-tone='err'] { color: var(--err); }
+.ly-eyebrow[data-tone='muted'] { color: var(--muted); }
+.ly-hero { margin: 0; font: 700 40px/44px var(--font-d); letter-spacing: -.03em; text-wrap: balance; }
+.ly-h1 { margin: 0; font: 700 32px/36px var(--font-d); letter-spacing: -.03em; text-wrap: balance; }
+.ly-lead { margin: 0; font: 400 15px/22px var(--font-b); color: var(--muted); }
+.ly-body { margin: 0; font: 400 13px/20px var(--font-b); color: var(--muted); }
+.ly-strong { margin: 0; font: 600 15px/22px var(--font-b); }
+.ly-data { font: 400 11px/16px var(--font-m); letter-spacing: .02em; }
+.ly-dim { color: var(--muted); }
+.ly-logic { margin: 0; font: 400 11px/14px var(--font-m); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; padding-top: 2px; }
 
-/* Accent families. Components set data-family; colour follows. */
-[data-family='structure'] { --accent: var(--accent-structure-border); --accent-tag: var(--accent-structure-tag); --accent-bg: var(--accent-structure-bg); --accent-line: var(--accent-structure-line); }
-[data-family='load']      { --accent: var(--accent-load-border);      --accent-tag: var(--accent-load-tag);      --accent-bg: var(--accent-load-bg);      --accent-line: var(--accent-load-line); }
-[data-family='drift']     { --accent: var(--accent-drift-border);     --accent-tag: var(--accent-drift-tag);     --accent-bg: var(--accent-drift-bg);     --accent-line: var(--accent-drift-line); }
+/* ── Layout ───────────────────────────────────────── */
+.ly-stack { display: flex; flex-direction: column; gap: 12px; }
+.ly-card { background: var(--bg-surface); border-radius: var(--r-card); padding: 16px; }
+.ly-card[data-line] { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.ly-card > .ly-eyebrow { margin-bottom: 6px; }
 
-/* ── Tag ─────────────────────────────────────────────── */
-.ly-tag {
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: 5px 10px;
-  border-radius: var(--radius-xs);
-  border: 1px solid var(--accent-line);
-  background: var(--accent-bg);
-  color: var(--accent-tag);
-  font: 500 10px/1 var(--font-mono);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
+/* ── Buttons ──────────────────────────────────────── */
+.ly-btn {
+  position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  width: 100%; height: 50px; padding: 0 16px; border: 0; border-radius: var(--r-btn);
+  font: 600 15px/20px var(--font-b); color: inherit; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform calc(var(--d-base) * var(--ms)) var(--e-spring),
+    background calc(var(--d-base) * var(--ms)) var(--e-out),
+    opacity calc(var(--d-base) * var(--ms)) linear;
 }
-.ly-tag__dot { width: 6px; height: 6px; border-radius: 50%; border: 1.5px solid currentColor; }
-.ly-tag[data-severity='critical'] .ly-tag__dot { background: currentColor; }
-
-/* ── Confidence ──────────────────────────────────────── */
-.ly-confidence { display: inline-flex; align-items: flex-end; gap: 2px; }
-.ly-confidence__bar { width: 3px; border-radius: 1px; background: var(--border-strong); }
-.ly-confidence__bar:nth-child(1) { height: 5px; }
-.ly-confidence__bar:nth-child(2) { height: 8px; }
-.ly-confidence__bar:nth-child(3) { height: 11px; }
-.ly-confidence__bar[data-on] { background: var(--text-secondary); }
-.ly-confidence__label { margin-left: 6px; font: 500 10px/1 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-label); }
-
-/* ── Card ────────────────────────────────────────────── */
-.ly-card {
-  position: relative;
-  display: grid; gap: var(--space-4);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  box-shadow: inset 3px 0 0 var(--accent);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
+.ly-btn:active { transform: scale(.972); transition-duration: calc(var(--d-fast) * var(--ms)); transition-timing-function: var(--e-out); }
+.ly-btn__lbl { position: relative; display: inline-flex; align-items: center; }
+.ly-btn--primary { background: var(--icy); color: var(--on-accent); }
+.ly-btn--primary::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+  transform: translateX(-120%);
 }
-.ly-card__meta { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
-.ly-card__headline { margin: 0; font: 400 26px/1.15 var(--font-serif); letter-spacing: -0.01em; color: var(--text-strong); text-wrap: balance; }
-.ly-card__body { margin: -6px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.ly-btn--primary:hover::after { transform: translateX(120%); transition: transform calc(900ms * var(--ms)) var(--e-inout); }
+.ly-btn--ghost { color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+.ly-btn--ghost:hover { background: var(--bg-surface); }
+.ly-btn--link { width: auto; height: auto; padding: 10px; border-radius: 10px; font: 500 13px/20px var(--font-b); color: var(--muted); transition: color calc(var(--d-fast) * var(--ms)) linear; }
+.ly-btn--link:hover { color: var(--text); }
+.ly-btn.is-busy { pointer-events: none; }
+.ly-btn__spin { width: 18px; height: 18px; margin-right: 10px; border-radius: 50%; border: 2px solid rgba(14, 34, 48, .25); border-top-color: var(--on-accent); animation: ly-spin .7s linear infinite; }
+.ly-ar { width: 1em; height: 1em; margin-left: .3em; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform calc(var(--d-base) * var(--ms)) var(--e-out); }
+.ly-btn:hover .ly-ar { transform: translateX(3px); }
+
+/* ── Chip ─────────────────────────────────────────── */
 .ly-chip {
-  justify-self: start; margin: 0;
-  padding: 4px 10px; border-radius: var(--radius-pill);
-  background: var(--surface-raised); color: var(--text-primary);
-  font-size: 12px;
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 7px;
+  font: 500 11px/14px var(--font-m); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+  background: var(--s-icy); color: var(--icy); box-shadow: inset 0 0 0 1px rgba(164, 216, 255, .22);
+}
+.ly-chip[data-tone='warn'] { background: var(--s-warn); color: var(--warn); box-shadow: inset 0 0 0 1px rgba(217, 169, 74, .28); }
+.ly-chip[data-tone='ok'] { background: var(--s-ok); color: var(--ok); box-shadow: inset 0 0 0 1px rgba(93, 190, 138, .28); }
+.ly-chip[data-tone='err'] { background: var(--s-err); color: var(--err); box-shadow: inset 0 0 0 1px rgba(224, 122, 106, .28); }
+.ly-chip[data-tone='raised'] { background: var(--bg-raised); color: var(--muted-raised); box-shadow: none; }
+.ly-chip[data-pulse] { animation: ly-pulse calc(2400ms * var(--ms)) ease-in-out infinite; }
+@keyframes ly-pulse { 50% { box-shadow: inset 0 0 0 1px rgba(217, 169, 74, .28), 0 0 0 5px rgba(217, 169, 74, .12); } }
+
+/* ── Confidence ───────────────────────────────────── */
+.ly-conf { display: inline-flex; align-items: flex-end; gap: 2px; font: 500 11px/14px var(--font-m); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.ly-conf i { width: 3px; border-radius: 1px; background: var(--line); transform-origin: bottom; }
+.ly-conf i:nth-child(1) { height: 5px; } .ly-conf i:nth-child(2) { height: 8px; } .ly-conf i:nth-child(3) { height: 11px; }
+.ly-conf i[data-on] { background: var(--icy); animation: ly-grow calc(var(--d-slow) * var(--ms)) var(--e-emph) calc((400ms + var(--k) * 90ms) * var(--ms)) backwards; }
+.ly-conf span { margin-left: 6px; }
+
+/* ── Insight ──────────────────────────────────────── */
+.ly-insight { display: flex; flex-direction: column; gap: 12px; }
+.ly-insight__head { display: flex; flex-direction: column; gap: 12px; margin-bottom: 8px; }
+.ly-insight__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ── Timeline ─────────────────────────────────────── */
+.ly-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ly-ev { position: relative; display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; min-height: 44px; }
+.ly-ev__t { font: 400 11px/16px var(--font-m); letter-spacing: .02em; color: var(--muted); }
+.ly-ev__n { font: 400 15px/22px var(--font-b); min-width: 0; }
+.ly-ev__loc { display: block; font: 400 11px/14px var(--font-m); letter-spacing: .06em; color: var(--muted); }
+.ly-ev[data-flag] .ly-ev__n { font-weight: 600; }
+.ly-ev[data-flag]::before {
+  content: ''; position: absolute; left: -16px; top: 6px; bottom: 6px; width: 3px; border-radius: 2px;
+  background: var(--warn); transform-origin: top;
+  animation: ly-grow calc(var(--d-slow) * var(--ms)) var(--e-emph) calc(700ms * var(--ms)) both;
+}
+.ly-tl[data-tone='icy'] .ly-ev[data-flag]::before { background: var(--icy); }
+.ly-ev[data-pending] .ly-ev__n { color: var(--muted); font-style: italic; }
+.ly-bridge { position: relative; height: 18px; margin-left: 64px; }
+.ly-bridge::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1.5px dashed var(--warn); opacity: .7; transform-origin: top;
+  animation: ly-grow calc(var(--d-slow) * var(--ms)) var(--e-emph) calc(900ms * var(--ms)) both;
+}
+.ly-bridge span {
+  position: absolute; left: 12px; top: 0; font: 500 11px/18px var(--font-m); letter-spacing: .1em; text-transform: uppercase; color: var(--warn);
+  opacity: 0; animation: ly-fade-in calc(var(--d-base) * var(--ms)) linear calc(1200ms * var(--ms)) forwards;
 }
 
-/* ── Evidence ────────────────────────────────────────── */
-.ly-evidence__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-.ly-evidence__list li { position: relative; padding-left: 16px; font-size: 13px; line-height: 1.45; color: var(--text-primary); }
-.ly-evidence__list li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 6px; height: 1px; background: var(--accent, var(--text-label)); }
-.ly-link-button {
-  margin-top: var(--space-2); padding: 0; border: 0; background: none; cursor: pointer;
-  font: 500 12px/1.4 var(--font-sans); color: var(--text-secondary);
-  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong);
-}
-.ly-link-button:hover { color: var(--text-primary); }
+/* ── Receipt ──────────────────────────────────────── */
+.ly-receipt { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; }
+.ly-receipt__h { margin: 0; font: 500 11px/14px var(--font-m); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.ly-receipt ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ly-receipt li { display: flex; gap: 10px; font: 400 13px/20px var(--font-b); }
+.ly-receipt li::before { content: ''; flex: none; width: 5px; height: 5px; margin-top: 8px; border-radius: 50%; background: var(--icy); }
+.ly-receipt__more { align-self: flex-start; padding: 4px 0; }
+.ly-acc { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows calc(var(--d-slow) * var(--ms)) var(--e-emph), opacity calc(var(--d-base) * var(--ms)) linear; }
+.ly-acc[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.ly-acc > div { overflow: hidden; min-height: 0; }
+.ly-acc ul { padding-top: 4px; }
 
-/* ── Day strip ───────────────────────────────────────── */
-.ly-strip { margin: 0; }
-.ly-strip__track {
-  position: relative; list-style: none; margin: 0; padding: 0;
-  height: 28px; border-radius: var(--radius-xs);
-  background: repeating-linear-gradient(90deg, var(--ink-1) 0 calc(100% / 15 - 1px), var(--ink-3) calc(100% / 15 - 1px) calc(100% / 15));
-  overflow: hidden;
+/* ── Fix ──────────────────────────────────────────── */
+.ly-fix { position: relative; }
+.ly-row {
+  display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 12px 16px; border-radius: var(--r-card);
+  background: var(--bg-surface); font: 400 15px/22px var(--font-b); box-shadow: inset 0 0 0 1px transparent;
 }
-.ly-strip__block {
-  position: absolute; top: 4px; bottom: 4px;
-  border-radius: 3px;
-  background: var(--ink-6);
-  transform-origin: left center;
-  box-shadow: inset -1px 0 0 var(--ink-1);
-}
-.ly-strip__block[data-on] { background: var(--accent); }
-.ly-strip__block[data-pending] {
-  background: repeating-linear-gradient(135deg, transparent 0 3px, var(--accent, var(--ink-6)) 3px 5px);
-  outline: 1px dashed var(--accent, var(--ink-6)); outline-offset: -1px;
-}
-.ly-strip__axis { position: relative; height: 14px; margin-top: 4px; }
-.ly-strip__axis span { position: absolute; transform: translateX(-50%); font: 10px/1 var(--font-mono); color: var(--text-label); }
-.ly-strip__axis span:first-child { transform: none; }
+.ly-row.is-sel { background: var(--s-icy); box-shadow: inset 0 0 0 1px var(--icy); }
+.ly-row__grow { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.ly-radio { flex: none; align-self: flex-start; margin-top: 1px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--icy); }
+.ly-radio::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--icy); animation: ly-pop calc(var(--d-slow) * var(--ms)) var(--e-spring) calc(200ms * var(--ms)) backwards; }
+@keyframes ly-pop { from { transform: scale(0); } }
 
-/* ── Fix ─────────────────────────────────────────────── */
-.ly-fix { padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
-.ly-fix__text { margin: 0 0 var(--space-4); font-size: 15px; line-height: 1.45; color: var(--text-strong); }
-.ly-fix__actions { min-height: 44px; }
-.ly-fix__applied { display: grid; gap: var(--space-3); }
-.ly-fix__done { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--signal-ok); filter: brightness(1.5); }
-.ly-fix__timer { display: block; height: 2px; border-radius: 1px; background: var(--border-strong); transform-origin: left center; }
+.ly-done { display: flex; align-items: center; gap: 14px; }
+.ly-done > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ly-done-mark { width: 44px; height: 44px; flex: none; }
+.ly-done-mark circle { fill: var(--s-ok); stroke: var(--ok); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ly-draw calc(var(--d-hero) * var(--ms)) var(--e-emph) calc(260ms * var(--ms)) forwards; }
+.ly-done-mark path { fill: none; stroke: var(--ok); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ly-draw calc(var(--d-slow) * var(--ms)) var(--e-emph) calc(780ms * var(--ms)) forwards; }
 
-.ly-button {
-  min-height: 44px; padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  font: 600 14px/1 var(--font-sans);
-  cursor: pointer;
-  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+.ly-toast {
+  position: relative; overflow: hidden; margin-top: 12px;
+  display: flex; align-items: center; gap: 12px; padding: 12px 12px 14px 16px; border-radius: 16px;
+  background: var(--bg-raised); box-shadow: 0 12px 40px rgba(0, 0, 0, .45), inset 0 0 0 1px var(--pressed);
 }
-.ly-button:active { transform: scale(0.97); }
-.ly-button--primary { border: 0; background: var(--text-strong); color: var(--ink-0); }
-.ly-button--primary:hover { background: var(--ink-12); }
-.ly-button--quiet { border: 1px solid var(--border-strong); background: transparent; color: var(--text-primary); }
-.ly-button--quiet:hover { background: var(--surface-raised); }
+.ly-toast p { flex: 1; margin: 0; font: 500 13px/18px var(--font-b); }
+.ly-toast button { padding: 8px 12px; border: 0; border-radius: 10px; background: none; font: 600 13px/18px var(--font-b); color: var(--icy); cursor: pointer; }
+.ly-toast button:hover { background: var(--pressed); }
+.ly-toast__count { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--icy); transform-origin: left; animation: ly-count var(--toast-d, 6s) linear forwards; }
+@keyframes ly-count { to { transform: scaleX(0); } }
 
-:where(.ly-button, .ly-link-button):focus-visible { outline: none; box-shadow: var(--focus-ring); }
-
-/* ── Quiet ───────────────────────────────────────────── */
-.ly-quiet {
-  display: grid; justify-items: start; gap: var(--space-3);
-  padding: var(--space-6) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-sans);
-}
-.ly-quiet__pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--signal-ok); filter: brightness(1.6); }
-.ly-quiet__title { margin: var(--space-2) 0 0; font: 400 26px/1.15 var(--font-serif); color: var(--text-strong); }
-.ly-quiet__body { margin: 0; max-width: 34ch; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+/* ── Quiet ────────────────────────────────────────── */
+.ly-quiet { display: flex; flex-direction: column; gap: 12px; }
+.ly-checks { list-style: none; margin: 0; display: flex; flex-direction: column; gap: 10px; animation: ly-rise calc(var(--d-slow) * var(--ms)) var(--e-emph) backwards; }
+.ly-checks li { display: grid; grid-template-columns: 20px 1fr auto; gap: 12px; align-items: center; }
+.ly-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); transition: background calc(var(--d-base) * var(--ms)) var(--e-out), box-shadow calc(var(--d-base) * var(--ms)) linear; }
+.ly-mark svg { width: 11px; height: 11px; stroke: var(--ok); fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.ly-checks li[data-done] .ly-mark { background: var(--s-ok); box-shadow: inset 0 0 0 1.5px var(--ok); }
+.ly-checks li[data-done] .ly-mark svg { animation: ly-draw calc(var(--d-base) * var(--ms)) var(--e-out) forwards; }

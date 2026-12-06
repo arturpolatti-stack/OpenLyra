@@ -126,12 +126,12 @@ tests run in jsdom.
 
 ## UI
 
-[`ui/`](ui) holds Lyra's insight card and its parts: the severity tag, the
-confidence meter, the day strip, the evidence list, the review, confirm and
-undo flow, and the quiet state. They are built on the app's design tokens,
-with framer-motion, reduced-motion support and accessible focus handling. A
-playground runs the engine on sample weeks so each state can be seen with
-real output. See [ui/README.md](ui/README.md).
+[`ui/`](ui) holds Lyra's insight components, built to the v7 prototype: the
+insight card, the day timeline, the receipt of facts, the apply, confirm and
+undo flow, and the quiet week. Motion comes from one set of tokens, scales
+with a single variable for slow motion and reduced motion, and focus follows
+each step. A playground runs the engine on sample weeks so every state can be
+seen with real output. See [ui/README.md](ui/README.md).
 
 ## How it was made
 

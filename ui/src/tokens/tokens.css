@@ -1,96 +1,61 @@
 /*
- * Lyra design tokens.
- * Values match the iPhone app. Components read only these variables,
- * so a theme is a single :root override.
+ * Lyra design tokens, v7.
+ * They mirror the prototype at polatti.me/prototipos/lyra and the Figma
+ * "Color" collection. Components read only these variables.
  */
 :root {
-  /* Ink scale, darkest to lightest */
-  --ink-0: #080808;
-  --ink-1: #0e0e0e;
-  --ink-2: #181818;
-  --ink-3: #2a2a2a;
-  --ink-4: #252525;
-  --ink-5: #303030;
-  --ink-6: #565656;
-  --ink-7: #888888;
-  --ink-8: #aaaaaa;
-  --ink-9: #d0d0d0;
-  --ink-10: #e0e0e0;
-  --ink-11: #f5f5f5;
-  --ink-12: #ffffff;
+  /* Colour */
+  --bg-app: #14171a;
+  --bg-surface: #1b2026;
+  --bg-raised: #23282d;
+  --line: #262b30;
+  --pressed: #2e343a;
+  --text: #e9edf1;
+  --muted: #878e97;
+  --muted-raised: #8c939c;
+  --on-accent: #0e2230;
 
-  /* Semantic surfaces and text */
-  --surface-page: var(--ink-0);
-  --surface-card: var(--ink-2);
-  --surface-raised: var(--ink-3);
-  --border-subtle: var(--ink-4);
-  --border-strong: var(--ink-5);
-  --text-primary: var(--ink-10);
-  --text-strong: var(--ink-11);
-  --text-secondary: var(--ink-7);
-  --text-label: var(--ink-6);
-
-  /* Signals */
-  --signal-ok: #3a7a50;
-  --signal-ok-bg: #0a1a10;
-  --signal-warn: #9a8848;
-  --signal-warn-bg: #1a1600;
-  --signal-err: #7a3838;
-  --signal-err-bg: #180808;
-
-  /* Accent families, one per kind of risk */
-  --accent-structure-border: #8888cc;
-  --accent-structure-tag: #aaaaee;
-  --accent-structure-bg: #0e0e1a;
-  --accent-structure-line: #2e2e4a;
-
-  --accent-load-border: #884444;
-  --accent-load-tag: #dd9999;
-  --accent-load-bg: #160a0a;
-  --accent-load-line: #3a2020;
-
-  --accent-drift-border: #9a8848;
-  --accent-drift-tag: #c8aa60;
-  --accent-drift-bg: #1a1600;
-  --accent-drift-line: #3a3020;
+  --icy: #a4d8ff;
+  --warn: #d9a94a;
+  --ok: #5dbe8a;
+  --err: #e07a6a;
+  --s-icy: #18222b;
+  --s-warn: #231f15;
+  --s-ok: #16211b;
+  --s-err: #241a18;
 
   /* Type */
-  --font-serif: ui-serif, 'New York', Georgia, serif;
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'DM Mono', Menlo, monospace;
+  --font-d: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-b: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-m: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Radius */
-  --radius-xs: 6px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --radius-2xl: 28px;
-  --radius-pill: 100px;
+  --r-btn: 15px;
+  --r-card: 18px;
+  --r-row: 14px;
 
-  /* Space, on an 8pt base */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
+  /*
+   * Motion. Every duration is multiplied by --ms, so one variable gives
+   * slow motion (--ms: 4) or reduced motion (--ms: .001).
+   */
+  --ms: 1;
+  --d-fast: 120ms;
+  --d-base: 240ms;
+  --d-slow: 420ms;
+  --d-hero: 720ms;
+  --e-out: cubic-bezier(.2, .8, .2, 1);
+  --e-emph: cubic-bezier(.05, .7, .1, 1);
+  --e-inout: cubic-bezier(.65, 0, .35, 1);
+  --e-spring: cubic-bezier(.34, 1.56, .64, 1);
+}
 
-  /* Motion */
-  --dur-fast: 150ms;
-  --dur-base: 250ms;
-  --dur-slow: 400ms;
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --ease-spring: cubic-bezier(0.175, 0.885, 0.32, 1.1);
-
-  --focus-ring: 0 0 0 2px var(--surface-page), 0 0 0 4px var(--ink-9);
+/* A real spring where the browser can express one. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --e-spring: linear(0, .18 5%, .55 11%, .88 17%, 1.05 23%, 1.1 29%, 1.07 36%, 1.02 44%, .99 53%, .995 66%, 1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-fast: 0ms;
-    --dur-base: 0ms;
-    --dur-slow: 0ms;
-  }
+  :root { --ms: .001; }
 }

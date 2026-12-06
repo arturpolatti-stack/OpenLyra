@@ -1,28 +1,33 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useReducer, useRef, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { Button } from './Button'
+import { Chip } from './Chip'
+import { DoneMark } from './DoneMark'
 import { haptic } from '../lib/haptics'
-import { UNDO_WINDOW_MS, duration, ease } from '../tokens/tokens'
+import { UNDO_WINDOW_MS, duration, ease, motionScale } from '../tokens/tokens'
 
-export type FixPhase = 'idle' | 'confirming' | 'applied' | 'settled'
-
-type Event = 'review' | 'cancel' | 'confirm' | 'undo' | 'expire'
+export type FixPhase = 'idle' | 'confirming' | 'applied' | 'settled' | 'reverted'
+type FixEvent = 'review' | 'cancel' | 'confirm' | 'undo' | 'expire'
 
 /**
  * Lyra never changes a calendar on one tap. A fix is reviewed, confirmed,
- * then stays undoable for a few seconds before it settles.
+ * then stays undoable until the toast runs out.
  */
-export function fixReducer(phase: FixPhase, event: Event): FixPhase {
+export function fixReducer(phase: FixPhase, event: FixEvent): FixPhase {
   switch (phase) {
-    case 'idle': return event === 'review' ? 'confirming' : phase
+    case 'idle':
+    case 'reverted':
+      return event === 'review' ? 'confirming' : phase
     case 'confirming':
       if (event === 'confirm') return 'applied'
       if (event === 'cancel') return 'idle'
       return phase
     case 'applied':
-      if (event === 'undo') return 'idle'
+      if (event === 'undo') return 'reverted'
       if (event === 'expire') return 'settled'
       return phase
-    case 'settled': return phase
+    case 'settled':
+      return phase
   }
 }
 
@@ -38,109 +43,111 @@ export interface FixActionProps {
 const ANNOUNCE: Record<FixPhase, string> = {
   idle: '',
   confirming: 'Review the change before it is made.',
-  applied: 'Change made. You can undo it for a few seconds.',
-  settled: 'Change kept.',
+  applied: 'Fix applied. You can undo it for a few seconds.',
+  settled: 'Fix kept.',
+  reverted: 'Undone. Your calendar is as it was.',
 }
 
+// Phase swaps use the prototype's curves: emphasised in, in-out out.
 const swap = {
-  initial: { opacity: 0, y: 6 },
-  animate: { opacity: 1, y: 0, transition: { duration: duration.base, ease: ease.out } },
-  exit: { opacity: 0, y: -6, transition: { duration: duration.fast, ease: ease.out } },
+  initial: { opacity: 0, y: 14, filter: 'blur(4px)' },
+  animate: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: duration.slow, ease: ease.emph } },
+  exit: { opacity: 0, y: -8, transition: { duration: duration.base, ease: ease.inout } },
 }
 
 export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWindowMs = UNDO_WINDOW_MS }: FixActionProps) {
   const [phase, dispatch] = useReducer(fixReducer, initialPhase)
   const interacted = useRef(false)
+  const windowMs = undoWindowMs * motionScale()
 
-  const send = (event: Event) => {
+  const send = (event: FixEvent) => {
     interacted.current = true
     dispatch(event)
   }
 
   useEffect(() => {
     if (phase !== 'applied') return
-    const t = window.setTimeout(() => dispatch('expire'), undoWindowMs)
+    const t = window.setTimeout(() => dispatch('expire'), windowMs)
     return () => window.clearTimeout(t)
-  }, [phase, undoWindowMs])
+  }, [phase, windowMs])
 
-  // Keep focus where the hand is. The next action mounts only after the
-  // previous one has animated out, so focus it when it mounts, and only
-  // after the person has acted (never on page load).
+  // The next action mounts only after the previous one has animated out, so
+  // focus it on mount, and only after the person has acted.
   const focusNext = useCallback((el: HTMLButtonElement | null) => {
     if (el && interacted.current) el.focus()
   }, [])
 
   return (
     <div className="ly-fix" data-phase={phase}>
-      <p className="ly-eyebrow">One fix</p>
-      <p className="ly-fix__text">{fix}</p>
+      <AnimatePresence mode="wait" initial={false}>
+        {phase === 'idle' && (
+          <motion.div key="idle" className="ly-stack" {...swap}>
+            <div className="ly-card">
+              <p className="ly-eyebrow" data-tone="muted">One fix</p>
+              <p className="ly-strong">{fix}</p>
+            </div>
+            <Button arrow onClick={() => { haptic('select'); send('review') }}>Apply this fix</Button>
+            <p className="ly-logic">One change · nothing else moves</p>
+          </motion.div>
+        )}
 
-      <div className="ly-fix__actions">
-        <AnimatePresence mode="wait" initial={false}>
-          {phase === 'idle' && (
-            <motion.div key="idle" className="ly-row" {...swap}>
-              <button type="button" className="ly-button ly-button--primary" onClick={() => { haptic('select'); send('review') }}>
-                Review fix
-              </button>
-            </motion.div>
-          )}
+        {phase === 'confirming' && (
+          <motion.div key="confirming" className="ly-stack" {...swap}>
+            <div className="ly-row is-sel">
+              <span className="ly-radio" aria-hidden="true" />
+              <span className="ly-row__grow">
+                {fix}
+                <Chip>Recommended</Chip>
+              </span>
+            </div>
+            <Button ref={focusNext} arrow onClick={() => { haptic('confirm'); send('confirm'); onApply?.() }}>Confirm fix</Button>
+            <Button kind="ghost" onClick={() => send('cancel')}>Not now</Button>
+          </motion.div>
+        )}
 
-          {phase === 'confirming' && (
-            <motion.div key="confirming" className="ly-row" {...swap}>
-              <button
-                ref={focusNext}
-                type="button"
-                className="ly-button ly-button--primary"
-                onClick={() => { haptic('confirm'); send('confirm'); onApply?.() }}
-              >
-                Confirm change
-              </button>
-              <button type="button" className="ly-button ly-button--quiet" onClick={() => send('cancel')}>
-                Not now
-              </button>
-            </motion.div>
-          )}
-
-          {phase === 'applied' && (
-            <motion.div key="applied" className="ly-fix__applied" {...swap}>
-              <div className="ly-row">
-                <span className="ly-fix__done"><Check /> Done</span>
-                <button
-                  ref={focusNext}
-                  type="button"
-                  className="ly-button ly-button--quiet"
-                  onClick={() => { haptic('undo'); send('undo'); onUndo?.() }}
-                >
-                  Undo
-                </button>
+        {(phase === 'applied' || phase === 'settled') && (
+          <motion.div key="done" className="ly-stack" {...swap}>
+            <div className="ly-card ly-done">
+              <DoneMark />
+              <div>
+                <p className="ly-eyebrow" data-tone="ok">Done</p>
+                <p className="ly-body">{fix}</p>
               </div>
-              <motion.span
-                className="ly-fix__timer"
-                aria-hidden="true"
-                initial={{ scaleX: 1 }}
-                animate={{ scaleX: 0 }}
-                transition={{ duration: undoWindowMs / 1000, ease: 'linear' }}
-              />
-            </motion.div>
-          )}
+            </div>
+            {phase === 'settled' && <p className="ly-logic">Logged · signal recorded</p>}
+          </motion.div>
+        )}
 
-          {phase === 'settled' && (
-            <motion.p key="settled" className="ly-fix__done" {...swap}>
-              <Check /> Kept. Your calendar is updated.
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </div>
+        {phase === 'reverted' && (
+          <motion.div key="reverted" className="ly-stack" {...swap}>
+            <div className="ly-card" data-line>
+              <p className="ly-eyebrow" data-tone="icy">Undone</p>
+              <p className="ly-strong">Back as it was.</p>
+              <p className="ly-body">Nothing changed in your calendar. The risk is still open.</p>
+            </div>
+            <Button ref={focusNext} arrow onClick={() => { haptic('select'); send('review') }}>Choose this fix again</Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {phase === 'applied' && (
+          <motion.div
+            key="toast"
+            className="ly-toast"
+            style={{ '--toast-d': `${windowMs}ms` } as CSSProperties}
+            initial={{ y: '140%', scale: 0.96, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 380, damping: 22 } }}
+            exit={{ y: '120%', opacity: 0, transition: { duration: duration.base, ease: ease.inout } }}
+          >
+            <p>Fix applied</p>
+            <button ref={focusNext} type="button" onClick={() => { haptic('tick'); send('undo'); onUndo?.() }}>Undo</button>
+            <i className="ly-toast__count" aria-hidden="true" />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <p className="ly-visually-hidden" aria-live="polite">{ANNOUNCE[phase]}</p>
     </div>
-  )
-}
-
-function Check() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-      <path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   )
 }
