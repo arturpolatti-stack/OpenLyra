@@ -33,3 +33,21 @@ npm run check   # lint, typecheck, tests with coverage
 
 CI runs lint, typecheck, tests and coverage on Node 20 and 22. A change that
 alters engine output must say so in the description and explain why.
+
+## Releasing
+
+Releases are cut by the maintainer; the package is `private` until that is
+decided on purpose.
+
+1. Move the `[Unreleased]` entries of `CHANGELOG.md` under a new version.
+2. `npm version <major|minor|patch>` (bumps `package.json`, tags the commit).
+3. `npm run check` (lint, typecheck, tests with coverage, build, smoke test).
+4. Remove `"private": true`, then `npm publish --provenance --access public`.
+5. Push the tag.
+
+## Protecting `main`
+
+Settings → Rules → Rulesets → new branch ruleset for `main`:
+require a pull request, require the `check (20)` and `check (22)` status
+checks to pass, block force pushes and deletion. Enable *Automatically
+delete head branches* under Settings → General.
