@@ -17,7 +17,14 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/**/*.test.ts', 'src/test/**', 'src/eval/**', 'src/index.ts', 'src/types.ts', 'src/copy/types.ts'],
+      exclude: [
+        'src/**/*.test.ts',
+        'src/test/**',
+        'src/eval/**',
+        'src/index.ts',
+        'src/types.ts',
+        'src/copy/types.ts',
+      ],
       reporter: ['text-summary', 'text'],
       thresholds: { statements: 85, branches: 75, functions: 85, lines: 85 },
     },

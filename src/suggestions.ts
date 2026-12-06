@@ -95,8 +95,7 @@ export function getInvitePrompt(
 
   const count = event.attendees.length
   const missingSomeone =
-    (nature.class === 'collaborative' && count <= 1) ||
-    (nature.class === 'high-stakes' && count === 0)
+    (nature.class === 'collaborative' && count <= 1) || (nature.class === 'high-stakes' && count === 0)
 
   return missingSomeone ? { prompt: copy.suggestions.invitePrompt, eventId: event.id } : null
 }

@@ -3,8 +3,14 @@ import { sanitizeEvents } from './sanitizeEvents'
 import { preScanWeek } from './calendarPreScan'
 
 const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-  id: 'a', title: 'Planning', date: '2026-12-07', startTime: '09:00', endTime: '10:00',
-  location: null, attendees: [], ...o,
+  id: 'a',
+  title: 'Planning',
+  date: '2026-12-07',
+  startTime: '09:00',
+  endTime: '10:00',
+  location: null,
+  attendees: [],
+  ...o,
 })
 
 describe('sanitizeEvents', () => {
@@ -58,7 +64,14 @@ describe('tinyld fallback', () => {
 
 describe('recurring events that share one id', () => {
   const occ = (date: string, o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-    id: 'series-1', title: 'Standup', date, startTime: '09:00', endTime: '09:30', location: null, attendees: [], ...o,
+    id: 'series-1',
+    title: 'Standup',
+    date,
+    startTime: '09:00',
+    endTime: '09:30',
+    location: null,
+    attendees: [],
+    ...o,
   })
 
   it('leaves unique ids untouched', () => {
@@ -68,14 +81,26 @@ describe('recurring events that share one id', () => {
 
   it('gives every occurrence of a reused id its own id', () => {
     const ids = sanitizeEvents([occ('2026-06-01'), occ('2026-06-02'), occ('2026-06-03')]).map(e => e.id)
-    expect(ids).toEqual(['series-1@2026-06-01T09:00', 'series-1@2026-06-02T09:00', 'series-1@2026-06-03T09:00'])
+    expect(ids).toEqual([
+      'series-1@2026-06-01T09:00',
+      'series-1@2026-06-02T09:00',
+      'series-1@2026-06-03T09:00',
+    ])
     expect(new Set(ids).size).toBe(3)
   })
 
   it('does not depend on the order the events arrive in', () => {
-    const a = [occ('2026-06-01'), occ('2026-06-02'), occ('2026-06-02', { startTime: '15:00', endTime: '15:30' })]
-    const forward = sanitizeEvents(a).map(e => `${e.date}${e.startTime}=${e.id}`).sort()
-    const backward = sanitizeEvents([...a].reverse()).map(e => `${e.date}${e.startTime}=${e.id}`).sort()
+    const a = [
+      occ('2026-06-01'),
+      occ('2026-06-02'),
+      occ('2026-06-02', { startTime: '15:00', endTime: '15:30' }),
+    ]
+    const forward = sanitizeEvents(a)
+      .map(e => `${e.date}${e.startTime}=${e.id}`)
+      .sort()
+    const backward = sanitizeEvents([...a].reverse())
+      .map(e => `${e.date}${e.startTime}=${e.id}`)
+      .sort()
     expect(backward).toEqual(forward)
   })
 
@@ -86,7 +111,8 @@ describe('recurring events that share one id', () => {
 
   it('handles all-day occurrences', () => {
     const ids = sanitizeEvents([
-      occ('2026-06-01', { isAllDay: true }), occ('2026-06-02', { isAllDay: true }),
+      occ('2026-06-01', { isAllDay: true }),
+      occ('2026-06-02', { isAllDay: true }),
     ]).map(e => e.id)
     expect(ids).toEqual(['series-1@2026-06-01', 'series-1@2026-06-02'])
   })
@@ -95,9 +121,13 @@ describe('recurring events that share one id', () => {
     // Same id on two different days: each day must keep its own load.
     const day = (date: string): CalendarEvent[] =>
       ['09:00', '11:00', '13:00', '15:00'].map(startTime => ({
-        id: 'series-1', title: 'Workshop', date, startTime,
+        id: 'series-1',
+        title: 'Workshop',
+        date,
+        startTime,
         endTime: `${String(Number(startTime.slice(0, 2)) + 2).padStart(2, '0')}:00`,
-        location: null, attendees: ['a@x.com', 'b@x.com'],
+        location: null,
+        attendees: ['a@x.com', 'b@x.com'],
       }))
     const week = analyzeWeek([...day('2026-06-01'), ...day('2026-06-02')])
     expect(week.days.map(d => d.events.length)).toEqual([4, 4])

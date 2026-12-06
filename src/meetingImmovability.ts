@@ -22,13 +22,13 @@ import { hasKeyword } from './textMatch'
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface ImmovabilityRecord {
-  titlePattern: string           // stable lowercase key derived from title
-  firstSeen: string              // YYYY-MM-DD
+  titlePattern: string // stable lowercase key derived from title
+  firstSeen: string // YYYY-MM-DD
   lastSeen: string
   seenCount: number
-  attendeeHighWaterMark: number  // most attendees ever seen on this pattern
+  attendeeHighWaterMark: number // most attendees ever seen on this pattern
   confirmedByUser: boolean
-  score: number                  // 0–1; >= 0.5 = immovable
+  score: number // 0–1; >= 0.5 = immovable
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -80,7 +80,9 @@ function loadRecords(): ImmovabilityRecord[] {
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter(isImmovabilityRecord) : []
-  } catch { return [] }
+  } catch {
+    return []
+  }
 }
 
 function saveRecords(records: ImmovabilityRecord[]): void {
@@ -88,7 +90,9 @@ function saveRecords(records: ImmovabilityRecord[]): void {
     // Keep newest MAX_RECORDS entries (sorted by lastSeen desc)
     const sorted = [...records].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen))
     getStorage().setItem(STORAGE_KEY, JSON.stringify(sorted.slice(0, MAX_RECORDS)))
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 /** Score of the first tier whose minimum is reached (tiers are sorted high to low). */
@@ -129,7 +133,7 @@ export function recordSightings(events: CalendarEvent[], today: string): void {
     const existing = byKey.get(key)
 
     if (existing) {
-      if (existing.lastSeen === today) continue  // dedup: one sighting per day per pattern
+      if (existing.lastSeen === today) continue // dedup: one sighting per day per pattern
       existing.lastSeen = today
       existing.seenCount += 1
       existing.attendeeHighWaterMark = Math.max(existing.attendeeHighWaterMark, attendeeCount)
@@ -155,7 +159,7 @@ export function recordSightings(events: CalendarEvent[], today: string): void {
 // ─── Structural immovability assessment ──────────────────────────────────────
 
 export interface ImmovabilityAssessment {
-  score: number        // 0–1; >= THRESHOLDS.immovability.scoreThreshold = immovable
+  score: number // 0–1; >= THRESHOLDS.immovability.scoreThreshold = immovable
   isImmovable: boolean
   isEscapable: boolean // the user is an optional attendee — they can skip even an immovable event
 }
@@ -314,6 +318,8 @@ export function syncImmovabilityToBackend(
     method: 'POST',
     headers: buildHeaders(endpoint, authToken),
     body: JSON.stringify({ sightings }),
-  }).catch(() => { /* network failures are silent — local storage is the source of truth */ })
+  }).catch(() => {
+    /* network failures are silent — local storage is the source of truth */
+  })
   return true
 }

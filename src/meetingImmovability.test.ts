@@ -22,8 +22,12 @@ beforeEach(() => {
   Object.keys(store).forEach(k => delete store[k])
   setStorage({
     getItem: k => store[k] ?? null,
-    setItem: (k, v) => { store[k] = v },
-    removeItem: k => { delete store[k] },
+    setItem: (k, v) => {
+      store[k] = v
+    },
+    removeItem: k => {
+      delete store[k]
+    },
   })
 })
 
@@ -241,21 +245,23 @@ describe('assessImmovability', () => {
   })
 
   it('raises the score for non-declined external attendees', () => {
-    const a = assessImmovability(makeEvent({
-      attendeeDetails: [
-        { name: 'Me', optional: false, responseStatus: 'accepted', isExternal: false },
-        { name: 'Client', optional: false, responseStatus: 'accepted', isExternal: true },
-      ],
-    }))
+    const a = assessImmovability(
+      makeEvent({
+        attendeeDetails: [
+          { name: 'Me', optional: false, responseStatus: 'accepted', isExternal: false },
+          { name: 'Client', optional: false, responseStatus: 'accepted', isExternal: true },
+        ],
+      }),
+    )
     expect(a.score).toBe(EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS)
   })
 
   it('ignores declined external attendees', () => {
-    const a = assessImmovability(makeEvent({
-      attendeeDetails: [
-        { name: 'Client', optional: false, responseStatus: 'declined', isExternal: true },
-      ],
-    }))
+    const a = assessImmovability(
+      makeEvent({
+        attendeeDetails: [{ name: 'Client', optional: false, responseStatus: 'declined', isExternal: true }],
+      }),
+    )
     expect(a.score).toBe(0)
   })
 
@@ -267,7 +273,10 @@ describe('assessImmovability', () => {
       { name: 'B', optional: false, responseStatus: 'accepted' as const, isExternal: false },
       { name: 'C', optional: false, responseStatus: 'tentative' as const, isExternal: false },
       ...Array.from({ length: 6 }, (_, i) => ({
-        name: `D${i}`, optional: false, responseStatus: 'declined' as const, isExternal: false,
+        name: `D${i}`,
+        optional: false,
+        responseStatus: 'declined' as const,
+        isExternal: false,
       })),
     ]
     const a = assessImmovability(makeEvent({ attendees: legacyNames, attendeeDetails: liveDetails }))
@@ -280,9 +289,11 @@ describe('assessImmovability', () => {
 
   it('behaves identically to legacy scoring when structural fields are absent', () => {
     // (a) attendee threshold
-    const big = assessImmovability(makeEvent({
-      attendees: Array.from({ length: 8 }, (_, i) => `u${i}@co.com`),
-    }))
+    const big = assessImmovability(
+      makeEvent({
+        attendees: Array.from({ length: 8 }, (_, i) => `u${i}@co.com`),
+      }),
+    )
     expect(big.score).toBe(1.0)
     expect(big.isImmovable).toBe(true)
 
@@ -319,7 +330,10 @@ describe('createImmovabilityAssessor', () => {
     let reads = 0
     const base = { ...store }
     setStorage({
-      getItem: k => { reads++; return base[k] ?? null },
+      getItem: k => {
+        reads++
+        return base[k] ?? null
+      },
       setItem: () => {},
       removeItem: () => {},
     })

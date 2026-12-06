@@ -31,16 +31,13 @@ export function formatDuration(minutes: number): string {
 
 /** Returns sorted events for a day, filtering all-day events */
 export function timedEvents(events: CalendarEvent[]): CalendarEvent[] {
-  return events
-    .filter(e => !e.isAllDay)
-    .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+  return events.filter(e => !e.isAllDay).sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
 }
 
 /** Gap in minutes between two events (negative = overlap) */
 export function gapBetween(a: CalendarEvent, b: CalendarEvent): number {
   return toMinutes(b.startTime) - toMinutes(a.endTime)
 }
-
 
 /** Compute gap segments in a workday (08:00–20:00) between events */
 export function workdayGaps(events: CalendarEvent[]): number[] {

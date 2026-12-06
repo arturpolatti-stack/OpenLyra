@@ -4,8 +4,12 @@
 
 import type { CalendarEvent } from './types'
 import {
-  FOCUS_KEYWORDS, STAKES_KEYWORDS, CONTEXTUAL_STAKES_KEYWORDS,
-  LIFE_KEYWORDS, FREE_KEYWORDS, MEETING_KEYWORDS,
+  FOCUS_KEYWORDS,
+  STAKES_KEYWORDS,
+  CONTEXTUAL_STAKES_KEYWORDS,
+  LIFE_KEYWORDS,
+  FREE_KEYWORDS,
+  MEETING_KEYWORDS,
 } from './keywords'
 import { durationMinutes } from './time'
 import { hasKeyword, hasWholeWord } from './textMatch'

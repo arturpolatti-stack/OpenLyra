@@ -16,40 +16,51 @@ export function checkLateDaySpill(events: CalendarEvent[], date: string, { copy 
   const c = copy.flags.lateDaySpill
   const lateEvents = sorted.filter(e => toMinutes(e.endTime) > T.lateDay.criticalEndMin)
   const spillEvents = sorted.filter(
-    e => toMinutes(e.startTime) >= T.lateDay.spillStartMin && isWorkEvent(e) && workMins > T.lateDay.spillMinWorkMin
+    e =>
+      toMinutes(e.startTime) >= T.lateDay.spillStartMin &&
+      isWorkEvent(e) &&
+      workMins > T.lateDay.spillMinWorkMin,
   )
 
   if (lateEvents.length > 0) {
     const e = lateEvents[0]
-    return makeFlag({
-      ruleId: 'late_day_spill',
-      tier: 'usually-true',
-      severity: 'critical',
-      title: c.title,
-      detail: c.critical({ day, eventTitle: e.title, endTime: e.endTime }),
-      eventIds: lateEvents.map(e => e.id),
-    }, [
-      c.evidence.latestEnd(e.endTime),
-      c.evidence.criticalThreshold(clockLabel(T.lateDay.criticalEndMin)),
-    ])
+    return makeFlag(
+      {
+        ruleId: 'late_day_spill',
+        tier: 'usually-true',
+        severity: 'critical',
+        title: c.title,
+        detail: c.critical({ day, eventTitle: e.title, endTime: e.endTime }),
+        eventIds: lateEvents.map(e => e.id),
+      },
+      [c.evidence.latestEnd(e.endTime), c.evidence.criticalThreshold(clockLabel(T.lateDay.criticalEndMin))],
+    )
   }
   if (spillEvents.length > 0) {
     const e = spillEvents[0]
-    return makeFlag({
-      ruleId: 'late_day_spill',
-      tier: 'usually-true',
-      severity: 'warning',
-      title: c.title,
-      detail: c.warning({ day, eventTitle: e.title, startTime: e.startTime, work: formatDuration(workMins) }),
-      eventIds: spillEvents.map(e => e.id),
-    }, [
-      c.evidence.eventStarts(e.title, e.startTime),
-      c.evidence.workIncluded(formatDuration(workMins)),
-      c.evidence.warningThreshold(
-        clockLabel(T.lateDay.spillStartMin),
-        hoursLabel(T.lateDay.spillMinWorkMin),
-      ),
-    ])
+    return makeFlag(
+      {
+        ruleId: 'late_day_spill',
+        tier: 'usually-true',
+        severity: 'warning',
+        title: c.title,
+        detail: c.warning({
+          day,
+          eventTitle: e.title,
+          startTime: e.startTime,
+          work: formatDuration(workMins),
+        }),
+        eventIds: spillEvents.map(e => e.id),
+      },
+      [
+        c.evidence.eventStarts(e.title, e.startTime),
+        c.evidence.workIncluded(formatDuration(workMins)),
+        c.evidence.warningThreshold(
+          clockLabel(T.lateDay.spillStartMin),
+          hoursLabel(T.lateDay.spillMinWorkMin),
+        ),
+      ],
+    )
   }
   return null
 }

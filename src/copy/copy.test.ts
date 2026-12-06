@@ -3,13 +3,23 @@ import { analyzeWeek, EN_COPY, type CalendarEvent, type Copy } from '../rulesEng
 import { THRESHOLDS } from '../thresholds'
 
 const ev = (id: string, start: string, end: string, o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-  id, title: 'Sync', date: '2026-05-19', startTime: start, endTime: end, location: null, attendees: ['a@x.com', 'b@x.com'], ...o,
+  id,
+  title: 'Sync',
+  date: '2026-05-19',
+  startTime: start,
+  endTime: end,
+  location: null,
+  attendees: ['a@x.com', 'b@x.com'],
+  ...o,
 })
 
 // A day with 7h+ of back-to-back meetings
 const heavyDay = [
-  ev('1', '08:00', '10:00'), ev('2', '10:00', '12:00'), ev('3', '13:00', '15:00'),
-  ev('4', '15:00', '17:00'), ev('5', '17:00', '18:00'),
+  ev('1', '08:00', '10:00'),
+  ev('2', '10:00', '12:00'),
+  ev('3', '13:00', '15:00'),
+  ev('4', '15:00', '17:00'),
+  ev('5', '17:00', '18:00'),
 ]
 
 describe('copy catalog', () => {

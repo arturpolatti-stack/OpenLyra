@@ -11,20 +11,28 @@ const report = summarize(classifyCorpus())
  * means removing it here; a new entry means a regression.
  */
 const KNOWN_MISSES = [
-  'Comida de empresa',                          // no keyword: nothing says "social"
-  'Family dinner',                              // "dinner" (social) and "family" (personal) tie
-  'Interview the interviewers (calibration)',   // keyword "interview" outweighs the context
-  'Legal team lunch',                           // "legal" (high-stakes) ties with "lunch" (social)
-  'Flight safety training',                     // "flight" says travel; the whole phrase does not
+  'Comida de empresa', // no keyword: nothing says "social"
+  'Family dinner', // "dinner" (social) and "family" (personal) tie
+  'Interview the interviewers (calibration)', // keyword "interview" outweighs the context
+  'Legal team lunch', // "legal" (high-stakes) ties with "lunch" (social)
+  'Flight safety training', // "flight" says travel; the whole phrase does not
 ]
 
 describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)', () => {
   it('prints the report when EVAL_REPORT is set', () => {
     if (!process.env.EVAL_REPORT) return
     const pct = (n: number) => `${(n * 100).toFixed(0)}%`
-    console.log(`\naccuracy ${pct(report.accuracy)} (${report.correct}/${report.total}), confident mistakes ${report.confidentMistakes.length}`)
-    console.table(Object.fromEntries(Object.entries(report.perClass).map(([k, v]) =>
-      [k, { precision: pct(v.precision), recall: pct(v.recall), support: v.support }])))
+    console.log(
+      `\naccuracy ${pct(report.accuracy)} (${report.correct}/${report.total}), confident mistakes ${report.confidentMistakes.length}`,
+    )
+    console.table(
+      Object.fromEntries(
+        Object.entries(report.perClass).map(([k, v]) => [
+          k,
+          { precision: pct(v.precision), recall: pct(v.recall), support: v.support },
+        ]),
+      ),
+    )
     for (const m of report.mistakes) {
       console.log(`  ${m.confidence ?? '-'}\t${m.row[0]}  expected ${m.row[3]}, got ${m.got}`)
     }

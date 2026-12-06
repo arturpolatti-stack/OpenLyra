@@ -38,7 +38,8 @@ export const PT_BR_COPY: Copy = {
     insufficientRecovery: {
       criticalTitle: 'Sem recuperação',
       warningTitle: 'Recuperação insuficiente',
-      critical: ({ day, gapMin }) => `${day} não tem intervalo maior que ${gapMin}min no expediente — crítico.`,
+      critical: ({ day, gapMin }) =>
+        `${day} não tem intervalo maior que ${gapMin}min no expediente — crítico.`,
       warning: ({ day, gapMin }) => `${day} não tem intervalo maior que ${gapMin}min — pouco para respirar.`,
       evidence: {
         longestGap: min => `Maior intervalo entre eventos: ${min}min`,
@@ -64,7 +65,8 @@ export const PT_BR_COPY: Copy = {
     },
     meetingSaturation: {
       title: 'Saturação de reuniões',
-      critical: ({ day, meetings }) => `${meetings} de reuniões em ${day} — não sobra capacidade para trabalhar.`,
+      critical: ({ day, meetings }) =>
+        `${meetings} de reuniões em ${day} — não sobra capacidade para trabalhar.`,
       warning: ({ day, meetings }) => `${meetings} de reuniões em ${day} — carga síncrona pesada.`,
       evidence: {
         total: meetings => `${meetings} de tempo total em reuniões`,
@@ -96,7 +98,8 @@ export const PT_BR_COPY: Copy = {
         detected: count => `${count} eventos decisivos detectados`,
         criticalThreshold: limit => `Limite crítico: ${limit} ou mais eventos decisivos`,
         warningThreshold: limit => `Limite de alerta: ${limit} ou mais eventos decisivos`,
-        detectionNote: 'Detectado pelo título, pela natureza inferida, pelo local ou pelo domínio dos participantes',
+        detectionNote:
+          'Detectado pelo título, pela natureza inferida, pelo local ou pelo domínio dos participantes',
       },
     },
     falseSlack: {
@@ -106,7 +109,8 @@ export const PT_BR_COPY: Copy = {
       evidence: {
         totalFree: free => `${free} de tempo livre aparente`,
         shortGaps: (count, shortGapMin) => `${count} intervalos com menos de ${shortGapMin}min`,
-        usableGaps: (count, usableGapMin) => `${count} intervalos utilizáveis de pelo menos ${usableGapMin}min`,
+        usableGaps: (count, usableGapMin) =>
+          `${count} intervalos utilizáveis de pelo menos ${usableGapMin}min`,
       },
     },
     protectedWorkCollapse: {
@@ -137,8 +141,10 @@ export const PT_BR_COPY: Copy = {
       evidence: {
         meetingTime: meetings => `${meetings} de tempo total em reuniões`,
         focusBlocks: count => `${count} bloco(s) de foco detectado(s)`,
-        marginBefore: (title, margin) => `"${title}" margem antes: ${margin === null ? 'nenhum evento vizinho' : `${margin}min`}`,
-        marginAfter: (title, margin) => `"${title}" margem depois: ${margin === null ? 'nenhum evento vizinho' : `${margin}min`}`,
+        marginBefore: (title, margin) =>
+          `"${title}" margem antes: ${margin === null ? 'nenhum evento vizinho' : `${margin}min`}`,
+        marginAfter: (title, margin) =>
+          `"${title}" margem depois: ${margin === null ? 'nenhum evento vizinho' : `${margin}min`}`,
       },
     },
     badWeekShape: {
@@ -174,13 +180,16 @@ export const PT_BR_COPY: Copy = {
   },
 
   suggestions: {
-    genericTitle: 'Este evento tem um título genérico — um nome específico ajuda o Lyra a ler seu dia com mais precisão.',
+    genericTitle:
+      'Este evento tem um título genérico — um nome específico ajuda o Lyra a ler seu dia com mais precisão.',
     buffer: (minutesBefore, suggestedMin) =>
       `Só ${minutesBefore}min antes deste — parece decisivo. Quer adicionar ${suggestedMin}min de folga?`,
-    highStakesDescription: 'Este evento parece decisivo. Uma breve descrição ajuda o Lyra a dar mais contexto antes dele.',
+    highStakesDescription:
+      'Este evento parece decisivo. Uma breve descrição ajuda o Lyra a dar mais contexto antes dele.',
     focusTooShort: (minutes, suggestedMin) =>
       `Este bloco de foco tem só ${minutes}min — pouco para uma concentração real. Vale estender para ${suggestedMin}min?`,
-    collaborativeNoAttendees: 'Parece um evento de equipe, mas não tem participantes — incluí-los ajuda o Lyra a medir sua carga de colaboração.',
+    collaborativeNoAttendees:
+      'Parece um evento de equipe, mas não tem participantes — incluí-los ajuda o Lyra a medir sua carga de colaboração.',
     invitePrompt: 'Mais alguém deveria estar neste evento?',
   },
 
@@ -201,7 +210,8 @@ export const PT_BR_COPY: Copy = {
   fixes: {
     overcommitment: 'Mova um evento não essencial para a próxima semana ou corte de vez.',
     fragmentation: 'Agrupe os eventos menores em um bloco de 30min ou adie-os.',
-    insufficient_recovery: 'Proteja um intervalo de 45min no meio do dia — bloqueie agora, antes que algo ocupe.',
+    insufficient_recovery:
+      'Proteja um intervalo de 45min no meio do dia — bloqueie agora, antes que algo ocupe.',
     impossible_transition: 'Reserve 30min de deslocamento ou mova o segundo evento.',
     meeting_saturation: 'Limite as reuniões de amanhã a 3h — passe o resto para assíncrono.',
     late_day_spill: 'Encerre o dia às 20:00. Mova ou cancele o evento tardio.',
@@ -215,9 +225,12 @@ export const PT_BR_COPY: Copy = {
   immovableFixes: {
     overcommitment: 'Esses eventos são fixos. Tire outra coisa do dia para abrir espaço.',
     fragmentation: 'Esses blocos não mudam. Agrupe as outras tarefas flexíveis ao redor deles.',
-    insufficient_recovery: 'Este bloco é fixo. Proteja um intervalo de 30min em outro ponto — bloqueie agora, antes que encha.',
-    impossible_transition: 'Os dois eventos estão travados. Comece o primeiro 15min mais cedo para criar a folga necessária.',
-    meeting_saturation: 'Essas reuniões não mudam. Passe todo o resto para assíncrono e limite respostas a 30min.',
+    insufficient_recovery:
+      'Este bloco é fixo. Proteja um intervalo de 30min em outro ponto — bloqueie agora, antes que encha.',
+    impossible_transition:
+      'Os dois eventos estão travados. Comece o primeiro 15min mais cedo para criar a folga necessária.',
+    meeting_saturation:
+      'Essas reuniões não mudam. Passe todo o resto para assíncrono e limite respostas a 30min.',
     late_day_spill: 'Este evento é fixo. Antecipe o trabalho anterior para o dia terminar no horário.',
     stacked_stakes: 'Todos estão travados. Reserve blocos de preparação antes de cada um — agende agora.',
     false_slack: 'A agenda é fixa. Una os intervalos aparentes em um bloco protegido e deliberado de 90min.',
@@ -244,8 +257,7 @@ export const PT_BR_COPY: Copy = {
 
   pending: {
     headline: (day, title) => `${day} quebra se você aceitar "${title}".`,
-    body: (title, hypotheticalBody) =>
-      `Você ainda não aceitou "${title}". Se aceitar: ${hypotheticalBody}`,
+    body: (title, hypotheticalBody) => `Você ainda não aceitou "${title}". Se aceitar: ${hypotheticalBody}`,
     evidenceNotAccepted: title => `"${title}" — convite ainda não aceito`,
     evidenceOptional: 'Você está como opcional neste convite',
     fixOptional: (title, day) => `Você está como opcional — recuse "${title}" e ${day} se sustenta.`,

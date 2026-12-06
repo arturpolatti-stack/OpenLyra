@@ -6,11 +6,20 @@ import { setStorage, createMemoryStorage } from './storage'
 import type { CalendarEvent } from './types'
 
 const ev = (id: string, title: string): CalendarEvent => ({
-  id, title, date: '2026-05-19', startTime: '09:00', endTime: '10:00', location: null, attendees: [],
+  id,
+  title,
+  date: '2026-05-19',
+  startTime: '09:00',
+  endTime: '10:00',
+  location: null,
+  attendees: [],
 })
 
 let store = createMemoryStorage()
-beforeEach(() => { store = createMemoryStorage(); setStorage(store) })
+beforeEach(() => {
+  store = createMemoryStorage()
+  setStorage(store)
+})
 
 describe('corrections store', () => {
   it('applies a correction by event id and by title', () => {
@@ -43,7 +52,10 @@ describe('corrections store', () => {
   })
 
   it('still reads the previous flat-object format', () => {
-    store.setItem('lyra_event_corrections', JSON.stringify({ e9: 'travel', 'team lunch': 'social', bad: 'nope' }))
+    store.setItem(
+      'lyra_event_corrections',
+      JSON.stringify({ e9: 'travel', 'team lunch': 'social', bad: 'nope' }),
+    )
     const c = loadCorrections()
     expect(c.get('e9')).toBe('travel')
     expect(c.get('team lunch')).toBe('social')

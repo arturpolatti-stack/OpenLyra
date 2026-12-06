@@ -19,11 +19,7 @@ import { buildPendingInviteInsight } from './insights'
  * 3. A critical baseline always wins — a day that is already broken is the
  *    higher truth. Materially-same baseline and hypothetical → silence.
  */
-export function runAnalysis(
-  rawEvents: CalendarEvent[],
-  preScan: WeekPreScan,
-  copy: Copy,
-): WeekAnalysis {
+export function runAnalysis(rawEvents: CalendarEvent[], preScan: WeekPreScan, copy: Copy): WeekAnalysis {
   const pending = rawEvents.filter(e => e.isPending === true)
   const confirmed = rawEvents.filter(e => e.isPending !== true)
 
@@ -48,9 +44,7 @@ export function runAnalysis(
       return {
         ...baseline,
         insight: buildPendingInviteInsight(pendingEvent, hypothetical.insight, confirmedById, copy),
-        secondaryInsight: baseline.insight.isAllClear
-          ? baseline.secondaryInsight
-          : baseline.insight,
+        secondaryInsight: baseline.insight.isAllClear ? baseline.secondaryInsight : baseline.insight,
       }
     }
   }

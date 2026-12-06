@@ -15,30 +15,39 @@ export function checkFalseSlack(events: CalendarEvent[], date: string, { copy }:
   const usableGaps = gapList.filter(g => g >= T.falseSlack.usableGapMin)
 
   // Primary: plenty of free time but almost all fragmented
-  const primaryCondition = totalFreeMin > T.falseSlack.minFreeMin && shortGaps.length >= T.falseSlack.minShortGaps && usableGaps.length <= T.falseSlack.maxUsableGaps
+  const primaryCondition =
+    totalFreeMin > T.falseSlack.minFreeMin &&
+    shortGaps.length >= T.falseSlack.minShortGaps &&
+    usableGaps.length <= T.falseSlack.maxUsableGaps
 
   // Secondary: less free time but ALL of it is in unusable fragments (extreme fragmentation)
-  const secondaryCondition = totalFreeMin > T.falseSlack.minFreeFragmentedMin && shortGaps.length >= T.falseSlack.minShortGaps && usableGaps.length === 0
+  const secondaryCondition =
+    totalFreeMin > T.falseSlack.minFreeFragmentedMin &&
+    shortGaps.length >= T.falseSlack.minShortGaps &&
+    usableGaps.length === 0
 
   if (primaryCondition || secondaryCondition) {
     const c = copy.flags.falseSlack
-    return makeFlag({
-      ruleId: 'false_slack',
-      tier: 'usually-true',
-      severity: 'warning',
-      title: c.title,
-      detail: c.detail({
-        day,
-        free: formatDuration(totalFreeMin),
-        shortGaps: shortGaps.length,
-        shortGapMin: T.falseSlack.shortGapMin,
-      }),
-      eventIds: [],
-    }, [
-      c.evidence.totalFree(formatDuration(totalFreeMin)),
-      c.evidence.shortGaps(shortGaps.length, T.falseSlack.shortGapMin),
-      c.evidence.usableGaps(usableGaps.length, T.falseSlack.usableGapMin),
-    ])
+    return makeFlag(
+      {
+        ruleId: 'false_slack',
+        tier: 'usually-true',
+        severity: 'warning',
+        title: c.title,
+        detail: c.detail({
+          day,
+          free: formatDuration(totalFreeMin),
+          shortGaps: shortGaps.length,
+          shortGapMin: T.falseSlack.shortGapMin,
+        }),
+        eventIds: [],
+      },
+      [
+        c.evidence.totalFree(formatDuration(totalFreeMin)),
+        c.evidence.shortGaps(shortGaps.length, T.falseSlack.shortGapMin),
+        c.evidence.usableGaps(usableGaps.length, T.falseSlack.usableGapMin),
+      ],
+    )
   }
   return null
 }

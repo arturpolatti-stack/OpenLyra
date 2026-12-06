@@ -5,7 +5,13 @@ import { isFocusBlock, isLifeEvent, isMeeting, isStakesEvent, isFreeBlock } from
 import type { CalendarEvent } from './types'
 
 const ev = (title: string): CalendarEvent => ({
-  id: 'e', title, date: '2026-05-19', startTime: '09:00', endTime: '10:00', location: null, attendees: [],
+  id: 'e',
+  title,
+  date: '2026-05-19',
+  startTime: '09:00',
+  endTime: '10:00',
+  location: null,
+  attendees: [],
 })
 
 describe('hasKeyword (matches at the start of a word)', () => {

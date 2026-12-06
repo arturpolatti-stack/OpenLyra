@@ -98,7 +98,7 @@ export const CORPUS: readonly CorpusRow[] = [
   ['Café com o Pedro', 1, '16:00-16:30', 'social'],
   ['Brunch', 3, '11:00-13:00', 'social'],
   ['Comida de empresa', 20, '14:00-16:00', 'social'],
-  ['Déjeuner d\'équipe', 7, '12:30-14:00', 'social'],
+  ["Déjeuner d'équipe", 7, '12:30-14:00', 'social'],
   ['Mittagessen mit dem Team', 6, '12:00-13:00', 'social'],
 
   // ── personal ─────────────────────────────────────────────────────────────

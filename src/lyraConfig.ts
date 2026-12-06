@@ -44,9 +44,9 @@ const STORAGE_KEY = 'lyra_config'
 
 // Internal threshold mapping — not exposed in config or UI
 const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
-  small:  4,
+  small: 4,
   medium: 6,
-  large:  8,
+  large: 8,
 }
 
 const DEFAULTS: LyraConfig = {
@@ -93,9 +93,15 @@ export function setConfig(patch: Partial<LyraConfig>): void {
   try {
     const current = getConfig()
     getStorage().setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 export function resetConfig(): void {
-  try { getStorage().removeItem(STORAGE_KEY) } catch { /* silent */ }
+  try {
+    getStorage().removeItem(STORAGE_KEY)
+  } catch {
+    /* silent */
+  }
 }
