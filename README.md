@@ -9,7 +9,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # 4 test files, 97 tests
+npm test          # 5 test files, 102 tests
 npm run typecheck
 ```
 

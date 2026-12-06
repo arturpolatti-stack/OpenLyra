@@ -13,11 +13,9 @@ import type { CalendarEvent } from './rulesEngine'
 
 // tinyld: lightweight statistical language detector used as fallback
 // when keyword matching returns 'unknown'. Handles short strings well.
-let tinyldDetect: ((text: string) => string) | null = null
-try {
-  // Dynamic import so the app still loads if tinyld isn't installed
-  import('tinyld').then(m => { tinyldDetect = m.detect }).catch(() => {})
-} catch { /* optional dependency */ }
+// Static import so detection is available from the first call (a dynamic
+// import would race with early synchronous calls).
+import { detect as tinyldDetect } from 'tinyld'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -161,8 +159,8 @@ function detectLanguages(title: string): Language[] {
   if (found.length > 0) return [...new Set(found)]
 
   // Fallback: tinyld statistical detection for titles with no keyword signals
-  if (tinyldDetect && title.length >= 4) {
-    const detected = tinyldDetect(title) as string
+  if (title.length >= 4) {
+    const detected = tinyldDetect(title)
     if (SUPPORTED_LANGUAGES.has(detected as Language)) {
       return [detected as Language]
     }

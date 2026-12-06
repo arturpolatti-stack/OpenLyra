@@ -10,6 +10,7 @@
 
 import { enrichEvents, type EventNature } from './eventInference'
 import { preScanWeek, preScanWeekAsync, type WeekPreScan } from './calendarPreScan'
+import { sanitizeEvents } from './sanitizeEvents'
 import { recordSightings, isImmovable, assessImmovability } from './meetingImmovability'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -1180,7 +1181,8 @@ function _runAnalysis(rawEvents: CalendarEvent[], preScan: WeekPreScan): WeekAna
  * Synchronous entry point — uses local regex normalization.
  * Safe for tests, SSR, and offline scenarios.
  */
-export function analyzeWeek(rawEvents: CalendarEvent[]): WeekAnalysis {
+export function analyzeWeek(input: CalendarEvent[]): WeekAnalysis {
+  const rawEvents = sanitizeEvents(input)
   const preScan = preScanWeek(rawEvents)
   return _runAnalysis(rawEvents, preScan)
 }
@@ -1197,9 +1199,10 @@ function normalizeEndpointFromBackendUrl(backendUrl?: string): string | undefine
  * falls back to local regex if unavailable. Use this in the production app.
  */
 export async function analyzeWeekAsync(
-  rawEvents: CalendarEvent[],
+  input: CalendarEvent[],
   options: { backendUrl?: string; authToken?: string } = {},
 ): Promise<WeekAnalysis> {
+  const rawEvents = sanitizeEvents(input)
   const preScan = await preScanWeekAsync(
     rawEvents,
     normalizeEndpointFromBackendUrl(options.backendUrl),

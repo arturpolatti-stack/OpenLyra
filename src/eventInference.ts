@@ -116,7 +116,7 @@ function toMin(time: string): number {
 }
 
 function durationMin(event: CalendarEvent): number {
-  return toMin(event.endTime) - toMin(event.startTime)
+  return Math.max(0, toMin(event.endTime) - toMin(event.startTime))
 }
 
 function startHour(event: CalendarEvent): number {
