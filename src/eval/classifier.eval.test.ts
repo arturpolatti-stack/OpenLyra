@@ -60,4 +60,22 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
     const guess = classifyCorpus([['Zorp', 0, '09:00-11:00', 'deep-work']])[0]
     expect(guess.confidence).toBe('medium')
   })
+
+  it('does not call a keywordless two-person event a meeting', () => {
+    // A lesson, a clinic visit or a pet-grooming slot booked by a partner:
+    // nothing in the title, two people on the invite.
+    const [pair] = classifyCorpus([['Zorp', 2, '14:00-15:00', 'personal']])
+    expect(pair.got).toBeNull()
+  })
+
+  it('still calls a keywordless group event collaborative, as an assumption', () => {
+    const [group] = classifyCorpus([['Zorp', 5, '14:00-15:00', 'collaborative']])
+    expect(group.got).toBe('collaborative')
+    expect(group.confidence).toBe('medium')
+  })
+
+  it('keeps a titled two-person event collaborative', () => {
+    const [one] = classifyCorpus([['Weekly sync', 2, '14:00-14:30', 'collaborative']])
+    expect(one.got).toBe('collaborative')
+  })
 })

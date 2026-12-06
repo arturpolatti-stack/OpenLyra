@@ -30,6 +30,16 @@ export const THRESHOLDS = {
   deceptiveSafety: { maxMeetingMin: 4 * 60, minMarginMin: 15 },
   weekShape: { criticalHeavyDays: 3, slackWorkMin: 4 * 60, minDaysForNoSlack: 4 },
 
+  /** Event-nature inference. */
+  inference: {
+    /**
+     * With no title evidence, an event with this many attendees or fewer
+     * (the person included) is not called collaborative: a lesson, a
+     * clinic visit or a call booked by a partner all look like this.
+     */
+    ambiguousPairMaxAttendees: 2,
+  },
+
   /** In-app suggestions shown next to an event. */
   suggestions: {
     minBufferBeforeHighStakesMin: 15,
