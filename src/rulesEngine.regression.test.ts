@@ -14,7 +14,6 @@ import type { CalendarEvent } from './rulesEngine'
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
-  try { localStorage.clear() } catch { /* no-op */ }
 })
 
 afterEach(() => {

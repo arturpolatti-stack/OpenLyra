@@ -1,5 +1,5 @@
 /**
- * LYRA Rules Engine — Realistic Week Model
+ * Lyra rules engine — Realistic Week Model
  * Implements all 11 rules from the product thesis (v4.0)
  *
  * Tiers:

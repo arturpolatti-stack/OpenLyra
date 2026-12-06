@@ -1,5 +1,5 @@
 /**
- * LYRA Meeting Immovability
+ * Lyra meeting immovability
  * Tracks which meetings cannot realistically be rescheduled.
  *
  * A meeting is immovable when: it has too many attendees, matches a known

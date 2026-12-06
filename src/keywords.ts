@@ -225,3 +225,11 @@ export const HARDCODED_IMMOVABLE_PATTERNS: string[] = [
   'revisão de desempenho', 'revisao de desempenho',
 ]
 
+
+// ─── Suggestions ───────────────────────────────────────────────────────────
+
+/** Titles too generic to tell Lyra anything (compared whole, lowercased). */
+export const GENERIC_TITLES: ReadonlySet<string> = new Set([
+  'meeting', 'reunião', 'reuniao', 'call', 'sync', 'evento', 'event',
+  'untitled', 'sem título', 'sem titulo', '',
+])

@@ -1,8 +1,8 @@
 /**
- * Golden evaluation weeks for the LYRA engine.
+ * Golden evaluation weeks for the Lyra engine.
  *
  * These are not exhaustive unit tests. They are product-level fixtures that
- * protect the thesis: for a recognisable user-week, LYRA should surface the
+ * protect the thesis: for a recognisable user-week, Lyra should surface the
  * highest-trust scheduling truth and avoid known distracting rule families.
  */
 
@@ -22,7 +22,6 @@ let idSeq = 0
 
 beforeEach(() => {
   idSeq = 0
-  try { localStorage.clear() } catch { /* no-op */ }
 })
 
 function ev(

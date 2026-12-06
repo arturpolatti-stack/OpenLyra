@@ -2,8 +2,6 @@
  * Shared domain types for the Lyra engine.
  */
 
-import type { WeekPreScan } from './calendarPreScan'
-
 export const EVENT_CLASSES = [
   'deep-work',
   'collaborative',
@@ -28,6 +26,21 @@ export interface EventNature {
 
 export type Language = 'en' | 'pt' | 'es' | 'fr' | 'de' | 'it' | 'unknown'
 
+export interface EventPreScan {
+  eventId: string
+  attendeeCount: number
+  detectedLanguages: Language[]
+  normalizedTitle: string   // engine-facing; original title unchanged in the event
+}
+
+export interface WeekPreScan {
+  totalEvents: number
+  uniqueAttendees: number
+  allLanguages: Language[]      // all languages detected across the week
+  dominantLanguage: Language    // most frequent
+  events: EventPreScan[]
+}
+
 
 export type Severity = 'warning' | 'critical'
 export type Confidence = 'low' | 'medium' | 'high'
@@ -47,6 +60,10 @@ export type RuleId =
 
 export type Tier = 'non-negotiable' | 'usually-true'
 
+/**
+ * One calendar event, as the host maps it from its provider.
+ * `id` must be unique per occurrence (see sanitizeEvents).
+ */
 export interface CalendarEvent {
   id: string
   title: string
@@ -55,6 +72,7 @@ export interface CalendarEvent {
   startTime: string   // HH:MM (24h)
   endTime: string     // HH:MM (24h)
   location: string | null
+  description?: string
   attendees: string[]
   isAllDay?: boolean
   nature?: EventNature

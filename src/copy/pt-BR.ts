@@ -163,6 +163,28 @@ export const PT_BR_COPY: Copy = {
     },
   },
 
+  eventClassLabels: {
+    'high-stakes': 'Decisivo',
+    'deep-work': 'Trabalho profundo',
+    collaborative: 'Colaborativo',
+    administrative: 'Administrativo',
+    social: 'Social',
+    personal: 'Pessoal',
+    travel: 'Viagem',
+    recovery: 'Recuperação',
+  },
+
+  suggestions: {
+    genericTitle: 'Este evento tem um título genérico — um nome específico ajuda o Lyra a ler seu dia com mais precisão.',
+    buffer: (minutesBefore, suggestedMin) =>
+      `Só ${minutesBefore}min antes deste — parece decisivo. Quer adicionar ${suggestedMin}min de folga?`,
+    highStakesDescription: 'Este evento parece decisivo. Uma breve descrição ajuda o Lyra a dar mais contexto antes dele.',
+    focusTooShort: (minutes, suggestedMin) =>
+      `Este bloco de foco tem só ${minutes}min — pouco para uma concentração real. Vale estender para ${suggestedMin}min?`,
+    collaborativeNoAttendees: 'Parece um evento de equipe, mas não tem participantes — incluí-los ajuda o Lyra a medir sua carga de colaboração.',
+    invitePrompt: 'Mais alguém deveria estar neste evento?',
+  },
+
   headlines: {
     overcommitment: day => `${day} parece que vai quebrar.`,
     fragmentation: day => `${day} está disperso demais para render.`,

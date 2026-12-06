@@ -11,7 +11,7 @@
  * misses a message.
  */
 
-import type { RuleId } from '../types'
+import type { EventClass, RuleId } from '../types'
 
 /** A margin in minutes, or `null` when there is no neighbouring event. */
 export type Margin = number | null
@@ -166,6 +166,15 @@ export interface Copy {
   /** Long weekday name for a YYYY-MM-DD date. */
   dayLabel(date: string): string
   flags: FlagCopy
+  eventClassLabels: Record<EventClass, string>
+  suggestions: {
+    genericTitle: string
+    buffer(minutesBefore: number, suggestedMin: number): string
+    highStakesDescription: string
+    focusTooShort(minutes: number, suggestedMin: number): string
+    collaborativeNoAttendees: string
+    invitePrompt: string
+  }
   headlines: Record<RuleId, (day: string) => string>
   fixes: Record<RuleId, string>
   /** Fixes used when every involved event is immovable. */

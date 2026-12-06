@@ -1,5 +1,5 @@
 /**
- * LYRA — Event Nature Inference Layer
+ * Lyra — Event Nature Inference Layer
  * Sits between raw calendar data and the structural rules engine.
  * Classifies what each event actually IS, not just when it is.
  *
@@ -10,33 +10,11 @@ import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from
 import { INFERENCE_KEYWORDS as KW } from './keywords'
 import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
-import { toMinutes as toMin, durationMinutes as durationMin } from './time'
+import { durationMinutes as durationMin } from './time'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export type { EventClass, EventNature, InferenceConfidence }
-
-export interface EventSuggestion {
-  type: 'buffer' | 'title' | 'description' | 'duration'
-  message: string
-  action?: { type: string; minutes?: number }
-}
-
-export interface InvitePrompt {
-  prompt: string
-  eventId: string
-}
-
-export const EVENT_CLASS_LABELS: Record<EventClass, string> = {
-  'high-stakes':    'High-stakes',
-  'deep-work':      'Deep work',
-  'collaborative':  'Collaborative',
-  'administrative': 'Administrative',
-  'social':         'Social',
-  'personal':       'Personal',
-  'travel':         'Travel',
-  'recovery':       'Recovery',
-}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -49,7 +27,7 @@ function matchKw(title: string, cls: EventClass): string | null {
 }
 
 function effectiveTitle(event: CalendarEvent): string {
-  return (event as CalendarEvent & { normalizedTitle?: string }).normalizedTitle ?? event.title
+  return event.normalizedTitle ?? event.title
 }
 
 // ─── Corrections (user feedback loop) ────────────────────────────────────────
@@ -175,106 +153,6 @@ export function classifyEvent(
     signals:    winScore.signals.slice(0, 3),
     assumption: confidence === 'medium',
   }
-}
-
-// ─── Suggestion engine ────────────────────────────────────────────────────────
-
-const GENERIC_TITLES = new Set([
-  'meeting', 'reunião', 'reuniao', 'call', 'sync', 'evento', 'event',
-  'untitled', 'sem título', 'sem titulo', '',
-])
-
-/**
- * Returns at most ONE suggestion per event. Never fires for social/recovery/personal.
- */
-export function getSuggestion(
-  event: CalendarEvent,
-  nature: EventNature,
-  dayEvents: CalendarEvent[],
-): EventSuggestion | null {
-  if (nature.confidence === 'low') return null
-  if (['social', 'recovery', 'personal'].includes(nature.class)) return null
-
-  // Generic title → suggest renaming first (highest priority)
-  if (GENERIC_TITLES.has(event.title.toLowerCase().trim())) {
-    return {
-      type: 'title',
-      message: `This event has a generic title — a specific name helps LYRA read your day more accurately.`,
-    }
-  }
-
-  // High-stakes with no buffer before it
-  if (nature.class === 'high-stakes') {
-    const sorted = dayEvents
-      .filter(e => !e.isAllDay)
-      .sort((a, b) => toMin(a.startTime) - toMin(b.startTime))
-    const prev = sorted.filter(e => toMin(e.endTime) <= toMin(event.startTime)).slice(-1)[0]
-    const bufferBefore = prev ? toMin(event.startTime) - toMin(prev.endTime) : 999
-
-    if (bufferBefore < 15 && prev) {
-      return {
-        type: 'buffer',
-        message: `Only ${bufferBefore}min before this — looks high-stakes. Want to add a 30-min buffer?`,
-        action: { type: 'add_buffer', minutes: 30 },
-      }
-    }
-
-    // No description on high-stakes
-    if (!(event as CalendarEvent & { description?: string }).description) {
-      return {
-        type: 'description',
-        message: `This looks like a high-stakes event. A brief description helps LYRA give better context before it.`,
-      }
-    }
-  }
-
-  // Deep-work block too short
-  if (nature.class === 'deep-work') {
-    const dur = durationMin(event)
-    if (dur < 60) {
-      return {
-        type: 'duration',
-        message: `This focus block is only ${dur}min — not enough for real depth. Worth extending to 90min?`,
-        action: { type: 'extend_duration', minutes: 90 },
-      }
-    }
-  }
-
-  // Collaborative with no attendees listed
-  if (nature.class === 'collaborative' && (event.attendees?.length ?? 0) === 0) {
-    return {
-      type: 'description',
-      message: `This looks like a team event but has no attendees — adding them helps LYRA track your collaboration load.`,
-    }
-  }
-
-  return null
-}
-
-// ─── Invite prompt ────────────────────────────────────────────────────────────
-
-/**
- * Only fires for collaborative or high-stakes events at high confidence,
- * when attendee count suggests someone is missing.
- */
-export function getInvitePrompt(
-  event: CalendarEvent,
-  nature: EventNature,
-): InvitePrompt | null {
-  if (nature.confidence !== 'high') return null
-  if (['social', 'personal', 'recovery', 'administrative', 'travel', 'deep-work'].includes(nature.class)) return null
-
-  const count = event.attendees?.length ?? 0
-
-  if (nature.class === 'collaborative' && count <= 1) {
-    return { prompt: 'Should someone else be in this?', eventId: event.id }
-  }
-
-  if (nature.class === 'high-stakes' && count === 0) {
-    return { prompt: 'Should someone else be in this?', eventId: event.id }
-  }
-
-  return null
 }
 
 // ─── Bulk enrichment (called by rules engine entry point) ─────────────────────

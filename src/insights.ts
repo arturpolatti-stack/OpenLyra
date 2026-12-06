@@ -10,7 +10,7 @@ import type { ImmovabilityAssessment } from './meetingImmovability'
 
 export type AssessImmovability = (event: CalendarEvent) => ImmovabilityAssessment
 
-export function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
+function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
   const day = copy.dayLabel(date)
   return {
     ruleId: flag.ruleId,
