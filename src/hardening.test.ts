@@ -74,6 +74,7 @@ describe('preScanWeekAsync resilience', () => {
   })
 
   it('syncImmovabilityToBackend also withholds the token on http', () => {
+    setConfig({ syncConsent: true })
     const fetchMock = vi.fn().mockResolvedValue({})
     vi.stubGlobal('fetch', fetchMock)
     syncImmovabilityToBackend([ev()], '2026-05-19', 'http://evil.example.com', 'secret')
@@ -103,7 +104,7 @@ describe('useModelNormalization', () => {
 describe('localStorage validation', () => {
   it('ignores malformed config fields', () => {
     store.lyra_config = JSON.stringify({ teamSize: 'huge', useModelNormalization: 'yes', extra: 1 })
-    expect(getConfig()).toEqual({ teamSize: 'large', useModelNormalization: true })
+    expect(getConfig()).toEqual({ teamSize: 'large', useModelNormalization: true, syncConsent: false })
   })
 
   it('ignores a non-object config', () => {

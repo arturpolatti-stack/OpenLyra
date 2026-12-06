@@ -11,7 +11,7 @@ Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # 15 test files, 181 tests
+npm test              # 15 test files, 184 tests
 npm run typecheck
 npm run lint
 npm run check         # lint + typecheck + tests with coverage thresholds
@@ -171,8 +171,15 @@ test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
   modelled.
 - Keyword matching is a word-start heuristic, so a few false positives remain
   (`demo` also matches `Democracy`). It is deliberately simple and auditable.
-- `syncImmovabilityToBackend` sends title patterns to a backend you configure.
-  Only call it after the person has agreed to sync.
+- `syncImmovabilityToBackend` uploads title patterns and attendee counts to a
+  backend you configure. It is off by default: nothing is sent until the host
+  asks the person and stores their answer with `setConfig({ syncConsent: true })`.
+  Consent is read on every call, so `setConfig({ syncConsent: false })` stops
+  it at once. Deleting data already on the server is the backend's job; the
+  engine has no endpoint for it.
+- `analyzeWeekAsync` sends event titles to the normalisation endpoint when
+  `useModelNormalization` is on (the default). Set it to `false`, or use
+  `analyzeWeek`, to keep titles on the device.
 - Nothing here is published to npm: `package.json` exposes `src/index.ts` for
   bundlers, and there is no build step.
 
