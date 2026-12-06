@@ -1,7 +1,7 @@
 /**
  * LYRA Engine Configuration
  *
- * Stored in localStorage under 'lyra_config'.
+ * Stored via the injectable storage (see storage.ts) under 'lyra_config'.
  * The single user-facing knob is `teamSize`, which maps to the internal
  * attendee threshold used by the immovability engine. Everything else is
  * derived — no raw numeric thresholds are exposed in the UI.
@@ -28,6 +28,8 @@ export interface LYRAConfig {
    */
   useModelNormalization: boolean
 }
+
+import { getStorage } from './storage'
 
 const STORAGE_KEY = 'lyra_config'
 
@@ -62,7 +64,7 @@ function sanitizeConfig(raw: unknown): LYRAConfig {
 
 export function getConfig(): LYRAConfig {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULTS }
     return sanitizeConfig(JSON.parse(raw))
   } catch {
@@ -82,10 +84,10 @@ export function getImmovableAttendeeThreshold(): number {
 export function setConfig(patch: Partial<LYRAConfig>): void {
   try {
     const current = getConfig()
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
+    getStorage().setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
   } catch { /* silent */ }
 }
 
 export function resetConfig(): void {
-  try { localStorage.removeItem(STORAGE_KEY) } catch { /* silent */ }
+  try { getStorage().removeItem(STORAGE_KEY) } catch { /* silent */ }
 }
