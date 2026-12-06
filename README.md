@@ -132,3 +132,7 @@ should stay quiet, are mine.
 [MIT](LICENSE) © 2026 Artur Polatti
 
 — Artur Polatti · [polatti.me](https://polatti.me)
+
+## License
+
+[MIT](LICENSE) © 2026 Artur Polatti
