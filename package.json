@@ -30,14 +30,16 @@
     "test:coverage": "vitest run --coverage",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run smoke",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run smoke && npm run typecheck:ui && npm run test:ui && npm run build:ui",
     "build": "vite build && tsc -p tsconfig.build.json",
     "smoke": "node scripts/smoke.mjs",
     "prepack": "npm run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "dev": "npm run dev --workspace ui",
-    "test:ui": "npm test --workspace ui"
+    "test:ui": "npm test --workspace ui",
+    "typecheck:ui": "npm run typecheck --workspace ui",
+    "build:ui": "npm run build --workspace ui"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

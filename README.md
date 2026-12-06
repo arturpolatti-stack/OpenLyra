@@ -15,7 +15,7 @@ npm install
 npm test              # engine: 16 test files, 191 tests
 npm run typecheck
 npm run lint
-npm run check         # lint, typecheck, tests with coverage, build, smoke test
+npm run check         # format, lint, typecheck, tests with coverage, build, smoke test, then the ui workspace (typecheck, tests, build)
 npm run build         # dist/index.js (ESM) + dist/types
 npm run dev           # UI playground, running the real engine in the browser
 npm run test:ui       # UI component tests
