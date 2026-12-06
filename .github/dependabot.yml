@@ -4,6 +4,17 @@ updates:
     directory: /
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
+    groups:
+      # These packages pin each other's versions, so they must move together.
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+      eslint:
+        patterns: ['eslint', '@eslint/*', 'typescript-eslint']
+    ignore:
+      # typescript-eslint does not support TypeScript 6 or newer yet
+      # (peer range >=4.8.4 <6.1.0): the lint step breaks. Revisit when it does.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
