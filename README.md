@@ -1,5 +1,7 @@
 # Lyra engine
 
+[![CI](https://github.com/arturpolatti-stack/OpenLyra/actions/workflows/ci.yml/badge.svg)](https://github.com/arturpolatti-stack/OpenLyra/actions/workflows/ci.yml)
+
 The scheduling rules engine behind **Lyra**, an iPhone calendar product.
 Lyra reads your week and says one true thing about it, or nothing at all.
 
@@ -10,12 +12,17 @@ TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test          # engine: 8 test files, 122 tests
+npm test              # engine: 16 test files, 191 tests
 npm run typecheck
 npm run lint
-npm run dev       # UI playground, running the real engine in the browser
-npm run test:ui   # UI component tests
+npm run check         # lint, typecheck, tests with coverage, build, smoke test
+npm run build         # dist/index.js (ESM) + dist/types
+npm run dev           # UI playground, running the real engine in the browser
+npm run test:ui       # UI component tests
 ```
+
+Requires Node 20 or newer. The engine has one runtime dependency
+(`tinyld`, for language detection) and runs in Node, browsers and WebViews.
 
 ## What it does
 
@@ -25,7 +32,7 @@ secondary insight. An insight is a headline, the facts behind it and **one**
 concrete fix.
 
 ```ts
-import { analyzeWeek } from './src/rulesEngine'
+import { analyzeWeek } from './src'
 
 const { insight } = analyzeWeek(events)
 // insight.headline → "Monday looks like it breaks."
@@ -34,6 +41,17 @@ const { insight } = analyzeWeek(events)
 ```
 
 ## The pipeline
+
+```mermaid
+flowchart LR
+  A[Calendar events] --> B[sanitizeEvents]
+  B --> C[Pre-scan<br/>language + normalise]
+  C --> D[Inference<br/>what is each event?]
+  D --> E[10 day rules<br/>+ 1 week rule]
+  E --> F[Triage<br/>rank + suppress]
+  F --> G[Immovability check<br/>is the fix possible?]
+  G --> H[Insight or silence]
+```
 
 Every week passes through the same steps:
 
@@ -72,19 +90,39 @@ Every week passes through the same steps:
 
 | Area | Files |
 | --- | --- |
+| Public API | `index.ts`, the only module hosts should import |
 | Entry points | `rulesEngine.ts` (`analyzeWeek`, `analyzeWeekAsync`) |
 | Domain types | `types.ts` |
 | Rules (one pure function each) | `rules/*.ts`, registered in `rules/index.ts` |
 | Tunable numbers | `thresholds.ts` |
 | Keyword and pattern lists | `keywords.ts` |
+| Per-event nudges | `suggestions.ts` |
 | Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
-| User-facing wording | `copy.ts` (swap the `Copy` catalog to localise headlines and fixes) |
+| User-facing wording | `copy/` (`en.ts`, `pt-BR.ts`; the `Copy` contract is in `copy/types.ts`) |
 | Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
 | Network and input safety | `network.ts`, `sanitizeEvents.ts` |
 
 The engine never touches `localStorage` directly. Call `setStorage(store)` to
 inject your own store (for example Capacitor Preferences); without one it uses
 `localStorage` when present and an in-memory store otherwise.
+
+## Internationalisation
+
+Every sentence the engine produces, from a flag's `title`, `detail` and
+`evidence` to the insight's `headline` and `fix`, comes from a `Copy`
+catalog. Rules pass facts (numbers, titles, durations) and never build
+sentences. English and Brazilian Portuguese ship in the box:
+
+```ts
+import { analyzeWeek, PT_BR_COPY } from './src'
+
+analyzeWeek(events, { copy: PT_BR_COPY }).insight.headline
+// → "Segunda-feira parece que vai quebrar."
+```
+
+To add a language, implement the `Copy` interface in `src/copy/`. TypeScript
+refuses a catalog that misses a message, and the i18n tests run every rule
+through each catalog.
 
 ## Design decisions
 
@@ -120,9 +158,42 @@ does, it stays quiet.
 - **Regression tests** (`rulesEngine.regression.test.ts`) for every rule's
   edge cases.
 - **Unit tests** for the pre-scan and the immovability model.
+- **Classifier evaluation** (`src/eval/`): 120 labelled titles in six
+  languages with a precision/recall report and a list of known misses. The
+  corpus is hand-written, so it is a regression guard, not a measure of
+  accuracy on real calendars (see `src/eval/README.md`).
 
-Immovability is learnt across weeks and stored in `localStorage`, so the
-tests run in jsdom.
+Learned state goes through the injectable store, so tests run in plain Node
+with a fresh in-memory store per test (`src/test/setup.ts`). `npm run
+test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
+
+## Known limits
+
+- Event ids should be unique per occurrence. Providers that reuse one id for
+  every instance of a recurring event are handled: the engine renames the
+  duplicates (`<id>@<date>T<start>`), so ids in the output can differ from
+  the ones sent. Send unique ids if you need to map results back directly.
+- Times are the person's local wall-clock values; the engine never converts
+  time zones or reads the device clock. An event that crosses midnight is
+  counted only up to 24:00 of its start day, and multi-day events are not
+  modelled.
+- Keyword matching is a word-start heuristic, so a few false positives remain
+  (`demo` also matches `Democracy`). It is deliberately simple and auditable.
+- `syncImmovabilityToBackend` uploads title patterns and attendee counts to a
+  backend you configure. It is off by default: nothing is sent until the host
+  asks the person and stores their answer with `setConfig({ syncConsent: true })`.
+  Consent is read on every call, so `setConfig({ syncConsent: false })` stops
+  it at once. Deleting data already on the server is the backend's job; the
+  engine has no endpoint for it.
+- `analyzeWeekAsync` sends event titles to the normalisation endpoint when
+  `useModelNormalization` is on (the default). Set it to `false`, or use
+  `analyzeWeek`, to keep titles on the device.
+- Nothing here is published to npm: `package.json` exposes `src/index.ts` for
+  bundlers, and there is no build step.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## UI
 
@@ -144,7 +215,3 @@ should stay quiet, are mine.
 [MIT](LICENSE) © 2026 Artur Polatti
 
 — Artur Polatti · [polatti.me](https://polatti.me)
-
-## License
-
-[MIT](LICENSE) © 2026 Artur Polatti

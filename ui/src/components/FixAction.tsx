@@ -51,11 +51,22 @@ const ANNOUNCE: Record<FixPhase, string> = {
 // Phase swaps use the prototype's curves: emphasised in, in-out out.
 const swap = {
   initial: { opacity: 0, y: 14, filter: 'blur(4px)' },
-  animate: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: duration.slow, ease: ease.emph } },
+  animate: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: duration.slow, ease: ease.emph },
+  },
   exit: { opacity: 0, y: -8, transition: { duration: duration.base, ease: ease.inout } },
 }
 
-export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWindowMs = UNDO_WINDOW_MS }: FixActionProps) {
+export function FixAction({
+  fix,
+  onApply,
+  onUndo,
+  initialPhase = 'idle',
+  undoWindowMs = UNDO_WINDOW_MS,
+}: FixActionProps) {
   const [phase, dispatch] = useReducer(fixReducer, initialPhase)
   const interacted = useRef(false)
   const windowMs = undoWindowMs * motionScale()
@@ -83,10 +94,20 @@ export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWin
         {phase === 'idle' && (
           <motion.div key="idle" className="ly-stack" {...swap}>
             <div className="ly-card">
-              <p className="ly-eyebrow" data-tone="muted">One fix</p>
+              <p className="ly-eyebrow" data-tone="muted">
+                One fix
+              </p>
               <p className="ly-strong">{fix}</p>
             </div>
-            <Button arrow onClick={() => { haptic('select'); send('review') }}>Apply this fix</Button>
+            <Button
+              arrow
+              onClick={() => {
+                haptic('select')
+                send('review')
+              }}
+            >
+              Apply this fix
+            </Button>
             <p className="ly-logic">One change · nothing else moves</p>
           </motion.div>
         )}
@@ -100,8 +121,20 @@ export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWin
                 <Chip>Recommended</Chip>
               </span>
             </div>
-            <Button ref={focusNext} arrow onClick={() => { haptic('confirm'); send('confirm'); onApply?.() }}>Confirm fix</Button>
-            <Button kind="ghost" onClick={() => send('cancel')}>Not now</Button>
+            <Button
+              ref={focusNext}
+              arrow
+              onClick={() => {
+                haptic('confirm')
+                send('confirm')
+                onApply?.()
+              }}
+            >
+              Confirm fix
+            </Button>
+            <Button kind="ghost" onClick={() => send('cancel')}>
+              Not now
+            </Button>
           </motion.div>
         )}
 
@@ -110,7 +143,9 @@ export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWin
             <div className="ly-card ly-done">
               <DoneMark />
               <div>
-                <p className="ly-eyebrow" data-tone="ok">Done</p>
+                <p className="ly-eyebrow" data-tone="ok">
+                  Done
+                </p>
                 <p className="ly-body">{fix}</p>
               </div>
             </div>
@@ -121,11 +156,22 @@ export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWin
         {phase === 'reverted' && (
           <motion.div key="reverted" className="ly-stack" {...swap}>
             <div className="ly-card" data-line>
-              <p className="ly-eyebrow" data-tone="icy">Undone</p>
+              <p className="ly-eyebrow" data-tone="icy">
+                Undone
+              </p>
               <p className="ly-strong">Back as it was.</p>
               <p className="ly-body">Nothing changed in your calendar. The risk is still open.</p>
             </div>
-            <Button ref={focusNext} arrow onClick={() => { haptic('select'); send('review') }}>Choose this fix again</Button>
+            <Button
+              ref={focusNext}
+              arrow
+              onClick={() => {
+                haptic('select')
+                send('review')
+              }}
+            >
+              Choose this fix again
+            </Button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -137,17 +183,34 @@ export function FixAction({ fix, onApply, onUndo, initialPhase = 'idle', undoWin
             className="ly-toast"
             style={{ '--toast-d': `${windowMs}ms` } as CSSProperties}
             initial={{ y: '140%', scale: 0.96, opacity: 0 }}
-            animate={{ y: 0, scale: 1, opacity: 1, transition: { type: 'spring', stiffness: 380, damping: 22 } }}
+            animate={{
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              transition: { type: 'spring', stiffness: 380, damping: 22 },
+            }}
             exit={{ y: '120%', opacity: 0, transition: { duration: duration.base, ease: ease.inout } }}
           >
             <p>Fix applied</p>
-            <button ref={focusNext} type="button" onClick={() => { haptic('tick'); send('undo'); onUndo?.() }}>Undo</button>
+            <button
+              ref={focusNext}
+              type="button"
+              onClick={() => {
+                haptic('tick')
+                send('undo')
+                onUndo?.()
+              }}
+            >
+              Undo
+            </button>
             <i className="ly-toast__count" aria-hidden="true" />
           </motion.div>
         )}
       </AnimatePresence>
 
-      <p className="ly-visually-hidden" aria-live="polite">{ANNOUNCE[phase]}</p>
+      <p className="ly-visually-hidden" aria-live="polite">
+        {ANNOUNCE[phase]}
+      </p>
     </div>
   )
 }

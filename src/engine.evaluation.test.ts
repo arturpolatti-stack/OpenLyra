@@ -1,8 +1,8 @@
 /**
- * Golden evaluation weeks for the LYRA engine.
+ * Golden evaluation weeks for the Lyra engine.
  *
  * These are not exhaustive unit tests. They are product-level fixtures that
- * protect the thesis: for a recognisable user-week, LYRA should surface the
+ * protect the thesis: for a recognisable user-week, Lyra should surface the
  * highest-trust scheduling truth and avoid known distracting rule families.
  */
 
@@ -22,7 +22,6 @@ let idSeq = 0
 
 beforeEach(() => {
   idSeq = 0
-  try { localStorage.clear() } catch { /* no-op */ }
 })
 
 function ev(
@@ -76,11 +75,7 @@ type GoldenWeek = {
 const goldenWeeks: GoldenWeek[] = [
   {
     name: 'founder meeting wall',
-    events: [
-      meeting(MON, '08:00', '10:30'),
-      meeting(MON, '11:30', '14:00'),
-      meeting(MON, '15:00', '17:00'),
-    ],
+    events: [meeting(MON, '08:00', '10:30'), meeting(MON, '11:30', '14:00'), meeting(MON, '15:00', '17:00')],
     expectedRuleId: 'meeting_saturation',
     expectedSeverity: 'critical',
     forbiddenRuleIds: ['deceptive_safety', 'impossible_transition', 'protected_work_collapse'],
@@ -88,10 +83,7 @@ const goldenWeeks: GoldenWeek[] = [
   },
   {
     name: 'designer focus block after meetings',
-    events: [
-      meeting(MON, '08:00', '12:00'),
-      ev(MON, '12:00', '14:00', { title: 'Focus block' }),
-    ],
+    events: [meeting(MON, '08:00', '12:00'), ev(MON, '12:00', '14:00', { title: 'Focus block' })],
     expectedRuleId: 'protected_work_collapse',
     expectedSeverity: 'critical',
     forbiddenRuleIds: ['meeting_saturation'],
@@ -115,10 +107,7 @@ const goldenWeeks: GoldenWeek[] = [
   },
   {
     name: 'deceptively calm maker day',
-    events: [
-      meeting(MON, '09:00', '10:00'),
-      ev(MON, '10:05', '12:05', { title: 'Focus block' }),
-    ],
+    events: [meeting(MON, '09:00', '10:00'), ev(MON, '10:05', '12:05', { title: 'Focus block' })],
     expectedRuleId: 'deceptive_safety',
     expectedSeverity: 'critical',
     forbiddenRuleIds: ['meeting_saturation'],

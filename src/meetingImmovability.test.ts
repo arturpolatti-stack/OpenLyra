@@ -1,15 +1,18 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import {
   recordSightings,
   isImmovable,
   confirmImmovable,
   getImmovableList,
   syncImmovabilityToBackend,
+  createImmovabilityAssessor,
   assessImmovability,
   ORGANIZER_SCORE_CAP,
   EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS,
   type ImmovabilityRecord,
 } from './meetingImmovability'
+import { getStorage, setStorage } from './storage'
+import { setConfig } from './lyraConfig'
 import type { CalendarEvent } from './rulesEngine'
 
 // ─── localStorage stub ────────────────────────────────────────────────────────
@@ -17,15 +20,15 @@ import type { CalendarEvent } from './rulesEngine'
 const store: Record<string, string> = {}
 beforeEach(() => {
   Object.keys(store).forEach(k => delete store[k])
-  vi.stubGlobal('localStorage', {
-    getItem: (k: string) => store[k] ?? null,
-    setItem: (k: string, v: string) => { store[k] = v },
-    removeItem: (k: string) => { delete store[k] },
+  setStorage({
+    getItem: k => store[k] ?? null,
+    setItem: (k, v) => {
+      store[k] = v
+    },
+    removeItem: k => {
+      delete store[k]
+    },
   })
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
 })
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -165,6 +168,33 @@ describe('getImmovableList', () => {
 // ─── Backend sync ────────────────────────────────────────────────────────────
 
 describe('syncImmovabilityToBackend', () => {
+  beforeEach(() => setConfig({ syncConsent: true }))
+
+  it('sends nothing without consent, and reports it', () => {
+    setConfig({ syncConsent: false })
+    const fetchMock = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://backend.example.com')).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('stops as soon as consent is withdrawn', () => {
+    const fetchMock = vi.fn().mockResolvedValue({})
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://b.example.com')).toBe(true)
+    setConfig({ syncConsent: false })
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY, 'https://b.example.com')).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('treats a corrupt stored consent value as no consent', () => {
+    getStorage().setItem('lyra_config', JSON.stringify({ syncConsent: 'yes' }))
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    expect(syncImmovabilityToBackend([makeEvent()], TODAY)).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('accepts a backend origin and posts to /api/immovable-patterns with auth', () => {
     const fetchMock = vi.fn().mockResolvedValue({})
     vi.stubGlobal('fetch', fetchMock)
@@ -215,21 +245,23 @@ describe('assessImmovability', () => {
   })
 
   it('raises the score for non-declined external attendees', () => {
-    const a = assessImmovability(makeEvent({
-      attendeeDetails: [
-        { name: 'Me', optional: false, responseStatus: 'accepted', isExternal: false },
-        { name: 'Client', optional: false, responseStatus: 'accepted', isExternal: true },
-      ],
-    }))
+    const a = assessImmovability(
+      makeEvent({
+        attendeeDetails: [
+          { name: 'Me', optional: false, responseStatus: 'accepted', isExternal: false },
+          { name: 'Client', optional: false, responseStatus: 'accepted', isExternal: true },
+        ],
+      }),
+    )
     expect(a.score).toBe(EXTERNAL_ATTENDEE_IMMOVABILITY_BONUS)
   })
 
   it('ignores declined external attendees', () => {
-    const a = assessImmovability(makeEvent({
-      attendeeDetails: [
-        { name: 'Client', optional: false, responseStatus: 'declined', isExternal: true },
-      ],
-    }))
+    const a = assessImmovability(
+      makeEvent({
+        attendeeDetails: [{ name: 'Client', optional: false, responseStatus: 'declined', isExternal: true }],
+      }),
+    )
     expect(a.score).toBe(0)
   })
 
@@ -241,7 +273,10 @@ describe('assessImmovability', () => {
       { name: 'B', optional: false, responseStatus: 'accepted' as const, isExternal: false },
       { name: 'C', optional: false, responseStatus: 'tentative' as const, isExternal: false },
       ...Array.from({ length: 6 }, (_, i) => ({
-        name: `D${i}`, optional: false, responseStatus: 'declined' as const, isExternal: false,
+        name: `D${i}`,
+        optional: false,
+        responseStatus: 'declined' as const,
+        isExternal: false,
       })),
     ]
     const a = assessImmovability(makeEvent({ attendees: legacyNames, attendeeDetails: liveDetails }))
@@ -254,9 +289,11 @@ describe('assessImmovability', () => {
 
   it('behaves identically to legacy scoring when structural fields are absent', () => {
     // (a) attendee threshold
-    const big = assessImmovability(makeEvent({
-      attendees: Array.from({ length: 8 }, (_, i) => `u${i}@co.com`),
-    }))
+    const big = assessImmovability(
+      makeEvent({
+        attendees: Array.from({ length: 8 }, (_, i) => `u${i}@co.com`),
+      }),
+    )
     expect(big.score).toBe(1.0)
     expect(big.isImmovable).toBe(true)
 
@@ -270,5 +307,39 @@ describe('assessImmovability', () => {
     expect(small.score).toBe(0)
     expect(small.isImmovable).toBe(false)
     expect(small.isEscapable).toBe(false)
+  })
+})
+
+// ─── Accented patterns and one-time storage reads ────────────────────────────
+
+describe('accented title patterns', () => {
+  it('treats an accented institutional pattern as immovable', () => {
+    expect(isImmovable(makeEvent({ title: 'Reunião geral' }))).toBe(true)
+    expect(isImmovable(makeEvent({ title: 'Avaliação anual' }))).toBe(true)
+  })
+
+  it('keeps accents in the stored pattern key', () => {
+    recordSightings([makeEvent({ title: 'Reunião de diretoria' })], TODAY)
+    const raw = JSON.parse(store['lyra_immovable_meetings']) as ImmovabilityRecord[]
+    expect(raw[0].titlePattern).toBe('reunião de diretoria')
+  })
+})
+
+describe('createImmovabilityAssessor', () => {
+  it('reads the learned records once, however many events it assesses', () => {
+    let reads = 0
+    const base = { ...store }
+    setStorage({
+      getItem: k => {
+        reads++
+        return base[k] ?? null
+      },
+      setItem: () => {},
+      removeItem: () => {},
+    })
+    const assessor = createImmovabilityAssessor()
+    const readsAfterSetup = reads
+    for (let i = 0; i < 25; i++) assessor.assess(makeEvent({ id: `e${i}`, title: `Event ${i}` }))
+    expect(reads).toBe(readsAfterSetup)
   })
 })

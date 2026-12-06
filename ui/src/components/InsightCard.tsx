@@ -30,19 +30,41 @@ export function InsightCard({ insight, day, silentRules, onApply, onUndo }: Insi
           <RuleEyebrow ruleId={insight.ruleId} severity={insight.severity} date={insight.affectedDate} />
           <ConfidenceMeter confidence={insight.confidence} />
         </div>
-        {insight.isPendingInviteJudgment && <div {...stagger(1)}><Chip tone="raised">Depends on an invite you have not accepted</Chip></div>}
-        <h2 className="ly-h1" id={headingId} {...stagger(1)}>{insight.headline}</h2>
-        <p className="ly-lead" {...stagger(2)}>{insight.body}</p>
+        {insight.isPendingInviteJudgment && (
+          <div {...stagger(1)}>
+            <Chip tone="raised">Depends on an invite you have not accepted</Chip>
+          </div>
+        )}
+        <h2 className="ly-h1" id={headingId} {...stagger(1)}>
+          {insight.headline}
+        </h2>
+        <p className="ly-lead" {...stagger(2)}>
+          {insight.body}
+        </p>
       </header>
 
       {day && (
         <div {...stagger(3)}>
-          <DayTimeline date={day.date} events={day.events} flaggedIds={insight.affectedEventIds} ruleId={insight.ruleId} severity={insight.severity} />
+          <DayTimeline
+            date={day.date}
+            events={day.events}
+            flaggedIds={insight.affectedEventIds}
+            ruleId={insight.ruleId}
+            severity={insight.severity}
+          />
         </div>
       )}
-      <div {...stagger(4)}><WhyList evidence={insight.evidence} /></div>
-      <div {...stagger(5)}><FixAction key={insight.fix} fix={insight.fix} onApply={onApply} onUndo={onUndo} /></div>
-      {silentRules !== undefined && <p className="ly-logic" {...stagger(6)}>1 insight · {silentRules} rules silent</p>}
+      <div {...stagger(4)}>
+        <WhyList evidence={insight.evidence} />
+      </div>
+      <div {...stagger(5)}>
+        <FixAction key={insight.fix} fix={insight.fix} onApply={onApply} onUndo={onUndo} />
+      </div>
+      {silentRules !== undefined && (
+        <p className="ly-logic" {...stagger(6)}>
+          1 insight · {silentRules} rules silent
+        </p>
+      )}
     </article>
   )
 }

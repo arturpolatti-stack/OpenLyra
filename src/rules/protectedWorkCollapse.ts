@@ -1,16 +1,23 @@
 import type { CalendarEvent, Flag } from '../types'
+import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { toMinutes, durationMinutes, formatDuration, formatMinutes, dayLabel, timedEvents, blockMargins } from '../time'
+import { toMinutes, durationMinutes, formatDuration, timedEvents, blockMargins } from '../time'
 import { isFocusBlock, isMeeting } from '../eventPredicates'
 import { THRESHOLDS, hoursLabel } from '../thresholds'
 
 const T = THRESHOLDS
 
 /** Rule 09 — Protected Work Collapse */
-export function checkProtectedWorkCollapse(events: CalendarEvent[], date: string): Flag | null {
+export function checkProtectedWorkCollapse(
+  events: CalendarEvent[],
+  date: string,
+  { copy }: RuleContext,
+): Flag | null {
   const sorted = timedEvents(events)
   const focusBlocks = sorted.filter(isFocusBlock)
   let worstFlag: Flag | null = null
+  const day = copy.dayLabel(date)
+  const c = copy.flags.protectedWorkCollapse
 
   for (const block of focusBlocks) {
     const blockStart = toMinutes(block.startTime)
@@ -26,47 +33,61 @@ export function checkProtectedWorkCollapse(events: CalendarEvent[], date: string
     const { marginBefore, marginAfter } = blockMargins(sorted, block)
 
     if (meetingMinsBefore >= T.protectedWork.meetingsBeforeMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'critical',
-        title: 'Focus Block Won\'t Survive',
-        detail: `"${block.title}" at ${block.startTime} on ${dayLabel(date)} follows ${formatDuration(meetingMinsBefore)} of meetings — it won't survive.`,
-        eventIds: [block.id],
-      }, [
-        `Focus block: "${block.title}" at ${block.startTime}`,
-        `${formatDuration(meetingMinsBefore)} of meetings before focus block`,
-        `Critical threshold: >=${hoursLabel(T.protectedWork.meetingsBeforeMin)} meetings before focus block`,
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'critical',
+          title: c.collapseTitle,
+          detail: c.collapse({
+            day,
+            title: block.title,
+            start: block.startTime,
+            meetings: formatDuration(meetingMinsBefore),
+          }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.meetingsBefore(formatDuration(meetingMinsBefore)),
+          c.evidence.criticalThreshold(hoursLabel(T.protectedWork.meetingsBeforeMin)),
+        ],
+      )
       if (!worstFlag || worstFlag.severity === 'warning') worstFlag = flag
     } else if (blockDuration < T.protectedWork.minBlockMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'warning',
-        title: 'Focus Block Too Short',
-        detail: `"${block.title}" at ${block.startTime} on ${dayLabel(date)} is only ${blockDuration}min — not enough for deep work.`,
-        eventIds: [block.id],
-      }, [
-        `Focus block: "${block.title}" at ${block.startTime}`,
-        `Focus block duration: ${formatMinutes(blockDuration)}`,
-        `Warning threshold: <${T.protectedWork.minBlockMin}min focus block`,
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'warning',
+          title: c.tooShortTitle,
+          detail: c.tooShort({ day, title: block.title, start: block.startTime, minutes: blockDuration }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.duration(blockDuration),
+          c.evidence.shortThreshold(T.protectedWork.minBlockMin),
+        ],
+      )
       if (!worstFlag) worstFlag = flag
     } else if (marginBefore < T.protectedWork.minMarginMin && marginAfter < T.protectedWork.minMarginMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'warning',
-        title: 'Focus Block Squeezed',
-        detail: `"${block.title}" on ${dayLabel(date)} has only ${marginBefore}min before and ${marginAfter}min after — zero margin.`,
-        eventIds: [block.id],
-      }, [
-        `Focus block: "${block.title}" at ${block.startTime}`,
-        `Margin before: ${formatMinutes(marginBefore)}`,
-        `Margin after: ${formatMinutes(marginAfter)}`,
-        `Warning threshold: both margins <${T.protectedWork.minMarginMin}min`,
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'warning',
+          title: c.squeezedTitle,
+          detail: c.squeezed({ day, title: block.title, before: marginBefore, after: marginAfter }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.marginBefore(marginBefore),
+          c.evidence.marginAfter(marginAfter),
+          c.evidence.squeezedThreshold(T.protectedWork.minMarginMin),
+        ],
+      )
       if (!worstFlag) worstFlag = flag
     }
   }

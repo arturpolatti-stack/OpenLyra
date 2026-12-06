@@ -43,19 +43,33 @@
   --d-base: 240ms;
   --d-slow: 420ms;
   --d-hero: 720ms;
-  --e-out: cubic-bezier(.2, .8, .2, 1);
-  --e-emph: cubic-bezier(.05, .7, .1, 1);
-  --e-inout: cubic-bezier(.65, 0, .35, 1);
-  --e-spring: cubic-bezier(.34, 1.56, .64, 1);
+  --e-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --e-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /* A real spring where the browser can express one. */
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
-    --e-spring: linear(0, .18 5%, .55 11%, .88 17%, 1.05 23%, 1.1 29%, 1.07 36%, 1.02 44%, .99 53%, .995 66%, 1);
+    --e-spring: linear(
+      0,
+      0.18 5%,
+      0.55 11%,
+      0.88 17%,
+      1.05 23%,
+      1.1 29%,
+      1.07 36%,
+      1.02 44%,
+      0.99 53%,
+      0.995 66%,
+      1
+    );
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --ms: .001; }
+  :root {
+    --ms: 0.001;
+  }
 }

@@ -16,13 +16,29 @@ export function WhyList({ evidence, visible = 3 }: WhyListProps) {
   return (
     <div className="ly-card ly-receipt">
       <h3 className="ly-receipt__h">Why</h3>
-      <ul>{head.map(item => <li key={item}>{item}</li>)}</ul>
+      <ul>
+        {head.map(item => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       {rest.length > 0 && (
         <>
           <div className="ly-acc" data-open={open || undefined} id={restId}>
-            <div><ul>{rest.map(item => <li key={item}>{item}</li>)}</ul></div>
+            <div>
+              <ul>
+                {rest.map(item => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
           </div>
-          <button type="button" className="ly-btn ly-btn--link ly-receipt__more" aria-expanded={open} aria-controls={restId} onClick={() => setOpen(o => !o)}>
+          <button
+            type="button"
+            className="ly-btn ly-btn--link ly-receipt__more"
+            aria-expanded={open}
+            aria-controls={restId}
+            onClick={() => setOpen(o => !o)}
+          >
             {open ? 'Show less' : `Show ${rest.length} more`}
           </button>
         </>

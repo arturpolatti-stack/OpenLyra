@@ -120,16 +120,14 @@ describe('preScanWeek — title normalization', () => {
 
 describe('preScanWeek — attendee counting', () => {
   it('counts attendees per event', () => {
-    const scan = preScanWeek([
-      makeEvent({ id: 'e1', attendees: ['a@b.com', 'c@d.com', 'e@f.com'] }),
-    ])
+    const scan = preScanWeek([makeEvent({ id: 'e1', attendees: ['a@b.com', 'c@d.com', 'e@f.com'] })])
     expect(scan.events[0].attendeeCount).toBe(3)
   })
 
   it('counts unique attendees across the week', () => {
     const scan = preScanWeek([
       makeEvent({ id: 'e1', attendees: ['a@b.com', 'c@d.com'] }),
-      makeEvent({ id: 'e2', attendees: ['a@b.com', 'e@f.com'] }),  // a@b.com shared
+      makeEvent({ id: 'e2', attendees: ['a@b.com', 'e@f.com'] }), // a@b.com shared
     ])
     expect(scan.uniqueAttendees).toBe(3)
   })
@@ -145,9 +143,7 @@ describe('preScanWeek — attendee counting', () => {
 
 describe('preScanWeek — week summary', () => {
   it('reports total event count', () => {
-    const events = Array.from({ length: 7 }, (_, i) =>
-      makeEvent({ id: `e${i}`, title: 'Standup' }),
-    )
+    const events = Array.from({ length: 7 }, (_, i) => makeEvent({ id: `e${i}`, title: 'Standup' }))
     expect(preScanWeek(events).totalEvents).toBe(7)
   })
 
@@ -156,5 +152,16 @@ describe('preScanWeek — week summary', () => {
     const scan = preScanWeek(events)
     expect(scan.events).toHaveLength(3)
     expect(scan.events.map(e => e.eventId)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('preScanWeek — normalisation map', () => {
+  it.each([
+    ['Aeropuerto', 'airport'],
+    ['Presentación', 'presentation'],
+    ['Présentation', 'presentation'],
+    ['Descanso', 'rest break'],
+  ])('normalises %s', (title, expected) => {
+    expect(preScanWeek([makeEvent({ title })]).events[0].normalizedTitle.toLowerCase()).toBe(expected)
   })
 })

@@ -5,6 +5,20 @@
  *   produce NaN minutes and silently disable every rule).
  * - Events that cross midnight (end before start) are clamped to the end of
  *   their start day, so durations are never negative.
+ * - `attendees` and `location` are normalised, so a host that omits them
+ *   (plain JavaScript, a loosely typed bridge) cannot crash the rules.
+ *
+ * - Ids that appear more than once (calendar APIs often reuse one id for
+ *   every occurrence of a recurring event) are made unique, so occurrences
+ *   are never merged. Every holder of a duplicated id becomes
+ *   `<id>@<date>T<start>` (`<id>@<date>` for all-day events), plus `#n` when
+ *   even that collides. The result does not depend on the order of the input.
+ *   Hosts that already send unique ids are unaffected.
+ *
+ * Time model: `date`, `startTime` and `endTime` are the person's local
+ * wall-clock values (floating time). The engine never converts time zones
+ * and never reads the device clock, so DST changes and travel cannot shift
+ * an event; the host must supply local times for the calendar it shows.
  */
 
 import type { CalendarEvent } from './types'
@@ -22,20 +36,44 @@ const toMinutes = (t: string): number => {
   return h * 60 + m
 }
 
+function occurrenceKey(e: CalendarEvent): string {
+  return e.isAllDay ? `${e.id}@${e.date}` : `${e.id}@${e.date}T${e.startTime}`
+}
+
+/** Gives every event a unique id without changing ids that are already unique. */
+function disambiguateIds(events: CalendarEvent[]): CalendarEvent[] {
+  const counts = new Map<string, number>()
+  for (const e of events) counts.set(e.id, (counts.get(e.id) ?? 0) + 1)
+  if (![...counts.values()].some(n => n > 1)) return events
+
+  const seen = new Map<string, number>()
+  return events.map(e => {
+    if ((counts.get(e.id) ?? 0) < 2) return e
+    const key = occurrenceKey(e)
+    const n = (seen.get(key) ?? 0) + 1
+    seen.set(key, n)
+    return { ...e, id: n === 1 ? key : `${key}#${n}` }
+  })
+}
+
 export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
   for (const e of events) {
     if (!e || typeof e.id !== 'string' || typeof e.title !== 'string') continue
     if (!isValidDate(e.date)) continue
-    if (e.isAllDay) { out.push(e); continue }
+    const base: CalendarEvent = {
+      ...e,
+      attendees: Array.isArray(e.attendees) ? e.attendees.filter(a => typeof a === 'string') : [],
+      location: typeof e.location === 'string' ? e.location : null,
+    }
+    if (e.isAllDay) {
+      out.push(base)
+      continue
+    }
     if (!isValidTime(e.startTime) || !isValidTime(e.endTime)) continue
 
-    if (toMinutes(e.endTime) < toMinutes(e.startTime)) {
-      // Crosses midnight: keep the part that falls on the start day.
-      out.push({ ...e, endTime: '24:00' })
-    } else {
-      out.push(e)
-    }
+    // Crosses midnight: keep the part that falls on the start day.
+    out.push(toMinutes(e.endTime) < toMinutes(e.startTime) ? { ...base, endTime: '24:00' } : base)
   }
-  return out
+  return disambiguateIds(out)
 }

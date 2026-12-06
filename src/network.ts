@@ -2,7 +2,7 @@
  * Small, defensive helpers for the engine's optional backend calls.
  */
 
-export const DEFAULT_TIMEOUT_MS = 5000
+const DEFAULT_TIMEOUT_MS = 5000
 
 /**
  * A bearer token may only travel over HTTPS (or to a same-origin relative

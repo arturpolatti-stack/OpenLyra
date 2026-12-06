@@ -7,7 +7,9 @@ export function ConfidenceMeter({ confidence }: { confidence: Confidence }) {
   const level = LEVEL[confidence]
   return (
     <span className="ly-conf" role="img" aria-label={`Confidence: ${confidence}`}>
-      {[1, 2, 3].map(i => <i key={i} data-on={i <= level || undefined} style={{ '--k': i } as React.CSSProperties} />)}
+      {[1, 2, 3].map(i => (
+        <i key={i} data-on={i <= level || undefined} style={{ '--k': i } as React.CSSProperties} />
+      ))}
       <span aria-hidden="true">{confidence}</span>
     </span>
   )

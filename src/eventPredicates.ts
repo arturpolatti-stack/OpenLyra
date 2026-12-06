@@ -4,25 +4,30 @@
 
 import type { CalendarEvent } from './types'
 import {
-  FOCUS_KEYWORDS, STAKES_KEYWORDS, CONTEXTUAL_STAKES_KEYWORDS,
-  LIFE_KEYWORDS, FREE_KEYWORDS, MEETING_KEYWORDS,
+  FOCUS_KEYWORDS,
+  STAKES_KEYWORDS,
+  CONTEXTUAL_STAKES_KEYWORDS,
+  LIFE_KEYWORDS,
+  FREE_KEYWORDS,
+  MEETING_KEYWORDS,
 } from './keywords'
 import { durationMinutes } from './time'
+import { hasKeyword, hasWholeWord } from './textMatch'
 import { THRESHOLDS } from './thresholds'
 
 export function isFocusBlock(event: CalendarEvent): boolean {
   if (event.nature?.class === 'deep-work') return true
   const t = event.title.toLowerCase()
-  return FOCUS_KEYWORDS.some(k => t.includes(k))
+  return hasKeyword(t, FOCUS_KEYWORDS)
 }
 
 export function isStakesEvent(event: CalendarEvent): boolean {
   if (event.nature?.class === 'high-stakes') return true
   const t = event.title.toLowerCase()
-  if (STAKES_KEYWORDS.some(k => t.includes(k))) return true
+  if (hasKeyword(t, STAKES_KEYWORDS)) return true
 
   // Context-dependent: workshop/planning are high-stakes only with physical location or cross-domain attendees
-  if (CONTEXTUAL_STAKES_KEYWORDS.some(k => t.includes(k))) {
+  if (hasKeyword(t, CONTEXTUAL_STAKES_KEYWORDS)) {
     const hasPhysicalLocation = !!event.location && !event.location.toLowerCase().includes('online')
     if (hasPhysicalLocation) return true
     const domains = event.attendees.map(a => a.split('@')[1]).filter(Boolean)
@@ -35,18 +40,18 @@ export function isStakesEvent(event: CalendarEvent): boolean {
 export function isLifeEvent(event: CalendarEvent): boolean {
   if (event.nature?.class === 'social' || event.nature?.class === 'personal') return true
   const t = event.title.toLowerCase()
-  return LIFE_KEYWORDS.some(k => t.includes(k))
+  return hasKeyword(t, LIFE_KEYWORDS)
 }
 
 export function isFreeBlock(event: CalendarEvent): boolean {
   const t = event.title.toLowerCase()
-  return FREE_KEYWORDS.some(k => t.includes(k))
+  return hasWholeWord(t, FREE_KEYWORDS)
 }
 
 export function isMeeting(event: CalendarEvent): boolean {
   if (event.attendees.length > 1) return true
   const t = event.title.toLowerCase()
-  return MEETING_KEYWORDS.some(k => t.includes(k))
+  return hasKeyword(t, MEETING_KEYWORDS)
 }
 
 export function isWorkEvent(event: CalendarEvent): boolean {

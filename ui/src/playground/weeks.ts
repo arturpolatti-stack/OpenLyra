@@ -10,7 +10,12 @@ const TUE = '2026-06-02'
 
 let seq = 0
 
-function ev(date: string, startTime: string, endTime: string, overrides: Partial<CalendarEvent> = {}): CalendarEvent {
+function ev(
+  date: string,
+  startTime: string,
+  endTime: string,
+  overrides: Partial<CalendarEvent> = {},
+): CalendarEvent {
   return {
     id: `sample-${++seq}`,
     title: 'Work session',
@@ -24,8 +29,17 @@ function ev(date: string, startTime: string, endTime: string, overrides: Partial
   }
 }
 
-function meeting(date: string, startTime: string, endTime: string, overrides: Partial<CalendarEvent> = {}): CalendarEvent {
-  return ev(date, startTime, endTime, { title: 'Strategy sync', attendees: ['a@co.com', 'b@co.com'], ...overrides })
+function meeting(
+  date: string,
+  startTime: string,
+  endTime: string,
+  overrides: Partial<CalendarEvent> = {},
+): CalendarEvent {
+  return ev(date, startTime, endTime, {
+    title: 'Strategy sync',
+    attendees: ['a@co.com', 'b@co.com'],
+    ...overrides,
+  })
 }
 
 export interface SampleWeek {

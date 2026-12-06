@@ -8,8 +8,14 @@ import { setConfig, getConfig } from './lyraConfig'
 afterEach(() => setStorage(null))
 
 const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-  id: 'e1', title: 'Planning', date: '2026-05-19', startTime: '10:00', endTime: '11:00',
-  location: null, attendees: [], ...o,
+  id: 'e1',
+  title: 'Planning',
+  date: '2026-05-19',
+  startTime: '10:00',
+  endTime: '11:00',
+  location: null,
+  attendees: [],
+  ...o,
 })
 
 describe('injectable storage', () => {

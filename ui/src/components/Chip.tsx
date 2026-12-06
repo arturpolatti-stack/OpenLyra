@@ -9,5 +9,9 @@ export interface ChipProps {
 }
 
 export function Chip({ tone = 'icy', pulse, children }: ChipProps) {
-  return <span className="ly-chip" data-tone={tone} data-pulse={pulse || undefined}>{children}</span>
+  return (
+    <span className="ly-chip" data-tone={tone} data-pulse={pulse || undefined}>
+      {children}
+    </span>
+  )
 }

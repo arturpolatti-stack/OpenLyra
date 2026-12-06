@@ -19,13 +19,22 @@ export interface DayTimelineProps {
  * flagged events marked by a bar that grows in, a pulsing chip and, where two
  * of them nearly touch, a dashed bridge naming the gap.
  */
-export function DayTimeline({ date, events, flaggedIds = [], ruleId, severity = 'critical', bridgeUnderMin = 30 }: DayTimelineProps) {
+export function DayTimeline({
+  date,
+  events,
+  flaggedIds = [],
+  ruleId,
+  severity = 'critical',
+  bridgeUnderMin = 30,
+}: DayTimelineProps) {
   const timed = events.filter(e => !e.isAllDay).sort((a, b) => a.startTime.localeCompare(b.startTime))
   const tone = severityTone(severity)
 
   return (
     <div className="ly-card">
-      <p className="ly-eyebrow" data-tone="muted">{shortDate(date)} · {timed.length} {timed.length === 1 ? 'event' : 'events'}</p>
+      <p className="ly-eyebrow" data-tone="muted">
+        {shortDate(date)} · {timed.length} {timed.length === 1 ? 'event' : 'events'}
+      </p>
       <ol className="ly-tl" data-tone={tone}>
         {timed.map((e, i) => {
           const flag = flaggedIds.includes(e.id)
@@ -40,11 +49,23 @@ export function DayTimeline({ date, events, flaggedIds = [], ruleId, severity = 
                   {e.title}
                   {e.location && <span className="ly-ev__loc">{e.location}</span>}
                 </span>
-                {e.isPending
-                  ? <Chip tone="raised">Not accepted</Chip>
-                  : flag && ruleId && i === timed.findIndex(x => flaggedIds.includes(x.id)) && <Chip tone={tone} pulse>{ruleChip(ruleId)}</Chip>}
+                {e.isPending ? (
+                  <Chip tone="raised">Not accepted</Chip>
+                ) : (
+                  flag &&
+                  ruleId &&
+                  i === timed.findIndex(x => flaggedIds.includes(x.id)) && (
+                    <Chip tone={tone} pulse>
+                      {ruleChip(ruleId)}
+                    </Chip>
+                  )
+                )}
               </div>
-              {bridge && <div className="ly-bridge"><span>{gap} min gap</span></div>}
+              {bridge && (
+                <div className="ly-bridge">
+                  <span>{gap} min gap</span>
+                </div>
+              )}
             </li>
           )
         })}

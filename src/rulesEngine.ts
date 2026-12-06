@@ -1,5 +1,5 @@
 /**
- * LYRA Rules Engine — Realistic Week Model
+ * Lyra rules engine — Realistic Week Model
  * Implements all 11 rules from the product thesis (v4.0)
  *
  * Tiers:
@@ -16,7 +16,7 @@ import { EN_COPY, type Copy } from './copy'
 import type { CalendarEvent, WeekAnalysis } from './types'
 
 export type * from './types'
-export { EN_COPY, type Copy } from './copy'
+export { EN_COPY, PT_BR_COPY, type Copy } from './copy'
 
 export interface AnalyzeOptions {
   /** Wording catalog for headlines and fixes. Defaults to English. */

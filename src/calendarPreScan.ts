@@ -1,5 +1,5 @@
 /**
- * LYRA Calendar Pre-Scan
+ * Lyra Calendar Pre-Scan
  * Runs before inference or rule evaluation. First thing the engine sees.
  *
  * Responsibilities:
@@ -9,34 +9,16 @@
  *      works with consistent vocabulary regardless of input language
  */
 
-import type { CalendarEvent, Language } from './types'
+// tinyld: lightweight statistical language detector used as a fallback when
+// keyword matching finds nothing. Imported statically so detection works from
+// the very first call.
+import { detect as tinyldDetect } from 'tinyld'
+
+import type { CalendarEvent, EventPreScan, Language, WeekPreScan } from './types'
 import { LANG_SIGNALS, NORMALIZE_MAP } from './keywords'
 import { buildHeaders, fetchWithTimeout, parseNormalizedTitles } from './network'
 
-// tinyld: lightweight statistical language detector used as fallback
-// when keyword matching returns 'unknown'. Handles short strings well.
-// Static import so detection is available from the first call (a dynamic
-// import would race with early synchronous calls).
-import { detect as tinyldDetect } from 'tinyld'
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-export type { Language }
-
-export interface EventPreScan {
-  eventId: string
-  attendeeCount: number
-  detectedLanguages: Language[]
-  normalizedTitle: string   // engine-facing; original title unchanged in the event
-}
-
-export interface WeekPreScan {
-  totalEvents: number
-  uniqueAttendees: number
-  allLanguages: Language[]      // all languages detected across the week
-  dominantLanguage: Language    // most frequent
-  events: EventPreScan[]
-}
+export type { EventPreScan, Language, WeekPreScan }
 
 // ─── Core functions ───────────────────────────────────────────────────────────
 
@@ -73,21 +55,16 @@ function normalizeTitle(title: string): string {
 
 // ─── Entry points ─────────────────────────────────────────────────────────────
 
-/**
- * Synchronous pre-scan using the local regex fallback.
- * Used when a model call is not available (tests, offline, SSR).
- */
-export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
-  const scanned: EventPreScan[] = events.map(e => ({
+function buildWeekPreScan(events: CalendarEvent[], normalizedTitles: string[]): WeekPreScan {
+  const scanned: EventPreScan[] = events.map((e, i) => ({
     eventId: e.id,
-    attendeeCount: e.attendees?.length ?? 0,
+    attendeeCount: e.attendees.length,
     detectedLanguages: detectLanguages(e.title),
-    normalizedTitle: normalizeTitle(e.title),
+    normalizedTitle: normalizedTitles[i] ?? normalizeTitle(e.title),
   }))
 
-  const uniqueAttendees = new Set(events.flatMap(e => e.attendees ?? [])).size
+  const uniqueAttendees = new Set(events.flatMap(e => e.attendees)).size
 
-  // Tally language frequencies
   const langCounts = new Map<Language, number>()
   for (const { detectedLanguages } of scanned) {
     for (const l of detectedLanguages) {
@@ -95,10 +72,9 @@ export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
     }
   }
 
-  const allLanguages = ([...langCounts.keys()] as Language[]).filter(l => l !== 'unknown')
+  const allLanguages = [...langCounts.keys()].filter(l => l !== 'unknown')
   const dominantLanguage: Language =
-    ([...langCounts.entries()] as Array<[Language, number]>)
-      .sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
+    [...langCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
 
   return {
     totalEvents: events.length,
@@ -109,35 +85,15 @@ export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
   }
 }
 
-function buildWeekPreScan(events: CalendarEvent[], normalizedTitles: string[]): WeekPreScan {
-  const scanned: EventPreScan[] = events.map((e, i) => ({
-    eventId: e.id,
-    attendeeCount: e.attendees?.length ?? 0,
-    detectedLanguages: detectLanguages(e.title),
-    normalizedTitle: normalizedTitles[i] ?? normalizeTitle(e.title),
-  }))
-
-  const uniqueAttendees = new Set(events.flatMap(e => e.attendees ?? [])).size
-
-  const langCounts = new Map<Language, number>()
-  for (const { detectedLanguages } of scanned) {
-    for (const l of detectedLanguages) {
-      langCounts.set(l, (langCounts.get(l) ?? 0) + 1)
-    }
-  }
-
-  const allLanguages = ([...langCounts.keys()] as Language[]).filter(l => l !== 'unknown')
-  const dominantLanguage: Language =
-    ([...langCounts.entries()] as Array<[Language, number]>)
-      .sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'unknown'
-
-  return {
-    totalEvents: events.length,
-    uniqueAttendees,
-    allLanguages: allLanguages.length > 0 ? allLanguages : ['unknown'],
-    dominantLanguage,
-    events: scanned,
-  }
+/**
+ * Synchronous pre-scan using the local regex normalisation.
+ * Used when a model call is not available (tests, offline, SSR).
+ */
+export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
+  return buildWeekPreScan(
+    events,
+    events.map(e => normalizeTitle(e.title)),
+  )
 }
 
 /**
@@ -162,7 +118,9 @@ export async function preScanWeekAsync(
       const normalized = parseNormalizedTitles(await res.json(), titles.length)
       if (normalized) return buildWeekPreScan(events, normalized)
     }
-  } catch { /* network error, timeout or bad JSON — fall through to local fallback */ }
+  } catch {
+    /* network error, timeout or bad JSON — fall through to local fallback */
+  }
 
   // Fallback: regex-based normalization
   return buildWeekPreScan(events, titles.map(normalizeTitle))

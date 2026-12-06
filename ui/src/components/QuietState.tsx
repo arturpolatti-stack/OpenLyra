@@ -35,10 +35,15 @@ export function QuietState({ day = 'This week' }: QuietStateProps) {
 
   return (
     <section className="ly-quiet" aria-label="Quiet week">
-      <p className="ly-eyebrow" data-tone="ok" {...stagger(0)}>{day} · All clear</p>
-      <h2 className="ly-hero" {...stagger(1)}>Nothing to fix. Go live it.</h2>
+      <p className="ly-eyebrow" data-tone="ok" {...stagger(0)}>
+        {day} · All clear
+      </p>
+      <h2 className="ly-hero" {...stagger(1)}>
+        Nothing to fix. Go live it.
+      </h2>
       <p className="ly-lead" {...stagger(2)}>
-        Lyra ran all 11 structural rules. No risks. Silence is the feature: you will hear from it only when it matters.
+        Lyra ran all 11 structural rules. No risks. Silence is the feature: you will hear from it only when it
+        matters.
       </p>
       {open ? (
         <ol className="ly-card ly-checks" aria-label="The 11 checks">
@@ -46,19 +51,31 @@ export function QuietState({ day = 'This week' }: QuietStateProps) {
             <li key={r} data-done={i < ticked || undefined}>
               <span className="ly-data ly-dim">{String(i + 1).padStart(2, '0')}</span>
               <span className="ly-data">{r}</span>
-              <span className="ly-mark" aria-hidden="true"><Check /></span>
+              <span className="ly-mark" aria-hidden="true">
+                <Check />
+              </span>
               <span className="ly-visually-hidden">{i < ticked ? 'passed' : 'pending'}</span>
             </li>
           ))}
         </ol>
       ) : (
-        <div {...stagger(3)}><Button kind="ghost" arrow onClick={() => setOpen(true)}>Show the 11 checks</Button></div>
+        <div {...stagger(3)}>
+          <Button kind="ghost" arrow onClick={() => setOpen(true)}>
+            Show the 11 checks
+          </Button>
+        </div>
       )}
-      <p className="ly-logic" {...stagger(4)}>11 rules · 0 flags</p>
+      <p className="ly-logic" {...stagger(4)}>
+        11 rules · 0 flags
+      </p>
     </section>
   )
 }
 
 function Check() {
-  return <svg viewBox="0 0 24 24"><path pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+  return (
+    <svg viewBox="0 0 24 24">
+      <path pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
 }

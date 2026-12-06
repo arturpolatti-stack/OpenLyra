@@ -14,6 +14,14 @@ export function durationMinutes(event: CalendarEvent): number {
   return Math.max(0, toMinutes(event.endTime) - toMinutes(event.startTime))
 }
 
+/**
+ * Weekday name of a calendar date (`YYYY-MM-DD`). Computed in UTC so the
+ * result never depends on the device's time zone or DST rules.
+ */
+export function weekdayName(date: string, locale: string): string {
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+}
+
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
@@ -21,27 +29,15 @@ export function formatDuration(minutes: number): string {
   return `${h}h${m}m`
 }
 
-export function formatMinutes(minutes: number): string {
-  return `${minutes}min`
-}
-
-export function dayLabel(date: string): string {
-  const d = new Date(date + 'T12:00:00')
-  return d.toLocaleDateString('en-US', { weekday: 'long' })
-}
-
 /** Returns sorted events for a day, filtering all-day events */
 export function timedEvents(events: CalendarEvent[]): CalendarEvent[] {
-  return events
-    .filter(e => !e.isAllDay)
-    .sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+  return events.filter(e => !e.isAllDay).sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
 }
 
 /** Gap in minutes between two events (negative = overlap) */
 export function gapBetween(a: CalendarEvent, b: CalendarEvent): number {
   return toMinutes(b.startTime) - toMinutes(a.endTime)
 }
-
 
 /** Compute gap segments in a workday (08:00–20:00) between events */
 export function workdayGaps(events: CalendarEvent[]): number[] {

@@ -1,9 +1,17 @@
 import type { RuleId, Severity } from '@engine/rulesEngine'
 
 export const RULES: RuleId[] = [
-  'deceptive_safety', 'meeting_saturation', 'protected_work_collapse', 'stacked_stakes',
-  'impossible_transition', 'overcommitment', 'insufficient_recovery', 'late_day_spill',
-  'fragmentation', 'false_slack', 'bad_week_shape',
+  'deceptive_safety',
+  'meeting_saturation',
+  'protected_work_collapse',
+  'stacked_stakes',
+  'impossible_transition',
+  'overcommitment',
+  'insufficient_recovery',
+  'late_day_spill',
+  'fragmentation',
+  'false_slack',
+  'bad_week_shape',
 ]
 
 /** Tones from the v7 palette. Warn is a day at risk; err is reserved for failures. */

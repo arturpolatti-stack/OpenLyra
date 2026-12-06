@@ -1,5 +1,5 @@
 /**
- * LYRA Engine Configuration
+ * Lyra engine configuration
  *
  * Stored via the injectable storage (see storage.ts) under 'lyra_config'.
  * The single user-facing knob is `teamSize`, which maps to the internal
@@ -9,7 +9,7 @@
 
 export type TeamSize = 'small' | 'medium' | 'large'
 
-export interface LYRAConfig {
+export interface LyraConfig {
   /**
    * How the user describes their typical meeting environment:
    *   'small'  — solo, pair, or pod (≤5 people).  Threshold: 4
@@ -27,6 +27,15 @@ export interface LYRAConfig {
    * Default: true
    */
   useModelNormalization: boolean
+
+  /**
+   * Whether the person agreed to upload their learned meeting patterns
+   * (title patterns and attendee counts) to the backend so they follow them
+   * across devices. Off until the host asks and the person says yes;
+   * `syncImmovabilityToBackend` does nothing while it is off.
+   * Default: false
+   */
+  syncConsent: boolean
 }
 
 import { getStorage } from './storage'
@@ -35,21 +44,19 @@ const STORAGE_KEY = 'lyra_config'
 
 // Internal threshold mapping — not exposed in config or UI
 const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
-  small:  4,
+  small: 4,
   medium: 6,
-  large:  8,
+  large: 8,
 }
 
-// Immovability score threshold is fixed at 0.5 — not user-adjustable
-export const IMMOVABILITY_SCORE_THRESHOLD = 0.5
-
-const DEFAULTS: LYRAConfig = {
+const DEFAULTS: LyraConfig = {
   teamSize: 'large',
   useModelNormalization: true,
+  syncConsent: false,
 }
 
 /** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
-function sanitizeConfig(raw: unknown): LYRAConfig {
+function sanitizeConfig(raw: unknown): LyraConfig {
   const config = { ...DEFAULTS }
   if (typeof raw !== 'object' || raw === null) return config
   const saved = raw as Record<string, unknown>
@@ -59,10 +66,12 @@ function sanitizeConfig(raw: unknown): LYRAConfig {
   if (typeof saved.useModelNormalization === 'boolean') {
     config.useModelNormalization = saved.useModelNormalization
   }
+  // Only a literal `true` counts: anything else, including a corrupt value, means no consent.
+  config.syncConsent = saved.syncConsent === true
   return config
 }
 
-export function getConfig(): LYRAConfig {
+export function getConfig(): LyraConfig {
   try {
     const raw = getStorage().getItem(STORAGE_KEY)
     if (!raw) return { ...DEFAULTS }
@@ -77,17 +86,22 @@ export function getConfig(): LYRAConfig {
  * without any learned history, derived from the user's teamSize setting.
  */
 export function getImmovableAttendeeThreshold(): number {
-  try { return ATTENDEE_THRESHOLD[getConfig().teamSize] }
-  catch { return ATTENDEE_THRESHOLD.large }
+  return ATTENDEE_THRESHOLD[getConfig().teamSize]
 }
 
-export function setConfig(patch: Partial<LYRAConfig>): void {
+export function setConfig(patch: Partial<LyraConfig>): void {
   try {
     const current = getConfig()
     getStorage().setItem(STORAGE_KEY, JSON.stringify({ ...current, ...patch }))
-  } catch { /* silent */ }
+  } catch {
+    /* silent */
+  }
 }
 
 export function resetConfig(): void {
-  try { getStorage().removeItem(STORAGE_KEY) } catch { /* silent */ }
+  try {
+    getStorage().removeItem(STORAGE_KEY)
+  } catch {
+    /* silent */
+  }
 }
