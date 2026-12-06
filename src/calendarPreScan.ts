@@ -90,7 +90,10 @@ function buildWeekPreScan(events: CalendarEvent[], normalizedTitles: string[]): 
  * Used when a model call is not available (tests, offline, SSR).
  */
 export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
-  return buildWeekPreScan(events, events.map(e => normalizeTitle(e.title)))
+  return buildWeekPreScan(
+    events,
+    events.map(e => normalizeTitle(e.title)),
+  )
 }
 
 /**
@@ -115,7 +118,9 @@ export async function preScanWeekAsync(
       const normalized = parseNormalizedTitles(await res.json(), titles.length)
       if (normalized) return buildWeekPreScan(events, normalized)
     }
-  } catch { /* network error, timeout or bad JSON — fall through to local fallback */ }
+  } catch {
+    /* network error, timeout or bad JSON — fall through to local fallback */
+  }
 
   // Fallback: regex-based normalization
   return buildWeekPreScan(events, titles.map(normalizeTitle))

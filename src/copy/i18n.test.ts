@@ -1,6 +1,13 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest'
-import { analyzeWeek, EN_COPY, PT_BR_COPY, type CalendarEvent, type Copy, type WeekAnalysis } from '../rulesEngine'
+import {
+  analyzeWeek,
+  EN_COPY,
+  PT_BR_COPY,
+  type CalendarEvent,
+  type Copy,
+  type WeekAnalysis,
+} from '../rulesEngine'
 import { setStorage, createMemoryStorage } from '../storage'
 
 beforeEach(() => setStorage(createMemoryStorage()))
@@ -8,10 +15,27 @@ beforeEach(() => setStorage(createMemoryStorage()))
 // ─── A deterministic corpus of weeks that exercises every rule ────────────────
 
 let seed = 2024
-const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 }
-const pick = <T,>(a: T[]): T => a[Math.floor(rnd() * a.length)]
-const TITLES = ['Standup', 'Deep work', 'Board meeting', 'All hands', 'Client presentation', 'Lunch', 'Interview',
-  'Planning workshop', '1:1', 'Coding', 'Investor call', 'Flight to NYC', 'Review', 'Sprint planning']
+const rnd = () => {
+  seed = (seed * 1664525 + 1013904223) % 4294967296
+  return seed / 4294967296
+}
+const pick = <T>(a: T[]): T => a[Math.floor(rnd() * a.length)]
+const TITLES = [
+  'Standup',
+  'Deep work',
+  'Board meeting',
+  'All hands',
+  'Client presentation',
+  'Lunch',
+  'Interview',
+  'Planning workshop',
+  '1:1',
+  'Coding',
+  'Investor call',
+  'Flight to NYC',
+  'Review',
+  'Sprint planning',
+]
 const LOCATIONS = [null, null, 'Online', 'HQ', 'Cafe', 'Airport']
 const fmt = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 
@@ -20,9 +44,13 @@ function randomWeek(i: number): CalendarEvent[] {
     const start = 7 * 60 + Math.floor(rnd() * 14 * 12) * 5
     const dur = pick([15, 30, 45, 60, 90, 120, 180, 240])
     return {
-      id: `w${i}-${k}`, title: pick(TITLES), date: `2026-05-${18 + Math.floor(rnd() * 5)}`,
-      startTime: fmt(Math.min(start, 22 * 60)), endTime: fmt(Math.min(start + dur, 23 * 60 + 30)),
-      location: pick(LOCATIONS), attendees: Array.from({ length: Math.floor(rnd() * 5) }, (_, a) => `p${a}@x.com`),
+      id: `w${i}-${k}`,
+      title: pick(TITLES),
+      date: `2026-05-${18 + Math.floor(rnd() * 5)}`,
+      startTime: fmt(Math.min(start, 22 * 60)),
+      endTime: fmt(Math.min(start + dur, 23 * 60 + 30)),
+      location: pick(LOCATIONS),
+      attendees: Array.from({ length: Math.floor(rnd() * 5) }, (_, a) => `p${a}@x.com`),
       ...(rnd() < 0.15 ? { isPending: true, selfResponseStatus: 'needsAction' as const } : {}),
       ...(rnd() < 0.15 ? { isOrganizer: true } : {}),
     }
@@ -32,9 +60,19 @@ function randomWeek(i: number): CalendarEvent[] {
 // Random weeks rarely produce a false-slack day, so one is built by hand:
 // plenty of apparent free time, all of it in 15-minute fragments.
 const FALSE_SLACK_WEEK: CalendarEvent[] = [
-  ['08:00', '09:00'], ['09:15', '10:00'], ['10:15', '11:00'], ['11:15', '12:00'], ['12:15', '20:00'],
+  ['08:00', '09:00'],
+  ['09:15', '10:00'],
+  ['10:15', '11:00'],
+  ['11:15', '12:00'],
+  ['12:15', '20:00'],
 ].map(([startTime, endTime], i) => ({
-  id: `fs${i}`, title: `Task ${i}`, date: '2026-05-19', startTime, endTime, location: null, attendees: [],
+  id: `fs${i}`,
+  title: `Task ${i}`,
+  date: '2026-05-19',
+  startTime,
+  endTime,
+  location: null,
+  attendees: [],
 }))
 
 const WEEKS = [FALSE_SLACK_WEEK, ...Array.from({ length: 150 }, (_, i) => randomWeek(i))]
@@ -50,9 +88,24 @@ function userFacingStrings(a: WeekAnalysis): string[] {
 }
 
 const BROKEN = /undefined|NaN|\[object|null/
-const ALL_RULES = ['bad_week_shape','deceptive_safety','false_slack','fragmentation','impossible_transition','insufficient_recovery','late_day_spill','meeting_saturation','overcommitment','protected_work_collapse','stacked_stakes']
+const ALL_RULES = [
+  'bad_week_shape',
+  'deceptive_safety',
+  'false_slack',
+  'fragmentation',
+  'impossible_transition',
+  'insufficient_recovery',
+  'late_day_spill',
+  'meeting_saturation',
+  'overcommitment',
+  'protected_work_collapse',
+  'stacked_stakes',
+]
 
-describe.each([['en', EN_COPY], ['pt-BR', PT_BR_COPY]] as Array<[string, Copy]>)('%s catalog', (_name, copy) => {
+describe.each([
+  ['en', EN_COPY],
+  ['pt-BR', PT_BR_COPY],
+] as Array<[string, Copy]>)('%s catalog', (_name, copy) => {
   it('produces complete, well-formed text for every rule across many weeks', () => {
     const seenRules = new Set<string>()
     for (const events of WEEKS) {
@@ -85,8 +138,9 @@ describe('pt-BR catalog', () => {
       // Same decisions…
       expect(pt.insight.ruleId).toBe(en.insight.ruleId)
       expect(pt.insight.severity).toBe(en.insight.severity)
-      expect(pt.days.map(d => d.flags.map(f => `${f.ruleId}:${f.severity}`)))
-        .toEqual(en.days.map(d => d.flags.map(f => `${f.ruleId}:${f.severity}`)))
+      expect(pt.days.map(d => d.flags.map(f => `${f.ruleId}:${f.severity}`))).toEqual(
+        en.days.map(d => d.flags.map(f => `${f.ruleId}:${f.severity}`)),
+      )
 
       // …different words.
       for (const [i, day] of en.days.entries()) {
@@ -109,7 +163,9 @@ describe('pt-BR catalog', () => {
 
 describe('user-facing sentences', () => {
   it('uses the real number of heavy days instead of a fixed "three"', () => {
-    expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed', 'Thu'] })).toContain('Four hard days')
+    expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed', 'Thu'] })).toContain(
+      'Four hard days',
+    )
     expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed'] })).toContain('Three hard days')
   })
 

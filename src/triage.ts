@@ -9,7 +9,7 @@ import type { Flag, RuleId } from './types'
  * Critical beats warning; within same severity, order below is the tie-breaker.
  */
 const RULE_PRIORITY: RuleId[] = [
-  'deceptive_safety',        // hardest to see, highest value
+  'deceptive_safety', // hardest to see, highest value
   'impossible_transition',
   'protected_work_collapse',
   'insufficient_recovery',

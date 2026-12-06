@@ -8,15 +8,18 @@ import { THRESHOLDS } from '../thresholds'
 const T = THRESHOLDS
 
 /** Rule 04 — Impossible Transition */
-export function checkImpossibleTransition(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+export function checkImpossibleTransition(
+  events: CalendarEvent[],
+  date: string,
+  { copy }: RuleContext,
+): Flag | null {
   const day = copy.dayLabel(date)
   const sorted = timedEvents(events).filter(e => !isFreeBlock(e) && !isLifeEvent(e))
   let worstFlag: Flag | null = null
   const c = copy.flags.impossibleTransition
 
   // Returns true if an event has no physical location (null, empty, or remote-only)
-  const isRemoteOrNull = (e: CalendarEvent) =>
-    !e.location || e.location.toLowerCase().includes('online')
+  const isRemoteOrNull = (e: CalendarEvent) => !e.location || e.location.toLowerCase().includes('online')
   const normalizedLocation = (location: string) => location.trim().toLowerCase()
 
   for (let i = 0; i < sorted.length - 1; i++) {
@@ -36,37 +39,51 @@ export function checkImpossibleTransition(events: CalendarEvent[], date: string,
       normalizedLocation(a.location) !== normalizedLocation(b.location)
 
     if (differentLocations && gap < T.transition.criticalGapMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'impossible_transition',
-        tier: 'non-negotiable',
-        severity: 'critical',
-        title: c.criticalTitle,
-        detail: c.critical({
-          day, gapMin: gap,
-          fromTitle: a.title, fromLocation: a.location ?? '',
-          toTitle: b.title, toLocation: b.location ?? '',
-        }),
-        eventIds: [a.id, b.id],
-      }, [
-        c.evidence.gap(gap),
-        c.evidence.differentLocations(a.location ?? '', b.location ?? ''),
-        c.evidence.criticalThreshold(T.transition.criticalGapMin),
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'impossible_transition',
+          tier: 'non-negotiable',
+          severity: 'critical',
+          title: c.criticalTitle,
+          detail: c.critical({
+            day,
+            gapMin: gap,
+            fromTitle: a.title,
+            fromLocation: a.location ?? '',
+            toTitle: b.title,
+            toLocation: b.location ?? '',
+          }),
+          eventIds: [a.id, b.id],
+        },
+        [
+          c.evidence.gap(gap),
+          c.evidence.differentLocations(a.location ?? '', b.location ?? ''),
+          c.evidence.criticalThreshold(T.transition.criticalGapMin),
+        ],
+      )
       if (!worstFlag || worstFlag.severity === 'warning') worstFlag = flag
-    } else if (isSubstantialEvent(a) && isSubstantialEvent(b) && gap < T.transition.warningGapMin && !(isRemoteOrNull(a) && isRemoteOrNull(b))) {
+    } else if (
+      isSubstantialEvent(a) &&
+      isSubstantialEvent(b) &&
+      gap < T.transition.warningGapMin &&
+      !(isRemoteOrNull(a) && isRemoteOrNull(b))
+    ) {
       // Warning only fires when at least one event has a physical location
-      const flag: Flag = makeFlag({
-        ruleId: 'impossible_transition',
-        tier: 'non-negotiable',
-        severity: 'warning',
-        title: c.warningTitle,
-        detail: c.warning({ day, gapMin: gap, fromTitle: a.title, toTitle: b.title }),
-        eventIds: [a.id, b.id],
-      }, [
-        c.evidence.gap(gap),
-        c.evidence.physicalLocation,
-        c.evidence.warningThreshold(T.transition.warningGapMin),
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'impossible_transition',
+          tier: 'non-negotiable',
+          severity: 'warning',
+          title: c.warningTitle,
+          detail: c.warning({ day, gapMin: gap, fromTitle: a.title, toTitle: b.title }),
+          eventIds: [a.id, b.id],
+        },
+        [
+          c.evidence.gap(gap),
+          c.evidence.physicalLocation,
+          c.evidence.warningThreshold(T.transition.warningGapMin),
+        ],
+      )
       if (!worstFlag) worstFlag = flag
     }
   }

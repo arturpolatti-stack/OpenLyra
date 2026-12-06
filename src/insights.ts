@@ -42,11 +42,7 @@ function hasStructuralSignals(event: CalendarEvent): boolean {
  * immovable-but-mandatory. Returns null when no structural data is present
  * (legacy events keep today's fix copy exactly).
  */
-function structuralFix(
-  involved: CalendarEvent[],
-  copy: Copy,
-  assess: AssessImmovability,
-): string | null {
+function structuralFix(involved: CalendarEvent[], copy: Copy, assess: AssessImmovability): string | null {
   const structural = involved.filter(hasStructuralSignals)
   if (structural.length === 0) return null
 

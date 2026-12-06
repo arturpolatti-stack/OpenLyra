@@ -39,7 +39,5 @@ export function hasKeyword(text: string, keywords: readonly string[]): boolean {
 
 /** True when `word` appears as a complete word (not just a prefix of one). */
 export function hasWholeWord(text: string, words: readonly string[]): boolean {
-  return words.some(w =>
-    new RegExp(`${START}${escapeRegExp(w)}${END}`, 'u').test(text),
-  )
+  return words.some(w => new RegExp(`${START}${escapeRegExp(w)}${END}`, 'u').test(text))
 }

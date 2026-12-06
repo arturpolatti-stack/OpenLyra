@@ -34,17 +34,15 @@ export function loadCorrections(): Map<string, EventClass> {
         result.set(pair[0], pair[1])
       }
     }
-  } catch { /* unreadable store: behave as if empty */ }
+  } catch {
+    /* unreadable store: behave as if empty */
+  }
   return result
 }
 
 export const correctionTitleKey = (title: string): string => title.toLowerCase().trim()
 
-export function saveCorrection(
-  eventId: string,
-  titlePattern: string,
-  correctedClass: EventClass,
-): void {
+export function saveCorrection(eventId: string, titlePattern: string, correctedClass: EventClass): void {
   try {
     const corrections = loadCorrections()
     for (const key of [eventId, correctionTitleKey(titlePattern)]) {
@@ -59,5 +57,7 @@ export function saveCorrection(
     const log: LogEntry[] = Array.isArray(parsedLog) ? (parsedLog as LogEntry[]) : []
     log.push({ ts: Date.now(), eventId, title: titlePattern, correction: correctedClass })
     getStorage().setItem(LOG_KEY, JSON.stringify(log.slice(-MAX_LOG_ENTRIES)))
-  } catch { /* storage unavailable: the correction is simply not remembered */ }
+  } catch {
+    /* storage unavailable: the correction is simply not remembered */
+  }
 }

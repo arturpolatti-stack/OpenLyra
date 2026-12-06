@@ -36,7 +36,10 @@ export { saveCorrection }
 
 // ─── Core classifier ──────────────────────────────────────────────────────────
 
-interface ClassScore { score: number; signals: string[] }
+interface ClassScore {
+  score: number
+  signals: string[]
+}
 
 const hasTitleEvidence = (s: ClassScore): boolean => s.signals.some(sig => sig.startsWith('title:'))
 
@@ -48,14 +51,14 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
 
   const s = (): ClassScore => ({ score: 0, signals: [] })
   const scores: Record<EventClass, ClassScore> = {
-    'high-stakes':    s(),
-    'deep-work':      s(),
-    'collaborative':  s(),
-    'administrative': s(),
-    'social':         s(),
-    'personal':       s(),
-    'travel':         s(),
-    'recovery':       s(),
+    'high-stakes': s(),
+    'deep-work': s(),
+    collaborative: s(),
+    administrative: s(),
+    social: s(),
+    personal: s(),
+    travel: s(),
+    recovery: s(),
   }
 
   function add(cls: EventClass, pts: number, signal: string) {
@@ -65,50 +68,50 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
 
   // ── HIGH-STAKES ────────────────────────────────────────────────────────────
   const hsKw = matchKw(t, 'high-stakes')
-  if (hsKw)                            add('high-stakes', 3, `title:${hsKw}`)
-  if (dur >= 60 && dur <= 180)         add('high-stakes', 1, `duration:${dur}min`)
-  if (hour >= 9 && hour <= 17)         add('high-stakes', 1, 'time:business-hours')
-  if (attendees >= 1)                  add('high-stakes', 1, `attendees:${attendees}`)
+  if (hsKw) add('high-stakes', 3, `title:${hsKw}`)
+  if (dur >= 60 && dur <= 180) add('high-stakes', 1, `duration:${dur}min`)
+  if (hour >= 9 && hour <= 17) add('high-stakes', 1, 'time:business-hours')
+  if (attendees >= 1) add('high-stakes', 1, `attendees:${attendees}`)
 
   // ── DEEP-WORK ──────────────────────────────────────────────────────────────
   const dwKw = matchKw(t, 'deep-work')
-  if (dwKw)                            add('deep-work', 3, `title:${dwKw}`)
-  if (attendees === 0)                 add('deep-work', 2, 'attendees:solo')
-  if (dur >= 90)                       add('deep-work', 2, `duration:${dur}min`)
-  else if (dur >= 60)                  add('deep-work', 1, `duration:${dur}min`)
-  if (hour >= 8 && hour <= 12)         add('deep-work', 1, 'time:morning')
+  if (dwKw) add('deep-work', 3, `title:${dwKw}`)
+  if (attendees === 0) add('deep-work', 2, 'attendees:solo')
+  if (dur >= 90) add('deep-work', 2, `duration:${dur}min`)
+  else if (dur >= 60) add('deep-work', 1, `duration:${dur}min`)
+  if (hour >= 8 && hour <= 12) add('deep-work', 1, 'time:morning')
 
   // ── COLLABORATIVE ──────────────────────────────────────────────────────────
   const colKw = matchKw(t, 'collaborative')
-  if (colKw)                           add('collaborative', 2, `title:${colKw}`)
-  if (attendees >= 2)                  add('collaborative', 3, `attendees:${attendees}`)
-  else if (attendees === 1)            add('collaborative', 1, `attendees:${attendees}`)
-  if (dur >= 30 && dur <= 90)          add('collaborative', 1, `duration:${dur}min`)
+  if (colKw) add('collaborative', 2, `title:${colKw}`)
+  if (attendees >= 2) add('collaborative', 3, `attendees:${attendees}`)
+  else if (attendees === 1) add('collaborative', 1, `attendees:${attendees}`)
+  if (dur >= 30 && dur <= 90) add('collaborative', 1, `duration:${dur}min`)
 
   // ── ADMINISTRATIVE ─────────────────────────────────────────────────────────
   const adKw = matchKw(t, 'administrative')
-  if (adKw)                            add('administrative', 3, `title:${adKw}`)
-  if (dur <= 30 && attendees === 0)    add('administrative', 2, 'duration:short-solo')
-  else if (dur <= 30)                  add('administrative', 1, 'duration:short')
+  if (adKw) add('administrative', 3, `title:${adKw}`)
+  if (dur <= 30 && attendees === 0) add('administrative', 2, 'duration:short-solo')
+  else if (dur <= 30) add('administrative', 1, 'duration:short')
 
   // ── SOCIAL ─────────────────────────────────────────────────────────────────
   const socKw = matchKw(t, 'social')
-  if (socKw)                           add('social', 3, `title:${socKw}`)
-  if (socKw && (hour >= 12 && hour <= 14)) add('social', 1, 'time:lunch')
-  if (socKw && hour >= 18)             add('social', 1, 'time:evening')
+  if (socKw) add('social', 3, `title:${socKw}`)
+  if (socKw && hour >= 12 && hour <= 14) add('social', 1, 'time:lunch')
+  if (socKw && hour >= 18) add('social', 1, 'time:evening')
 
   // ── PERSONAL ───────────────────────────────────────────────────────────────
   const perKw = matchKw(t, 'personal')
-  if (perKw)                           add('personal', 3, `title:${perKw}`)
-  if (perKw && attendees === 0)        add('personal', 1, 'attendees:solo')
+  if (perKw) add('personal', 3, `title:${perKw}`)
+  if (perKw && attendees === 0) add('personal', 1, 'attendees:solo')
 
   // ── TRAVEL ─────────────────────────────────────────────────────────────────
   const trvKw = matchKw(t, 'travel')
-  if (trvKw)                           add('travel', 4, `title:${trvKw}`)
+  if (trvKw) add('travel', 4, `title:${trvKw}`)
 
   // ── RECOVERY ───────────────────────────────────────────────────────────────
   const recKw = matchKw(t, 'recovery')
-  if (recKw)                           add('recovery', 4, `title:${recKw}`)
+  if (recKw) add('recovery', 4, `title:${recKw}`)
 
   return scores
 }
@@ -122,14 +125,14 @@ export function classifyEvent(
   corrections: ReadonlyMap<string, EventClass> = loadCorrections(),
 ): EventNature | null {
   // User corrections take absolute precedence
-  const byId    = corrections.get(event.id)
+  const byId = corrections.get(event.id)
   const byTitle = corrections.get(correctionTitleKey(event.title))
 
   if (byId || byTitle) {
     return {
-      class:      (byId ?? byTitle) as EventClass,
+      class: (byId ?? byTitle) as EventClass,
       confidence: 'high',
-      signals:    ['user:correction'],
+      signals: ['user:correction'],
       assumption: false,
     }
   }
@@ -145,7 +148,7 @@ export function classifyEvent(
 
   const [winClass, winScore] = ranked[0]
 
-  if (winScore.score === 0) return null  // low — don't classify, don't surface
+  if (winScore.score === 0) return null // low — don't classify, don't surface
 
   // 'high' needs title evidence. Circumstance alone is a guess and is
   // surfaced as an assumption.
@@ -155,9 +158,9 @@ export function classifyEvent(
   if (confidence === 'low') return null
 
   return {
-    class:      winClass,
+    class: winClass,
     confidence,
-    signals:    winScore.signals.slice(0, 3),
+    signals: winScore.signals.slice(0, 3),
     assumption: confidence === 'medium',
   }
 }

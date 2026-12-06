@@ -8,7 +8,11 @@ import { THRESHOLDS, hoursLabel } from '../thresholds'
 const T = THRESHOLDS
 
 /** Rule 09 — Protected Work Collapse */
-export function checkProtectedWorkCollapse(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+export function checkProtectedWorkCollapse(
+  events: CalendarEvent[],
+  date: string,
+  { copy }: RuleContext,
+): Flag | null {
   const sorted = timedEvents(events)
   const focusBlocks = sorted.filter(isFocusBlock)
   let worstFlag: Flag | null = null
@@ -29,47 +33,61 @@ export function checkProtectedWorkCollapse(events: CalendarEvent[], date: string
     const { marginBefore, marginAfter } = blockMargins(sorted, block)
 
     if (meetingMinsBefore >= T.protectedWork.meetingsBeforeMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'critical',
-        title: c.collapseTitle,
-        detail: c.collapse({ day, title: block.title, start: block.startTime, meetings: formatDuration(meetingMinsBefore) }),
-        eventIds: [block.id],
-      }, [
-        c.evidence.block(block.title, block.startTime),
-        c.evidence.meetingsBefore(formatDuration(meetingMinsBefore)),
-        c.evidence.criticalThreshold(hoursLabel(T.protectedWork.meetingsBeforeMin)),
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'critical',
+          title: c.collapseTitle,
+          detail: c.collapse({
+            day,
+            title: block.title,
+            start: block.startTime,
+            meetings: formatDuration(meetingMinsBefore),
+          }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.meetingsBefore(formatDuration(meetingMinsBefore)),
+          c.evidence.criticalThreshold(hoursLabel(T.protectedWork.meetingsBeforeMin)),
+        ],
+      )
       if (!worstFlag || worstFlag.severity === 'warning') worstFlag = flag
     } else if (blockDuration < T.protectedWork.minBlockMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'warning',
-        title: c.tooShortTitle,
-        detail: c.tooShort({ day, title: block.title, start: block.startTime, minutes: blockDuration }),
-        eventIds: [block.id],
-      }, [
-        c.evidence.block(block.title, block.startTime),
-        c.evidence.duration(blockDuration),
-        c.evidence.shortThreshold(T.protectedWork.minBlockMin),
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'warning',
+          title: c.tooShortTitle,
+          detail: c.tooShort({ day, title: block.title, start: block.startTime, minutes: blockDuration }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.duration(blockDuration),
+          c.evidence.shortThreshold(T.protectedWork.minBlockMin),
+        ],
+      )
       if (!worstFlag) worstFlag = flag
     } else if (marginBefore < T.protectedWork.minMarginMin && marginAfter < T.protectedWork.minMarginMin) {
-      const flag: Flag = makeFlag({
-        ruleId: 'protected_work_collapse',
-        tier: 'usually-true',
-        severity: 'warning',
-        title: c.squeezedTitle,
-        detail: c.squeezed({ day, title: block.title, before: marginBefore, after: marginAfter }),
-        eventIds: [block.id],
-      }, [
-        c.evidence.block(block.title, block.startTime),
-        c.evidence.marginBefore(marginBefore),
-        c.evidence.marginAfter(marginAfter),
-        c.evidence.squeezedThreshold(T.protectedWork.minMarginMin),
-      ])
+      const flag: Flag = makeFlag(
+        {
+          ruleId: 'protected_work_collapse',
+          tier: 'usually-true',
+          severity: 'warning',
+          title: c.squeezedTitle,
+          detail: c.squeezed({ day, title: block.title, before: marginBefore, after: marginAfter }),
+          eventIds: [block.id],
+        },
+        [
+          c.evidence.block(block.title, block.startTime),
+          c.evidence.marginBefore(marginBefore),
+          c.evidence.marginAfter(marginAfter),
+          c.evidence.squeezedThreshold(T.protectedWork.minMarginMin),
+        ],
+      )
       if (!worstFlag) worstFlag = flag
     }
   }

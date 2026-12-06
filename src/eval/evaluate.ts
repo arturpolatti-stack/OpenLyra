@@ -13,7 +13,12 @@ function toEvent(row: CorpusRow, index: number): CalendarEvent {
   const [title, attendees, time] = row
   const [startTime, endTime] = time.split('-')
   return {
-    id: `c${index}`, title, date: '2026-06-02', startTime, endTime, location: null,
+    id: `c${index}`,
+    title,
+    date: '2026-06-02',
+    startTime,
+    endTime,
+    location: null,
     attendees: Array.from({ length: attendees }, (_, i) => `p${i}@example.com`),
   }
 }

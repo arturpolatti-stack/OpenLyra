@@ -8,11 +8,14 @@ import { THRESHOLDS } from '../thresholds'
 const T = THRESHOLDS
 
 /** Hides the "no neighbouring event" sentinel from user-facing text. */
-const visibleMargin = (margin: number): number | null =>
-  margin >= T.noNeighbourMargin ? null : margin
+const visibleMargin = (margin: number): number | null => (margin >= T.noNeighbourMargin ? null : margin)
 
 /** Rule 10 — Deceptive Safety */
-export function checkDeceptiveSafety(events: CalendarEvent[], date: string, { copy }: RuleContext): Flag | null {
+export function checkDeceptiveSafety(
+  events: CalendarEvent[],
+  date: string,
+  { copy }: RuleContext,
+): Flag | null {
   const sorted = timedEvents(events)
   const focusBlocks = sorted.filter(isFocusBlock)
   const c = copy.flags.deceptiveSafety
@@ -31,19 +34,22 @@ export function checkDeceptiveSafety(events: CalendarEvent[], date: string, { co
     const block = squeezedBlocks[0]
     const { marginBefore, marginAfter } = blockMargins(sorted, block)
 
-    return makeFlag({
-      ruleId: 'deceptive_safety',
-      tier: 'usually-true',
-      severity: 'critical',
-      title: c.title,
-      detail: c.detail({ day: copy.dayLabel(date), title: block.title, start: block.startTime }),
-      eventIds: squeezedBlocks.map(b => b.id),
-    }, [
-      c.evidence.meetingTime(formatDuration(meetingMins)),
-      c.evidence.focusBlocks(focusBlocks.length),
-      c.evidence.marginBefore(block.title, visibleMargin(marginBefore)),
-      c.evidence.marginAfter(block.title, visibleMargin(marginAfter)),
-    ])
+    return makeFlag(
+      {
+        ruleId: 'deceptive_safety',
+        tier: 'usually-true',
+        severity: 'critical',
+        title: c.title,
+        detail: c.detail({ day: copy.dayLabel(date), title: block.title, start: block.startTime }),
+        eventIds: squeezedBlocks.map(b => b.id),
+      },
+      [
+        c.evidence.meetingTime(formatDuration(meetingMins)),
+        c.evidence.focusBlocks(focusBlocks.length),
+        c.evidence.marginBefore(block.title, visibleMargin(marginBefore)),
+        c.evidence.marginAfter(block.title, visibleMargin(marginAfter)),
+      ],
+    )
   }
   return null
 }

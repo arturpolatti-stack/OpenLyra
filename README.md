@@ -14,7 +14,8 @@ npm install
 npm test              # 16 test files, 191 tests
 npm run typecheck
 npm run lint
-npm run check         # lint + typecheck + tests with coverage thresholds
+npm run check         # lint, typecheck, tests with coverage, build, smoke test
+npm run build         # dist/index.js (ESM) + dist/types
 ```
 
 Requires Node 20 or newer. The engine has one runtime dependency

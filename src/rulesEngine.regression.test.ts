@@ -13,8 +13,7 @@ import type { CalendarEvent } from './rulesEngine'
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
-beforeEach(() => {
-})
+beforeEach(() => {})
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -28,11 +27,7 @@ const WED = '2026-06-03'
 const THU = '2026-06-04'
 
 let _id = 0
-function ev(
-  startTime: string,
-  endTime: string,
-  overrides: Partial<CalendarEvent> = {},
-): CalendarEvent {
+function ev(startTime: string, endTime: string, overrides: Partial<CalendarEvent> = {}): CalendarEvent {
   return {
     id: `e${++_id}`,
     title: 'Work block',
@@ -97,27 +92,21 @@ describe('overcommitment', () => {
 
 describe('fragmentation', () => {
   it('fires critical with 7+ events', () => {
-    const events = Array.from({ length: 7 }, (_, i) =>
-      ev(`${9 + i}:00`, `${9 + i}:45`),
-    )
+    const events = Array.from({ length: 7 }, (_, i) => ev(`${9 + i}:00`, `${9 + i}:45`))
     const flag = dayFlag(events, 'fragmentation')
     expect(flag).not.toBeNull()
     expect(flag!.severity).toBe('critical')
   })
 
   it('fires warning with 5–6 events', () => {
-    const events = Array.from({ length: 5 }, (_, i) =>
-      ev(`${9 + i}:00`, `${9 + i}:45`),
-    )
+    const events = Array.from({ length: 5 }, (_, i) => ev(`${9 + i}:00`, `${9 + i}:45`))
     const flag = dayFlag(events, 'fragmentation')
     expect(flag).not.toBeNull()
     expect(flag!.severity).toBe('warning')
   })
 
   it('does not fire with 4 events', () => {
-    const events = Array.from({ length: 4 }, (_, i) =>
-      ev(`${9 + i}:00`, `${9 + i}:45`),
-    )
+    const events = Array.from({ length: 4 }, (_, i) => ev(`${9 + i}:00`, `${9 + i}:45`))
     expect(dayFlag(events, 'fragmentation')).toBeNull()
   })
 
@@ -398,7 +387,7 @@ describe('protected_work_collapse', () => {
 describe('deceptive_safety', () => {
   it('fires critical when meetings < 4h but focus block has zero margin', () => {
     const events = [
-      meeting('09:00', '10:00'),          // 1h meetings — low
+      meeting('09:00', '10:00'), // 1h meetings — low
       ev('10:05', '12:05', { title: 'Focus block' }), // marginBefore = 5min < 15
     ]
     const flag = dayFlag(events, 'deceptive_safety')
@@ -408,7 +397,7 @@ describe('deceptive_safety', () => {
 
   it('does not fire when meeting load exceeds 4h', () => {
     const events = [
-      meeting('08:00', '12:30'),           // 4.5h meetings
+      meeting('08:00', '12:30'), // 4.5h meetings
       ev('13:00', '15:00', { title: 'Focus block' }),
     ]
     expect(dayFlag(events, 'deceptive_safety')).toBeNull()
@@ -455,12 +444,7 @@ describe('bad_week_shape', () => {
       ev('09:00', '12:30', { date }),
       ev('13:00', '16:30', { date }), // 7h — warning-level overcommit, heavy
     ]
-    const events = [
-      ...makeDay(MON),
-      ...makeDay(TUE),
-      ...makeDay(WED),
-      ...makeDay(THU),
-    ]
+    const events = [...makeDay(MON), ...makeDay(TUE), ...makeDay(WED), ...makeDay(THU)]
     // May fire critical (3+ heavy) or "No Slack Day" — either is correct
     const flag = weekFlag(events, 'bad_week_shape')
     expect(flag).not.toBeNull()
@@ -489,7 +473,7 @@ describe('triage', () => {
     const events = [
       meeting('08:00', '11:00'),
       meeting('11:00', '14:00'),
-      meeting('14:00', '15:30'),                              // 7.5h → saturation critical
+      meeting('14:00', '15:30'), // 7.5h → saturation critical
       ev('16:00', '17:00', { title: 'Email triage', attendees: ['a@co.com', 'b@co.com'] }), // collaborative → not inferred as deep-work; prevents PWC
     ]
     const result = analyzeWeek(events)
@@ -519,7 +503,7 @@ describe('triage', () => {
       ev('16:00', '18:00'),
       ev('18:10', '19:00'),
       ev('19:10', '20:00'),
-      ev('20:00', '20:45'),      // fragmentation as secondary candidate
+      ev('20:00', '20:45'), // fragmentation as secondary candidate
     ]
     const result = analyzeWeek(events)
     expect(result.secondaryInsight).not.toBeUndefined()
@@ -553,10 +537,10 @@ describe('analyzeWeekAsync', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    await analyzeWeekAsync(
-      [meeting('09:00', '10:00')],
-      { backendUrl: 'https://backend.example.com', authToken: 'anon-test-token' },
-    )
+    await analyzeWeekAsync([meeting('09:00', '10:00')], {
+      backendUrl: 'https://backend.example.com',
+      authToken: 'anon-test-token',
+    })
 
     expect(fetchMock).toHaveBeenCalledWith(
       'https://backend.example.com/api/normalize',
@@ -601,8 +585,10 @@ describe('immovable fix adaptation', () => {
     expect(result.immovableIds).toContain('im2')
 
     // The top insight should be adapted for immovable events
-    if (insight.affectedEventIds.length > 0 &&
-        insight.affectedEventIds.every(id => result.immovableIds.includes(id))) {
+    if (
+      insight.affectedEventIds.length > 0 &&
+      insight.affectedEventIds.every(id => result.immovableIds.includes(id))
+    ) {
       expect(insight.isAdaptedForImmovable).toBe(true)
       // The adapted fix should NOT say "move" the event
       expect(insight.fix.toLowerCase()).not.toMatch(/^move one/)

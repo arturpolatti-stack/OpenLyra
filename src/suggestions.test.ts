@@ -4,11 +4,21 @@ import { PT_BR_COPY } from './copy'
 import type { CalendarEvent, EventClass, EventNature } from './types'
 
 const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-  id: 'e1', title: 'Board review', date: '2026-06-01', startTime: '10:00', endTime: '11:00',
-  location: null, attendees: [], description: 'Agenda attached', ...o,
+  id: 'e1',
+  title: 'Board review',
+  date: '2026-06-01',
+  startTime: '10:00',
+  endTime: '11:00',
+  location: null,
+  attendees: [],
+  description: 'Agenda attached',
+  ...o,
 })
 const nature = (cls: EventClass, confidence: EventNature['confidence'] = 'high'): EventNature => ({
-  class: cls, confidence, signals: [], assumption: confidence !== 'high',
+  class: cls,
+  confidence,
+  signals: [],
+  assumption: confidence !== 'high',
 })
 
 describe('getSuggestion', () => {
@@ -37,13 +47,21 @@ describe('getSuggestion', () => {
   })
 
   it('suggests extending a deep-work block shorter than an hour', () => {
-    const s = getSuggestion(ev({ title: 'Write spec', startTime: '09:00', endTime: '09:40' }), nature('deep-work'), [])
+    const s = getSuggestion(
+      ev({ title: 'Write spec', startTime: '09:00', endTime: '09:40' }),
+      nature('deep-work'),
+      [],
+    )
     expect(s).toMatchObject({ type: 'duration', action: { type: 'extend_duration', minutes: 90 } })
   })
 
   it('flags a collaborative event with nobody invited', () => {
-    expect(getSuggestion(ev({ title: 'Roadmap sync' }), nature('collaborative'), [])?.type).toBe('description')
-    expect(getSuggestion(ev({ title: 'Roadmap sync', attendees: ['a@x.com'] }), nature('collaborative'), [])).toBeNull()
+    expect(getSuggestion(ev({ title: 'Roadmap sync' }), nature('collaborative'), [])?.type).toBe(
+      'description',
+    )
+    expect(
+      getSuggestion(ev({ title: 'Roadmap sync', attendees: ['a@x.com'] }), nature('collaborative'), []),
+    ).toBeNull()
   })
 
   it('speaks the language of the catalog it is given', () => {
@@ -58,7 +76,10 @@ describe('getInvitePrompt', () => {
   })
 
   it('fires for a lone high-stakes or near-empty collaborative event', () => {
-    expect(getInvitePrompt(ev(), nature('high-stakes'))).toEqual({ prompt: 'Should someone else be in this?', eventId: 'e1' })
+    expect(getInvitePrompt(ev(), nature('high-stakes'))).toEqual({
+      prompt: 'Should someone else be in this?',
+      eventId: 'e1',
+    })
     expect(getInvitePrompt(ev({ attendees: ['a@x.com'] }), nature('collaborative'))).not.toBeNull()
   })
 

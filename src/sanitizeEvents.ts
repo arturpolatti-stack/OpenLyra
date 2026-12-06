@@ -66,7 +66,10 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
       attendees: Array.isArray(e.attendees) ? e.attendees.filter(a => typeof a === 'string') : [],
       location: typeof e.location === 'string' ? e.location : null,
     }
-    if (e.isAllDay) { out.push(base); continue }
+    if (e.isAllDay) {
+      out.push(base)
+      continue
+    }
     if (!isValidTime(e.startTime) || !isValidTime(e.endTime)) continue
 
     // Crosses midnight: keep the part that falls on the start day.

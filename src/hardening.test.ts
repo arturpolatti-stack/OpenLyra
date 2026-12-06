@@ -8,8 +8,14 @@ import { getImmovableList, syncImmovabilityToBackend } from './meetingImmovabili
 import { classifyEvent } from './eventInference'
 
 const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
-  id: 'e1', title: 'Reunião de produto', date: '2026-05-19', startTime: '10:00', endTime: '11:00',
-  location: null, attendees: [], ...o,
+  id: 'e1',
+  title: 'Reunião de produto',
+  date: '2026-05-19',
+  startTime: '10:00',
+  endTime: '11:00',
+  location: null,
+  attendees: [],
+  ...o,
 })
 
 const store: Record<string, string> = {}
@@ -17,11 +23,18 @@ beforeEach(() => {
   Object.keys(store).forEach(k => delete store[k])
   setStorage({
     getItem: k => store[k] ?? null,
-    setItem: (k, v) => { store[k] = v },
-    removeItem: k => { delete store[k] },
+    setItem: (k, v) => {
+      store[k] = v
+    },
+    removeItem: k => {
+      delete store[k]
+    },
   })
 })
-afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('network helpers', () => {
   it('only allows credentials over https, relative paths or loopback', () => {
@@ -56,10 +69,15 @@ describe('preScanWeekAsync resilience', () => {
 
   it('aborts a hanging request and falls back', async () => {
     vi.useFakeTimers()
-    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
-      })))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+          }),
+      ),
+    )
     const promise = preScanWeekAsync([ev()], 'https://b.example.com/api/normalize')
     await vi.advanceTimersByTimeAsync(6000)
     const scan = await promise
@@ -114,7 +132,15 @@ describe('localStorage validation', () => {
 
   it('discards malformed immovability records', () => {
     store.lyra_immovable_meetings = JSON.stringify([
-      { titlePattern: 'all hands', firstSeen: 'a', lastSeen: 'b', seenCount: 3, attendeeHighWaterMark: 9, confirmedByUser: true, score: 1 },
+      {
+        titlePattern: 'all hands',
+        firstSeen: 'a',
+        lastSeen: 'b',
+        seenCount: 3,
+        attendeeHighWaterMark: 9,
+        confirmedByUser: true,
+        score: 1,
+      },
       { titlePattern: 5 },
       null,
     ])
@@ -126,7 +152,9 @@ describe('localStorage validation', () => {
   it('discards corrections that are not a known event class', () => {
     store.lyra_event_corrections = JSON.stringify({ e1: 'deep-work', e2: 'bogus', __proto__: 'deep-work' })
     expect(classifyEvent(ev({ id: 'e1' }))?.class).toBe('deep-work')
-    expect(classifyEvent(ev({ id: 'e2', title: 'zzz', attendees: [] }))?.signals).not.toContain('user:correction')
+    expect(classifyEvent(ev({ id: 'e2', title: 'zzz', attendees: [] }))?.signals).not.toContain(
+      'user:correction',
+    )
   })
 })
 
@@ -140,7 +168,14 @@ describe('all-clear insight', () => {
   it('is not set on a real finding', async () => {
     const { analyzeWeek } = await import('./rulesEngine')
     const day = Array.from({ length: 6 }, (_, i) =>
-      ev({ id: `m${i}`, title: 'Sync', startTime: `${8 + i * 2}:00`, endTime: `${9 + i * 2}:50`, attendees: ['a@x.com', 'b@x.com'] }))
+      ev({
+        id: `m${i}`,
+        title: 'Sync',
+        startTime: `${8 + i * 2}:00`,
+        endTime: `${9 + i * 2}:50`,
+        attendees: ['a@x.com', 'b@x.com'],
+      }),
+    )
     expect(analyzeWeek(day).insight.isAllClear).toBeUndefined()
   })
 })

@@ -14,7 +14,10 @@ import { timedEvents, durationMinutes } from './time'
 import { isWorkEvent, isMeeting } from './eventPredicates'
 import { THRESHOLDS } from './thresholds'
 
-interface RankedFlag { flag: Flag; date: string }
+interface RankedFlag {
+  flag: Flag
+  date: string
+}
 
 function groupByDate(events: CalendarEvent[]): Array<[string, CalendarEvent[]]> {
   const byDate = new Map<string, CalendarEvent[]>()
@@ -27,7 +30,9 @@ function groupByDate(events: CalendarEvent[]): Array<[string, CalendarEvent[]]> 
 }
 
 function sumMinutes(events: CalendarEvent[], keep: (e: CalendarEvent) => boolean): number {
-  return timedEvents(events).filter(keep).reduce((sum, e) => sum + durationMinutes(e), 0)
+  return timedEvents(events)
+    .filter(keep)
+    .reduce((sum, e) => sum + durationMinutes(e), 0)
 }
 
 function analyzeDay(date: string, events: CalendarEvent[], ctx: RuleContext): DayAnalysis {
@@ -89,9 +94,7 @@ export function runCore(
 
   // Learned records are read once, after the sightings above are stored.
   const immovability = createImmovabilityAssessor()
-  const immovableEventIds = new Set(
-    rawEvents.filter(e => immovability.isImmovable(e)).map(e => e.id),
-  )
+  const immovableEventIds = new Set(rawEvents.filter(e => immovability.isImmovable(e)).map(e => e.id))
 
   const events = enrichEvents(normalizedEvents)
   const days = groupByDate(events).map(([date, dayEvents]) => analyzeDay(date, dayEvents, ctx))
