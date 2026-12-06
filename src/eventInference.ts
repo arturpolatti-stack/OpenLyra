@@ -184,14 +184,14 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
 
   const s = (): ClassScore => ({ score: 0, signals: [] })
   const scores: Record<EventClass, ClassScore> = {
-    'high-stakes':    s('high-stakes'),
-    'deep-work':      s('deep-work'),
-    'collaborative':  s('collaborative'),
+    'high-stakes':    s(),
+    'deep-work':      s(),
+    'collaborative':  s(),
     'administrative': s(),
-    'social':         s('social'),
-    'personal':       s('personal'),
-    'travel':         s('travel'),
-    'recovery':       s('recovery'),
+    'social':         s(),
+    'personal':       s(),
+    'travel':         s(),
+    'recovery':       s(),
   }
 
   function add(cls: EventClass, pts: number, signal: string) {
