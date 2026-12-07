@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Classifier hold-out set (`src/eval/holdout.ts`, 99 titles written without consulting the keyword lists): first run 53/99 (54%), against 97% on the tuned corpus.
 - Classifier eval report now includes accuracy per detected title language.
 - `CalendarEvent.endDate` (optional): events that end on a later day are split into one piece per day
   (ids `<id>+<n>d`, at most 14 days). `24:00` is accepted as an end time.

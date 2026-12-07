@@ -1,3 +1,4 @@
+import { HOLDOUT } from './holdout'
 import { describe, expect, it } from 'vitest'
 import { classifyCorpus, summarize } from './evaluate'
 
@@ -90,5 +91,40 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
   it('keeps a titled two-person event collaborative', () => {
     const [one] = classifyCorpus([['Weekly sync', 2, '14:00-14:30', 'collaborative']])
     expect(one.got).toBe('collaborative')
+  })
+})
+
+/**
+ * Hold-out set (holdout.ts): titles written without consulting the keyword
+ * lists. First-run score, before any fix: 53/99 right (54%), 9 wrong with high
+ * confidence. These are ratchets, not goals: tighten them when the lists get
+ * better, and never loosen them to make a change pass. Do not tune keywords
+ * against these rows; write a new batch instead (see README).
+ */
+describe('classifier on the hold-out set (titles nobody tuned for)', () => {
+  const holdout = summarize(classifyCorpus(HOLDOUT))
+
+  it('prints the report when EVAL_REPORT is set', () => {
+    if (!process.env.EVAL_REPORT) return
+    const pct = (n: number) => `${(n * 100).toFixed(0)}%`
+    console.log(
+      `\nhold-out accuracy ${pct(holdout.accuracy)} (${holdout.correct}/${holdout.total}), confident mistakes ${holdout.confidentMistakes.length}`,
+    )
+    console.table(
+      Object.fromEntries(
+        Object.entries(holdout.perClass).map(([k, v]) => [
+          k,
+          { precision: pct(v.precision), recall: pct(v.recall), support: v.support },
+        ]),
+      ),
+    )
+    for (const m of holdout.mistakes) {
+      console.log(`  ${m.confidence ?? '-'}\t${m.row[0]}  expected ${m.row[3]}, got ${m.got}`)
+    }
+  })
+
+  it('does not get worse than the first run', () => {
+    expect(holdout.correct).toBeGreaterThanOrEqual(53)
+    expect(holdout.confidentMistakes.length).toBeLessThanOrEqual(9)
   })
 })
