@@ -41,8 +41,10 @@ function normalizeEndpointFromBackendUrl(backendUrl?: string): string | undefine
 }
 
 /**
- * Async entry point — unless `useModelNormalization` is off, calls /api/normalize for model-quality translation,
- * falls back to local regex if unavailable. Use this in the production app.
+ * Async entry point. When the person has opted in (`useModelNormalization`, off by
+ * default), calls /api/normalize for model-quality title translation and falls back
+ * to the local regex if the endpoint is unavailable. Without the opt-in it behaves
+ * like `analyzeWeek` and nothing leaves the device.
  */
 export async function analyzeWeekAsync(
   input: CalendarEvent[],
@@ -54,7 +56,7 @@ export async function analyzeWeekAsync(
 ): Promise<WeekAnalysis> {
   const rawEvents = sanitizeEvents(input)
 
-  // Titles only leave the device when the user has opted in (default: on, see lyraConfig).
+  // Titles only leave the device when the user has opted in (default: off, see lyraConfig).
   const useModel = options.useModelNormalization ?? getConfig().useModelNormalization
   const preScan = useModel
     ? await preScanWeekAsync(

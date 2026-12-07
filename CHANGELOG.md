@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- **Breaking default:** `useModelNormalization` is now `false`. Event titles reach the
+  normalisation endpoint only after the host asks the person and calls
+  `setConfig({ useModelNormalization: true })`. Hosts that relied on the old default must opt in.
 - `deceptive_safety` is critical (medium confidence) only when inference confirms the
   squeezed block is protected work; otherwise it is a low-confidence warning, which
   triage drops. It no longer surfaces as critical at low confidence.
