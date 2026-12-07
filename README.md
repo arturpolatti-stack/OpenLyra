@@ -176,8 +176,9 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   the ones sent. Send unique ids if you need to map results back directly.
 - Times are the person's local wall-clock values; the engine never converts
   time zones or reads the device clock. An event that crosses midnight is
-  counted only up to 24:00 of its start day, and multi-day events are not
-  modelled.
+  split in two: the start day keeps the part up to 24:00 and the next day gets
+  a continuation (id `<id>+1d`) from 00:00. Events spanning more than one
+  midnight are not modelled, because the event type has no end date.
 - Keyword matching is a word-start heuristic, so a few false positives remain
   (`demo` also matches `Democracy`). It is deliberately simple and auditable.
 - `syncImmovabilityToBackend` uploads title patterns and attendee counts to a

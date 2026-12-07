@@ -14,14 +14,31 @@ const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
 })
 
 describe('sanitizeEvents', () => {
-  it('clamps events that cross midnight to the end of the day', () => {
-    const [e] = sanitizeEvents([ev({ startTime: '22:00', endTime: '01:00' })])
-    expect(e.endTime).toBe('24:00')
+  it('splits events that cross midnight into two days', () => {
+    const out = sanitizeEvents([ev({ startTime: '22:00', endTime: '01:00' })])
+    expect(out.map(e => [e.id, e.date, e.startTime, e.endTime])).toEqual([
+      ['a', '2026-12-07', '22:00', '24:00'],
+      ['a+1d', '2026-12-08', '00:00', '01:00'],
+    ])
   })
 
-  it('never yields negative work minutes for overnight events', () => {
+  it('rolls the continuation over month and year ends', () => {
+    const [, next] = sanitizeEvents([ev({ date: '2026-12-31', startTime: '23:00', endTime: '00:30' })])
+    expect(next.date).toBe('2027-01-01')
+  })
+
+  it('keeps ids unique when an overnight event recurs', () => {
+    const out = sanitizeEvents([
+      ev({ date: '2026-12-07', startTime: '22:00', endTime: '01:00' }),
+      ev({ date: '2026-12-08', startTime: '22:00', endTime: '01:00' }),
+    ])
+    expect(new Set(out.map(e => e.id)).size).toBe(out.length)
+  })
+
+  it('counts each day only for the minutes that fall on it', () => {
     const r = analyzeWeek([ev({ startTime: '22:00', endTime: '01:00' })])
-    expect(r.days[0].totalWorkMinutes).toBe(120)
+    const minutes = Object.fromEntries(r.days.map(d => [d.date, d.totalWorkMinutes]))
+    expect(minutes).toEqual({ '2026-12-07': 120, '2026-12-08': 60 })
   })
 
   it('drops events with malformed times or dates', () => {
