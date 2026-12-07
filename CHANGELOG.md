@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- **Breaking default:** `useModelNormalization` is now `false`. Event titles reach the
+  normalisation endpoint only after the host asks the person and calls
+  `setConfig({ useModelNormalization: true })`. Hosts that relied on the old default must opt in.
 - Event titles decide the class before duration, hour or attendees; `high`
   confidence requires title evidence.
 - Keywords of three letters or fewer match whole words only.

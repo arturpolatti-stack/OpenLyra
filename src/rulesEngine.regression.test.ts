@@ -540,6 +540,7 @@ describe('analyzeWeekAsync', () => {
     await analyzeWeekAsync([meeting('09:00', '10:00')], {
       backendUrl: 'https://backend.example.com',
       authToken: 'anon-test-token',
+      useModelNormalization: true,
     })
 
     expect(fetchMock).toHaveBeenCalledWith(

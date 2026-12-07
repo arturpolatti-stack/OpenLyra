@@ -22,9 +22,11 @@ export interface LyraConfig {
   teamSize: TeamSize
 
   /**
-   * Whether to call /api/normalize for model-quality title translation
-   * before inference. Disable to use local regex only (faster, offline).
-   * Default: true
+   * Whether `analyzeWeekAsync` may send event titles to the normalisation
+   * endpoint (/api/normalize) for model-quality translation before inference.
+   * Titles are personal data, so this is opt-in: until the person agrees, the
+   * local regex normalisation is used and nothing leaves the device.
+   * Default: false
    */
   useModelNormalization: boolean
 
@@ -51,7 +53,7 @@ const ATTENDEE_THRESHOLD: Record<TeamSize, number> = {
 
 const DEFAULTS: LyraConfig = {
   teamSize: 'large',
-  useModelNormalization: true,
+  useModelNormalization: false,
   syncConsent: false,
 }
 
