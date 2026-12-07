@@ -3,8 +3,11 @@
  *
  * - Events with malformed dates or times are dropped (they would otherwise
  *   produce NaN minutes and silently disable every rule).
- * - Events that cross midnight (end before start) are clamped to the end of
- *   their start day, so durations are never negative.
+ * - Events that cross midnight (end before start) are split in two: the part
+ *   on the start day ends at `24:00`, and a continuation on the next day
+ *   (id `<id>+1d`) runs from `00:00` to the original end. Durations are never
+ *   negative and each day carries only the load that falls on it. The type has
+ *   no end date, so an event spans at most one midnight.
  * - `attendees` and `location` are normalised, so a host that omits them
  *   (plain JavaScript, a loosely typed bridge) cannot crash the rules.
  *
@@ -56,6 +59,18 @@ function disambiguateIds(events: CalendarEvent[]): CalendarEvent[] {
   })
 }
 
+const nextDate = (date: string): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+
+/** Splits an overnight event at midnight; other events pass through unchanged. */
+function splitAtMidnight(e: CalendarEvent): CalendarEvent[] {
+  if (e.isAllDay || toMinutes(e.endTime) >= toMinutes(e.startTime)) return [e]
+  return [
+    { ...e, endTime: '24:00' },
+    { ...e, id: `${e.id}+1d`, date: nextDate(e.date), startTime: '00:00' },
+  ]
+}
+
 export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
   for (const e of events) {
@@ -72,8 +87,8 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
     }
     if (!isValidTime(e.startTime) || !isValidTime(e.endTime)) continue
 
-    // Crosses midnight: keep the part that falls on the start day.
-    out.push(toMinutes(e.endTime) < toMinutes(e.startTime) ? { ...base, endTime: '24:00' } : base)
+    out.push(base)
   }
-  return disambiguateIds(out)
+  // Ids are made unique first, so continuations inherit unique ids too.
+  return disambiguateIds(out).flatMap(splitAtMidnight)
 }

@@ -14,6 +14,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- Events that cross midnight are split at 24:00: the next day now carries its share of the
+  load (continuation id `<id>+1d`) instead of the overflow being dropped.
 - Event titles decide the class before duration, hour or attendees; `high`
   confidence requires title evidence.
 - Keywords of three letters or fewer match whole words only.
