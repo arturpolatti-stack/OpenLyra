@@ -14,6 +14,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- `deceptive_safety` is critical (medium confidence) only when inference confirms the
+  squeezed block is protected work; otherwise it is a low-confidence warning, which
+  triage drops. It no longer surfaces as critical at low confidence.
 - Event titles decide the class before duration, hour or attendees; `high`
   confidence requires title evidence.
 - Keywords of three letters or fewer match whole words only.
