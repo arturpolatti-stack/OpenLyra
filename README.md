@@ -12,7 +12,7 @@ TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # engine: 15 test files, 201 tests
+npm test              # engine: 15 test files, 210 tests
 npm run typecheck
 npm run lint
 npm run check         # format, lint, typecheck, tests with coverage, build, smoke test, then the ui workspace (typecheck, tests, build)
@@ -176,9 +176,12 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   the ones sent. Send unique ids if you need to map results back directly.
 - Times are the person's local wall-clock values; the engine never converts
   time zones or reads the device clock. An event that crosses midnight is
-  split in two: the start day keeps the part up to 24:00 and the next day gets
-  a continuation (id `<id>+1d`) from 00:00. Events spanning more than one
-  midnight are not modelled, because the event type has no end date.
+  split at midnight: the start day keeps the part up to 24:00 and each later
+  day gets a continuation (id `<id>+<n>d`). Set `endDate` for events that last
+  more than one night; without it, an end time before the start time means the
+  next day. Timed events are cut at 14 days, and all-day events are not split.
+  A timed event that spans several days counts all of those hours as work on
+  the middle days, so mark leave, trips and the like as all-day events.
 - Keyword matching is a word-start heuristic, so a few false positives remain
   (`demo` also matches `Democracy`). It is deliberately simple and auditable.
 - `syncImmovabilityToBackend` uploads title patterns and attendee counts to a

@@ -150,3 +150,68 @@ describe('recurring events that share one id', () => {
     expect(week.days.map(d => d.events.length)).toEqual([4, 4])
   })
 })
+
+describe('sanitizeEvents: endDate', () => {
+  const span = (o: Partial<CalendarEvent>) =>
+    sanitizeEvents([ev({ startTime: '20:00', endTime: '09:00', ...o })]).map(e => [
+      e.id,
+      e.date,
+      e.startTime,
+      e.endTime,
+    ])
+
+  it('splits a multi-day event into one piece per day', () => {
+    expect(span({ endDate: '2026-12-09' })).toEqual([
+      ['a', '2026-12-07', '20:00', '24:00'],
+      ['a+1d', '2026-12-08', '00:00', '24:00'],
+      ['a+2d', '2026-12-09', '00:00', '09:00'],
+    ])
+  })
+
+  it('treats endDate the same as the implicit next day for overnight events', () => {
+    expect(span({ endDate: '2026-12-08' })).toEqual(span({}))
+  })
+
+  it('ignores an endDate that is invalid or before the start', () => {
+    expect(span({ endDate: 'soon' })).toEqual(span({}))
+    expect(span({ endDate: '2026-12-01' })).toEqual(span({}))
+  })
+
+  it('keeps a same-day event whole when endDate equals date', () => {
+    const out = sanitizeEvents([ev({ endDate: '2026-12-07' })])
+    expect(out).toHaveLength(1)
+    expect(out[0].endDate).toBeUndefined()
+  })
+
+  it('cuts very long spans at 14 days', () => {
+    const out = span({ endDate: '2027-06-01' })
+    expect(out).toHaveLength(14)
+    expect(out[13][3]).toBe('24:00')
+  })
+
+  it('is idempotent', () => {
+    const once = sanitizeEvents([ev({ startTime: '20:00', endTime: '09:00', endDate: '2026-12-09' })])
+    expect(sanitizeEvents(once)).toEqual(once)
+  })
+
+  it('leaves all-day events alone', () => {
+    const out = sanitizeEvents([ev({ isAllDay: true, endDate: '2026-12-10' })])
+    expect(out).toHaveLength(1)
+  })
+})
+
+it('accepts 24:00 as an end time but not as a start time', () => {
+  expect(sanitizeEvents([ev({ endTime: '24:00' })])).toHaveLength(1)
+  expect(sanitizeEvents([ev({ startTime: '24:00' })])).toHaveLength(0)
+})
+
+it('counts every minute of a multi-day timed event on the day it falls on', () => {
+  const r = analyzeWeek([
+    ev({ title: 'Offsite', startTime: '09:00', endTime: '17:00', endDate: '2026-12-09' }),
+  ])
+  expect(r.days.map(d => [d.date, d.totalWorkMinutes])).toEqual([
+    ['2026-12-07', 900],
+    ['2026-12-08', 1440],
+    ['2026-12-09', 1020],
+  ])
+})
