@@ -506,6 +506,8 @@ export const NORMALIZE_MAP: Array<[RegExp, string]> = [
   // ES → EN
   [/\breunión\b|\breunion\b/gi, 'meeting'],
   [/\balmuerzo\b/gi, 'lunch'],
+  // 'comida' is a meal in both Spanish and Portuguese; as an event title it is a shared meal.
+  [/\bcomida\b/gi, 'lunch'],
   [/\bpresentación\b|\bpresentacion\b/gi, 'presentation'],
   [/\blanzamiento\b/gi, 'launch'],
   [/\bplanificación\b|\bplanificacion\b/gi, 'planning'],
