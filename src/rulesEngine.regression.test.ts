@@ -410,6 +410,28 @@ describe('deceptive_safety', () => {
     ]
     expect(dayFlag(events, 'deceptive_safety')).toBeNull()
   })
+
+  it('is medium confidence when inference confirms the block is protected work', () => {
+    const flag = dayFlag(
+      [meeting('09:00', '10:00'), ev('10:05', '12:05', { title: 'Focus block' })],
+      'deceptive_safety',
+    )
+    expect(flag!.confidence).toBe('medium')
+  })
+
+  it('is only a low-confidence warning when the title alone suggests a focus block', () => {
+    // "Reading" is a focus keyword for the rules, but inference has no title evidence for deep work.
+    const events = [meeting('09:00', '10:00'), ev('10:05', '12:05', { title: 'Reading' })]
+    const flag = dayFlag(events, 'deceptive_safety')
+    expect(flag).not.toBeNull()
+    expect(flag!.severity).toBe('warning')
+    expect(flag!.confidence).toBe('low')
+  })
+
+  it('never surfaces an uncorroborated squeeze: triage drops the low-confidence warning', () => {
+    const events = [meeting('09:00', '10:00'), ev('10:05', '12:05', { title: 'Reading' })]
+    expect(analyzeWeek(events).insight.ruleId).not.toBe('deceptive_safety')
+  })
 })
 
 // ─── Rule 11 — Bad Week Shape ─────────────────────────────────────────────────

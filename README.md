@@ -12,7 +12,7 @@ TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # engine: 16 test files, 191 tests
+npm test              # engine: 15 test files, 194 tests
 npm run typecheck
 npm run lint
 npm run check         # format, lint, typecheck, tests with coverage, build, smoke test, then the ui workspace (typecheck, tests, build)
@@ -166,6 +166,7 @@ does, it stays quiet.
 Learned state goes through the injectable store, so tests run in plain Node
 with a fresh in-memory store per test (`src/test/setup.ts`). `npm run
 test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
+The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
 
 ## Known limits
 

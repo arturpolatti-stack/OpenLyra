@@ -14,7 +14,7 @@ const RULE_CONFIDENCE: Record<RuleId, Confidence> = {
   stacked_stakes: 'medium',
   false_slack: 'medium',
   protected_work_collapse: 'low',
-  deceptive_safety: 'low',
+  deceptive_safety: 'low', // raised to 'medium' by the rule when inference confirms the focus block
   bad_week_shape: 'medium',
 }
 

@@ -34,11 +34,19 @@ export function checkDeceptiveSafety(
     const block = squeezedBlocks[0]
     const { marginBefore, marginAfter } = blockMargins(sorted, block)
 
+    // The squeeze itself is measured (a real neighbour closer than the margin),
+    // but whether the block is really protected work is a guess from its title.
+    // The engine says "this day is fragile" only when inference agrees with the
+    // title; otherwise the flag is a low-confidence warning, which triage drops.
+    const corroborated = squeezedBlocks.some(
+      b => b.nature?.class === 'deep-work' && b.nature.confidence === 'high',
+    )
+
     return makeFlag(
       {
         ruleId: 'deceptive_safety',
         tier: 'usually-true',
-        severity: 'critical',
+        severity: corroborated ? 'critical' : 'warning',
         title: c.title,
         detail: c.detail({ day: copy.dayLabel(date), title: block.title, start: block.startTime }),
         eventIds: squeezedBlocks.map(b => b.id),
@@ -49,6 +57,7 @@ export function checkDeceptiveSafety(
         c.evidence.marginBefore(block.title, visibleMargin(marginBefore)),
         c.evidence.marginAfter(block.title, visibleMargin(marginAfter)),
       ],
+      corroborated ? 'medium' : 'low',
     )
   }
   return null
