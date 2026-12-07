@@ -31,3 +31,12 @@ Before contributing real titles:
 
 A title the classifier gets wrong goes in `KNOWN_MISSES` with the reason,
 so the failure stays visible.
+
+## Per-language report
+
+`EVAL_REPORT=1` also prints accuracy by the language the pre-scan detected for
+each title. Read it as a rough guide: the detector looks for keyword signals
+first, so many English titles (and short titles in any language) land in
+`unknown`, and languages with fewer than 10 rows (`es`, `de`, `it`) are too
+small to conclude anything from. A test fails if a language with at least 10
+rows drops below 90%.

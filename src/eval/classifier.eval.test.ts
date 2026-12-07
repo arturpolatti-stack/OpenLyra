@@ -33,6 +33,14 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
         ]),
       ),
     )
+    console.table(
+      Object.fromEntries(
+        Object.entries(report.perLanguage).map(([k, v]) => [
+          k,
+          { accuracy: pct(v.accuracy), support: v.support },
+        ]),
+      ),
+    )
     for (const m of report.mistakes) {
       console.log(`  ${m.confidence ?? '-'}\t${m.row[0]}  expected ${m.row[3]}, got ${m.got}`)
     }
@@ -40,6 +48,12 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
 
   it('only misses the titles listed as known misses', () => {
     expect(report.mistakes.map(m => m.row[0]).sort()).toEqual([...KNOWN_MISSES].sort())
+  })
+
+  it('does not leave a well-represented language behind', () => {
+    for (const [lang, v] of Object.entries(report.perLanguage)) {
+      if (v.support >= 10) expect(v.accuracy, lang).toBeGreaterThanOrEqual(0.9)
+    }
   })
 
   it('keeps accuracy at or above 95%', () => {

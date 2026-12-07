@@ -1,4 +1,5 @@
 import type { CalendarEvent, EventClass, InferenceConfidence } from '../types'
+import type { Language } from '../calendarPreScan'
 import { preScanWeek } from '../calendarPreScan'
 import { classifyEvent } from '../eventInference'
 import { CORPUS, type CorpusRow } from './corpus'
@@ -7,6 +8,8 @@ export interface Outcome {
   row: CorpusRow
   got: EventClass | null
   confidence: InferenceConfidence | null
+  /** First language the pre-scan detected in the title ('unknown' when none). */
+  language: Language | 'unknown'
 }
 
 function toEvent(row: CorpusRow, index: number): CalendarEvent {
@@ -26,10 +29,16 @@ function toEvent(row: CorpusRow, index: number): CalendarEvent {
 /** Runs each row through the same pre-scan + classifier the engine uses. */
 export function classifyCorpus(rows: readonly CorpusRow[] = CORPUS): Outcome[] {
   const events = rows.map(toEvent)
-  const byId = new Map(preScanWeek(events).events.map(e => [e.eventId, e.normalizedTitle]))
+  const scanned = new Map(preScanWeek(events).events.map(e => [e.eventId, e]))
   return rows.map((row, i) => {
-    const nature = classifyEvent({ ...events[i], normalizedTitle: byId.get(events[i].id) })
-    return { row, got: nature?.class ?? null, confidence: nature?.confidence ?? null }
+    const scan = scanned.get(events[i].id)
+    const nature = classifyEvent({ ...events[i], normalizedTitle: scan?.normalizedTitle })
+    return {
+      row,
+      got: nature?.class ?? null,
+      confidence: nature?.confidence ?? null,
+      language: scan?.detectedLanguages[0] ?? 'unknown',
+    }
   })
 }
 
@@ -41,6 +50,8 @@ export interface Report {
   confidentMistakes: Outcome[]
   mistakes: Outcome[]
   perClass: Record<string, { precision: number; recall: number; support: number }>
+  /** Accuracy by detected title language: shows where the English keyword list leaks. */
+  perLanguage: Record<string, { accuracy: number; support: number }>
 }
 
 export function summarize(outcomes: Outcome[]): Report {
@@ -53,6 +64,14 @@ export function summarize(outcomes: Outcome[]): Report {
     const hits = outcomes.filter(o => o.got === cls && o.row[3] === cls).length
     perClass[cls] = { precision: predicted ? hits / predicted : 1, recall: hits / support, support }
   }
+  const perLanguage: Report['perLanguage'] = {}
+  for (const lang of new Set(outcomes.map(o => o.language))) {
+    const rows = outcomes.filter(o => o.language === lang)
+    perLanguage[lang] = {
+      accuracy: rows.filter(o => o.got === o.row[3]).length / rows.length,
+      support: rows.length,
+    }
+  }
   return {
     total: outcomes.length,
     correct: outcomes.length - mistakes.length,
@@ -60,5 +79,6 @@ export function summarize(outcomes: Outcome[]): Report {
     confidentMistakes: mistakes.filter(o => o.confidence === 'high'),
     mistakes,
     perClass,
+    perLanguage,
   }
 }

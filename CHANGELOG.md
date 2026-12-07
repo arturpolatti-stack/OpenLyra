@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Classifier eval report now includes accuracy per detected title language.
 - `docs/backend-contract.md`: request/response, auth, timeouts and consent for `/api/normalize` and `/api/immovable-patterns`; proposals for reading and deleting data.
 - Public API in `src/index.ts`, ESM build with type declarations (`npm run build`).
 - `LyraConfig.syncConsent`: backend sync of learned patterns is opt-in.
