@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- `comida` (Spanish and Portuguese for a shared meal) normalises to `lunch`, so "Comida de empresa" is classified as social.
 - Events that cross midnight are split at 24:00: the next day now carries its share of the
   load (continuation id `<id>+1d`) instead of the overflow being dropped.
 - **Breaking default:** `useModelNormalization` is now `false`. Event titles reach the
