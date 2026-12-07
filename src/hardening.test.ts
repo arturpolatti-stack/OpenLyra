@@ -101,6 +101,21 @@ describe('preScanWeekAsync resilience', () => {
 })
 
 describe('useModelNormalization', () => {
+  it('is opt-in: with the default config no title leaves the device', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await analyzeWeekAsync([ev()], { backendUrl: 'https://b.example.com' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('calls the backend once the person has opted in via config', async () => {
+    setConfig({ useModelNormalization: true })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ normalized: ['X'] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await analyzeWeekAsync([ev()], { backendUrl: 'https://b.example.com' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('skips the backend entirely when disabled in config', async () => {
     setConfig({ useModelNormalization: false })
     const fetchMock = vi.fn()
@@ -122,7 +137,7 @@ describe('useModelNormalization', () => {
 describe('localStorage validation', () => {
   it('ignores malformed config fields', () => {
     store.lyra_config = JSON.stringify({ teamSize: 'huge', useModelNormalization: 'yes', extra: 1 })
-    expect(getConfig()).toEqual({ teamSize: 'large', useModelNormalization: true, syncConsent: false })
+    expect(getConfig()).toEqual({ teamSize: 'large', useModelNormalization: false, syncConsent: false })
   })
 
   it('ignores a non-object config', () => {

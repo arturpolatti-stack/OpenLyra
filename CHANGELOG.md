@@ -16,6 +16,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ### Changed
 - Events that cross midnight are split at 24:00: the next day now carries its share of the
   load (continuation id `<id>+1d`) instead of the overflow being dropped.
+- **Breaking default:** `useModelNormalization` is now `false`. Event titles reach the
+  normalisation endpoint only after the host asks the person and calls
+  `setConfig({ useModelNormalization: true })`. Hosts that relied on the old default must opt in.
+- `deceptive_safety` is critical (medium confidence) only when inference confirms the
+  squeezed block is protected work; otherwise it is a low-confidence warning, which
+  triage drops. It no longer surfaces as critical at low confidence.
 - Event titles decide the class before duration, hour or attendees; `high`
   confidence requires title evidence.
 - Keywords of three letters or fewer match whole words only.
