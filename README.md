@@ -186,7 +186,8 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   asks the person and stores their answer with `setConfig({ syncConsent: true })`.
   Consent is read on every call, so `setConfig({ syncConsent: false })` stops
   it at once. Deleting data already on the server is the backend's job; the
-  engine has no endpoint for it.
+  engine has no endpoint for it (see [docs/backend-contract.md](docs/backend-contract.md),
+  which also specifies both endpoints).
 - `analyzeWeekAsync` sends event titles to the normalisation endpoint only after
   the person opts in: `setConfig({ useModelNormalization: true })` (default
   `false`). Without it, `analyzeWeekAsync` behaves like `analyzeWeek` and titles

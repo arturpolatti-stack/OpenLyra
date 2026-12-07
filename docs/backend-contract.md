@@ -1,0 +1,138 @@
+# Backend contract
+
+The engine works fully offline. It talks to a backend in two optional places.
+This page is the contract a backend must meet; sections marked **Proposal** are
+not implemented by the engine yet.
+
+Both calls are made by `src/network.ts` helpers, so they share these rules:
+
+- **Opt-in.** Nothing is sent unless the person agreed (see [Consent](#consent)).
+- **Auth.** If the host passes `authToken`, the request carries
+  `Authorization: Bearer <token>`. The token is attached only over `https`, to
+  a same-origin relative path (`/...`), or to loopback (`localhost`,
+  `127.0.0.1`, `[::1]`) over `http`. For any other URL the request is sent
+  **without** the header.
+- **Timeout.** 5 seconds (`AbortController`). A slow backend never blocks the engine.
+- **Content type.** `application/json` in both directions.
+- **Failure is silent.** Network errors, timeouts, non-2xx responses and malformed
+  bodies never throw to the host. The engine falls back to local behaviour.
+
+`backendUrl` is an origin or a path. The engine strips trailing slashes and
+appends the endpoint path unless the URL already ends with it.
+
+## Consent
+
+| Setting | Default | Gates |
+| --- | --- | --- |
+| `useModelNormalization` | `false` | `POST /api/normalize` (only from `analyzeWeekAsync`) |
+| `syncConsent` | `false` | `POST /api/immovable-patterns` |
+
+Both are set with `setConfig`. Normalisation consent can also be overridden per
+call (`analyzeWeekAsync(..., { useModelNormalization: true })`). Sync consent is
+read on every call, and only the literal `true` counts.
+
+## `POST /api/normalize`
+
+Translates and cleans event titles so the keyword classifier can read titles in
+any language. Sent by `analyzeWeekAsync` when normalisation is on.
+
+**Request**
+
+```json
+{ "titles": ["Reunião de planejamento", "Almoço com o time"] }
+```
+
+`titles` holds the raw titles of the week, in event order. They are personal
+data: the backend must not log or retain them beyond serving the request.
+
+**Response** `200`
+
+```json
+{ "normalized": ["planning meeting", "team lunch"] }
+```
+
+The engine accepts the body only if **all** hold; otherwise it discards the
+response and uses the local regex normaliser:
+
+- `normalized` is an array with exactly as many entries as `titles`, same order;
+- every entry is a string of at most 500 characters.
+
+Any other status code, or a response that fails these checks, counts as
+unavailable. No error body is read.
+
+## `POST /api/immovable-patterns`
+
+Lets learned "this recurring meeting is immovable" patterns persist across
+devices. Fire-and-forget: sent by `syncImmovabilityToBackend`, which returns
+whether a request was started. The response is **never read**.
+
+**Request**
+
+```json
+{
+  "sightings": [
+    { "titlePattern": "weekly sync", "attendeeCount": 6, "today": "2026-12-07" }
+  ]
+}
+```
+
+- `titlePattern`: the title lower-cased, with punctuation removed and spaces
+  collapsed (`patternKey`). Never the raw title.
+- `attendeeCount`: number of attendees on that event.
+- `today`: the host's local date, `YYYY-MM-DD`.
+- All-day events and events without a title are skipped. If nothing is left,
+  no request is made.
+
+**Response**: any `2xx`. The body is ignored.
+
+Today the engine only **writes**. There is no read endpoint: local storage is
+the source of truth, and records from other devices are not pulled back. A
+backend that wants cross-device sync needs the read side below.
+
+## Proposal: reading patterns back
+
+Not implemented in the engine.
+
+`GET /api/immovable-patterns` returns the person's records:
+
+```json
+{
+  "records": [
+    {
+      "titlePattern": "weekly sync",
+      "firstSeen": "2026-09-01",
+      "lastSeen": "2026-12-07",
+      "seenCount": 14,
+      "attendeeHighWaterMark": 6,
+      "confirmedByUser": false,
+      "score": 0.82
+    }
+  ]
+}
+```
+
+The shape mirrors `ImmovabilityRecord`. The host would merge it into local
+storage, with `confirmedByUser: true` winning over any score.
+
+## Proposal: deleting a person's data
+
+Not implemented in the engine, and no endpoint exists. Because title patterns
+leave the device, a backend that stores them must let the person erase them:
+
+`DELETE /api/immovable-patterns` removes every stored record for the
+authenticated person and returns `204`. It should be idempotent.
+
+Rules a backend should follow:
+
+- Withdrawing consent (`setConfig({ syncConsent: false })`) stops new uploads
+  immediately but does **not** delete anything already stored, so the host should
+  offer deletion next to the consent switch and call this endpoint.
+- Deletion removes the data from backups on a documented schedule.
+- `/api/normalize` should store nothing, so there is nothing to delete there.
+
+## Identity and limits
+
+The engine sends no user id. A backend must derive the person from the bearer
+token. Suggested limits, not enforced by the client: at most 1,000 titles per
+`/api/normalize` request and 1,000 sightings per `/api/immovable-patterns`
+request; reject larger bodies with `413`.
