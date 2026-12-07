@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - Classifier eval report now includes accuracy per detected title language.
+- `CalendarEvent.endDate` (optional): events that end on a later day are split into one piece per day
+  (ids `<id>+<n>d`, at most 14 days). `24:00` is accepted as an end time.
 - `docs/backend-contract.md`: request/response, auth, timeouts and consent for `/api/normalize` and `/api/immovable-patterns`; proposals for reading and deleting data.
 - Public API in `src/index.ts`, ESM build with type declarations (`npm run build`).
 - `LyraConfig.syncConsent`: backend sync of learned patterns is opt-in.
@@ -16,6 +18,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- `comida` (Spanish and Portuguese for a shared meal) normalises to `lunch`, so "Comida de empresa" is classified as social.
 - Events that cross midnight are split at 24:00: the next day now carries its share of the
   load (continuation id `<id>+1d`) instead of the overflow being dropped.
 - **Breaking default:** `useModelNormalization` is now `false`. Event titles reach the

@@ -11,7 +11,6 @@ const report = summarize(classifyCorpus())
  * means removing it here; a new entry means a regression.
  */
 const KNOWN_MISSES = [
-  'Comida de empresa', // no keyword: nothing says "social"
   'Family dinner', // "dinner" (social) and "family" (personal) tie
   'Interview the interviewers (calibration)', // keyword "interview" outweighs the context
   'Legal team lunch', // "legal" (high-stakes) ties with "lunch" (social)

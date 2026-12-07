@@ -3,11 +3,13 @@
  *
  * - Events with malformed dates or times are dropped (they would otherwise
  *   produce NaN minutes and silently disable every rule).
- * - Events that cross midnight (end before start) are split in two: the part
- *   on the start day ends at `24:00`, and a continuation on the next day
- *   (id `<id>+1d`) runs from `00:00` to the original end. Durations are never
- *   negative and each day carries only the load that falls on it. The type has
- *   no end date, so an event spans at most one midnight.
+ * - Events that cross midnight are split into one piece per day, so each day
+ *   carries only the load that falls on it and durations are never negative.
+ *   The first piece ends at `24:00`, middle days run `00:00` to `24:00`, and
+ *   the last runs from `00:00` to the original end. Pieces after the first get
+ *   the id `<id>+<n>d`. The end day is `endDate` when it is valid and not
+ *   before `date`; without it, an `endTime` before `startTime` means the next
+ *   day. At most `MAX_SPAN_DAYS` days are kept; All-day events are not split.
  * - `attendees` and `location` are normalised, so a host that omits them
  *   (plain JavaScript, a loosely typed bridge) cannot crash the rules.
  *
@@ -33,6 +35,8 @@ const isValidDate = (s: unknown): s is string =>
   typeof s === 'string' && DATE_RE.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`))
 
 const isValidTime = (s: unknown): s is string => typeof s === 'string' && TIME_RE.test(s)
+/** An event may end at `24:00` (midnight at the end of its day); the engine itself writes it when splitting. */
+const isValidEndTime = (s: unknown): s is string => s === '24:00' || isValidTime(s)
 
 const toMinutes = (t: string): number => {
   const [h, m] = t.split(':').map(Number)
@@ -59,16 +63,39 @@ function disambiguateIds(events: CalendarEvent[]): CalendarEvent[] {
   })
 }
 
-const nextDate = (date: string): string =>
-  new Date(Date.parse(`${date}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)
+/** A timed event is cut after this many days, so one bad `endDate` cannot flood the engine. */
+const MAX_SPAN_DAYS = 14
 
-/** Splits an overnight event at midnight; other events pass through unchanged. */
+const DAY_MS = 86_400_000
+const dayNumber = (date: string): number => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS)
+const addDays = (date: string, n: number): string =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10)
+
+/** How many midnights the event crosses (0 = stays on its start day). */
+function midnightsCrossed(e: CalendarEvent): number {
+  if (isValidDate(e.endDate) && e.endDate > e.date) return dayNumber(e.endDate) - dayNumber(e.date)
+  return toMinutes(e.endTime) < toMinutes(e.startTime) ? 1 : 0
+}
+
+/** Splits an event at every midnight it crosses; others pass through unchanged. */
 function splitAtMidnight(e: CalendarEvent): CalendarEvent[] {
-  if (e.isAllDay || toMinutes(e.endTime) >= toMinutes(e.startTime)) return [e]
-  return [
-    { ...e, endTime: '24:00' },
-    { ...e, id: `${e.id}+1d`, date: nextDate(e.date), startTime: '00:00' },
-  ]
+  if (e.isAllDay) return [e]
+  const rest: CalendarEvent = { ...e }
+  delete rest.endDate // each piece is a single-day event, so re-sanitising is a no-op
+  const crossed = Math.min(midnightsCrossed(e), MAX_SPAN_DAYS - 1)
+  if (crossed === 0) return [rest]
+  const pieces: CalendarEvent[] = [{ ...rest, endTime: '24:00' }]
+  for (let n = 1; n <= crossed; n++) {
+    const last = n === crossed && midnightsCrossed(e) <= MAX_SPAN_DAYS - 1
+    pieces.push({
+      ...rest,
+      id: `${e.id}+${n}d`,
+      date: addDays(e.date, n),
+      startTime: '00:00',
+      endTime: last ? e.endTime : '24:00',
+    })
+  }
+  return pieces
 }
 
 export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
@@ -85,7 +112,7 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
       out.push(base)
       continue
     }
-    if (!isValidTime(e.startTime) || !isValidTime(e.endTime)) continue
+    if (!isValidTime(e.startTime) || !isValidEndTime(e.endTime)) continue
 
     out.push(base)
   }
