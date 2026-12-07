@@ -70,6 +70,12 @@ export interface CalendarEvent {
   date: string // YYYY-MM-DD
   startTime: string // HH:MM (24h)
   endTime: string // HH:MM (24h)
+  /**
+   * Local date the event ends on, YYYY-MM-DD. Omit for events that start and end
+   * the same day (an `endTime` before `startTime` is then read as ending the next
+   * day). When it is after `date`, the event is split into one piece per day.
+   */
+  endDate?: string
   location: string | null
   description?: string
   /** Everyone invited, including the person themselves. */
