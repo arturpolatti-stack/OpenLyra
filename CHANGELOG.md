@@ -19,6 +19,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- Events with no keyword in the title are no longer guessed from circumstance alone, except a solo block
+  of 90 minutes or more (deep work) and a group of three or more (meeting). Short solo events such as a
+  physio visit or a nap now stay unclassified instead of being called deep work. On the hold-out set,
+  wrong-class answers fell from 46 to 21 (27 are now left unclassified); the tuned corpus is unchanged.
 - `comida` (Spanish and Portuguese for a shared meal) normalises to `lunch`, so "Comida de empresa" is classified as social.
 - Events that cross midnight are split at 24:00: the next day now carries its share of the
   load (continuation id `<id>+1d`) instead of the overflow being dropped.

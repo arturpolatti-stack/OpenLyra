@@ -58,5 +58,16 @@ Rules for keeping it honest:
 - Never add a keyword because a hold-out row failed. Fix the gap in general
   (a word a real calendar would use), then **write a new batch** and record its
   first-run score. A set you tuned on is a regression test, not a hold-out.
-- `classifier.eval.test.ts` pins the first-run numbers as a floor. Tighten
+- `classifier.eval.test.ts` pins the recorded numbers as a floor. Tighten
   them when the classifier improves; never loosen them to land a change.
+
+Hold-out history (each line is one change, measured once):
+
+| Change | Right | Wrong class | Unclassified |
+| --- | --- | --- | --- |
+| First run | 53 | 46 | 0 |
+| No circumstance-only guesses, except long solo blocks and groups | 51 | 21 | 27 |
+
+Reading the second row: the classifier now says nothing about 27 titles it used
+to label (mostly wrongly), so it is right about 71% of the titles it answers
+(51 of 72), up from 54%.

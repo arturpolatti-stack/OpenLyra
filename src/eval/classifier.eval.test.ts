@@ -96,8 +96,9 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
 
 /**
  * Hold-out set (holdout.ts): titles written without consulting the keyword
- * lists. First-run score, before any fix: 53/99 right (54%), 9 wrong with high
- * confidence. These are ratchets, not goals: tighten them when the lists get
+ * lists. First run, before any fix: 53 right, 46 wrong class, 0 unclassified,
+ * 9 wrong with high confidence. After "no circumstance-only guesses except long
+ * solo blocks and groups": 51 right, 21 wrong class, 27 unclassified. These are ratchets, not goals: tighten them when the lists get
  * better, and never loosen them to make a change pass. Do not tune keywords
  * against these rows; write a new batch instead (see README).
  */
@@ -108,7 +109,7 @@ describe('classifier on the hold-out set (titles nobody tuned for)', () => {
     if (!process.env.EVAL_REPORT) return
     const pct = (n: number) => `${(n * 100).toFixed(0)}%`
     console.log(
-      `\nhold-out accuracy ${pct(holdout.accuracy)} (${holdout.correct}/${holdout.total}), confident mistakes ${holdout.confidentMistakes.length}`,
+      `\nhold-out accuracy ${pct(holdout.accuracy)} (${holdout.correct}/${holdout.total}), wrong class ${holdout.wrongClass.length}, unclassified ${holdout.unclassified.length}, confident mistakes ${holdout.confidentMistakes.length}`,
     )
     console.table(
       Object.fromEntries(
@@ -123,8 +124,31 @@ describe('classifier on the hold-out set (titles nobody tuned for)', () => {
     }
   })
 
-  it('does not get worse than the first run', () => {
-    expect(holdout.correct).toBeGreaterThanOrEqual(53)
+  it('does not get worse than the recorded baseline', () => {
+    expect(holdout.correct).toBeGreaterThanOrEqual(51)
+    expect(holdout.wrongClass.length).toBeLessThanOrEqual(21)
     expect(holdout.confidentMistakes.length).toBeLessThanOrEqual(9)
+  })
+})
+
+describe('circumstance-only guesses (no keyword in the title)', () => {
+  const guess = (title: string, attendees: number, time: string) =>
+    classifyCorpus([[title, attendees, time, 'deep-work']])[0].got
+
+  it('calls a long solo block deep work', () => {
+    expect(guess('Zxqv', 0, '09:00-12:00')).toBe('deep-work')
+  })
+
+  it('leaves a short solo event unclassified instead of calling it deep work', () => {
+    expect(guess('Zxqv', 0, '07:30-08:30')).toBeNull()
+    expect(guess('Zxqv', 0, '16:30-17:00')).toBeNull()
+  })
+
+  it('still calls a group of three or more a meeting', () => {
+    expect(guess('Zxqv', 5, '14:00-15:00')).toBe('collaborative')
+  })
+
+  it('leaves a pair unclassified', () => {
+    expect(guess('Zxqv', 2, '14:00-15:00')).toBeNull()
   })
 })

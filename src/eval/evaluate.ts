@@ -49,6 +49,10 @@ export interface Report {
   /** Wrong AND high confidence: the only kind that can reach the person as a confident mistake. */
   confidentMistakes: Outcome[]
   mistakes: Outcome[]
+  /** Mistakes where the classifier said nothing. Staying silent is safer than a wrong class. */
+  unclassified: Outcome[]
+  /** Wrong class stated: the kind of mistake that can reach the person. */
+  wrongClass: Outcome[]
   perClass: Record<string, { precision: number; recall: number; support: number }>
   /** Accuracy by detected title language: shows where the English keyword list leaks. */
   perLanguage: Record<string, { accuracy: number; support: number }>
@@ -78,6 +82,8 @@ export function summarize(outcomes: Outcome[]): Report {
     accuracy: (outcomes.length - mistakes.length) / outcomes.length,
     confidentMistakes: mistakes.filter(o => o.confidence === 'high'),
     mistakes,
+    unclassified: mistakes.filter(o => o.got === null),
+    wrongClass: mistakes.filter(o => o.got !== null),
     perClass,
     perLanguage,
   }

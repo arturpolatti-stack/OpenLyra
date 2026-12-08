@@ -38,6 +38,12 @@ export const THRESHOLDS = {
      * clinic visit or a call booked by a partner all look like this.
      */
     ambiguousPairMaxAttendees: 2,
+    /**
+     * With no title evidence, a solo event is called deep work only if it is
+     * at least this long. Shorter solo events (a physio visit, a piano lesson,
+     * a nap) look the same from the outside, so they stay unclassified.
+     */
+    circumstantialDeepWorkMinMinutes: 90,
   },
 
   /** In-app suggestions shown next to an event. */
