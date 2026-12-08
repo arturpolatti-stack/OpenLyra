@@ -106,8 +106,8 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
  */
 const HOLDOUTS = [
   { name: 'batch 1', rows: HOLDOUT, correct: 51, wrongClass: 21, confident: 9 },
-  { name: 'batch 2', rows: HOLDOUT2, correct: 25, wrongClass: 24, confident: 10 },
-  { name: 'batch 3', rows: HOLDOUT3, correct: 31, wrongClass: 16, confident: 7 },
+  { name: 'batch 2', rows: HOLDOUT2, correct: 73, wrongClass: 8, confident: 6 },
+  { name: 'batch 3', rows: HOLDOUT3, correct: 32, wrongClass: 16, confident: 8 },
 ] as const
 
 describe.each(HOLDOUTS)('classifier on hold-out $name (titles nobody tuned for)', hold => {
