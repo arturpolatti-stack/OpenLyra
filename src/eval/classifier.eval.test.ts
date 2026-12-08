@@ -1,3 +1,4 @@
+import { HOLDOUT } from './holdout'
 import { describe, expect, it } from 'vitest'
 import { classifyCorpus, summarize } from './evaluate'
 
@@ -90,5 +91,64 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
   it('keeps a titled two-person event collaborative', () => {
     const [one] = classifyCorpus([['Weekly sync', 2, '14:00-14:30', 'collaborative']])
     expect(one.got).toBe('collaborative')
+  })
+})
+
+/**
+ * Hold-out set (holdout.ts): titles written without consulting the keyword
+ * lists. First run, before any fix: 53 right, 46 wrong class, 0 unclassified,
+ * 9 wrong with high confidence. After "no circumstance-only guesses except long
+ * solo blocks and groups": 51 right, 21 wrong class, 27 unclassified. These are ratchets, not goals: tighten them when the lists get
+ * better, and never loosen them to make a change pass. Do not tune keywords
+ * against these rows; write a new batch instead (see README).
+ */
+describe('classifier on the hold-out set (titles nobody tuned for)', () => {
+  const holdout = summarize(classifyCorpus(HOLDOUT))
+
+  it('prints the report when EVAL_REPORT is set', () => {
+    if (!process.env.EVAL_REPORT) return
+    const pct = (n: number) => `${(n * 100).toFixed(0)}%`
+    console.log(
+      `\nhold-out accuracy ${pct(holdout.accuracy)} (${holdout.correct}/${holdout.total}), wrong class ${holdout.wrongClass.length}, unclassified ${holdout.unclassified.length}, confident mistakes ${holdout.confidentMistakes.length}`,
+    )
+    console.table(
+      Object.fromEntries(
+        Object.entries(holdout.perClass).map(([k, v]) => [
+          k,
+          { precision: pct(v.precision), recall: pct(v.recall), support: v.support },
+        ]),
+      ),
+    )
+    for (const m of holdout.mistakes) {
+      console.log(`  ${m.confidence ?? '-'}\t${m.row[0]}  expected ${m.row[3]}, got ${m.got}`)
+    }
+  })
+
+  it('does not get worse than the recorded baseline', () => {
+    expect(holdout.correct).toBeGreaterThanOrEqual(51)
+    expect(holdout.wrongClass.length).toBeLessThanOrEqual(21)
+    expect(holdout.confidentMistakes.length).toBeLessThanOrEqual(9)
+  })
+})
+
+describe('circumstance-only guesses (no keyword in the title)', () => {
+  const guess = (title: string, attendees: number, time: string) =>
+    classifyCorpus([[title, attendees, time, 'deep-work']])[0].got
+
+  it('calls a long solo block deep work', () => {
+    expect(guess('Zxqv', 0, '09:00-12:00')).toBe('deep-work')
+  })
+
+  it('leaves a short solo event unclassified instead of calling it deep work', () => {
+    expect(guess('Zxqv', 0, '07:30-08:30')).toBeNull()
+    expect(guess('Zxqv', 0, '16:30-17:00')).toBeNull()
+  })
+
+  it('still calls a group of three or more a meeting', () => {
+    expect(guess('Zxqv', 5, '14:00-15:00')).toBe('collaborative')
+  })
+
+  it('leaves a pair unclassified', () => {
+    expect(guess('Zxqv', 2, '14:00-15:00')).toBeNull()
   })
 })

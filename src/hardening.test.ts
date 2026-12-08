@@ -167,7 +167,9 @@ describe('localStorage validation', () => {
   it('discards corrections that are not a known event class', () => {
     store.lyra_event_corrections = JSON.stringify({ e1: 'deep-work', e2: 'bogus', __proto__: 'deep-work' })
     expect(classifyEvent(ev({ id: 'e1' }))?.class).toBe('deep-work')
-    expect(classifyEvent(ev({ id: 'e2', title: 'zzz', attendees: [] }))?.signals).not.toContain(
+    // 'zzz' is a short solo event with no keyword, so it stays unclassified; either way
+    // the bogus correction must not have been applied.
+    expect(classifyEvent(ev({ id: 'e2', title: 'zzz', attendees: [] }))?.signals ?? []).not.toContain(
       'user:correction',
     )
   })

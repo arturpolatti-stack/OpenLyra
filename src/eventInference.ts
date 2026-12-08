@@ -161,6 +161,15 @@ export function classifyEvent(
     return null
   }
 
+  // Without any title evidence only two guesses are defensible: a long solo
+  // block is deep work, and a group of three or more is a meeting (the pair
+  // case was handled above). Every other circumstance-only guess is noise.
+  if (!hasTitleEvidence(winScore)) {
+    const longSoloBlock =
+      winClass === 'deep-work' && durationMin(event) >= THRESHOLDS.inference.circumstantialDeepWorkMinMinutes
+    if (!longSoloBlock && winClass !== 'collaborative') return null
+  }
+
   // 'high' needs title evidence. Circumstance alone is a guess and is
   // surfaced as an assumption.
   const confidence: InferenceConfidence =
