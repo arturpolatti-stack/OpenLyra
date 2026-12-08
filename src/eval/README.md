@@ -71,3 +71,28 @@ Hold-out history (each line is one change, measured once):
 Reading the second row: the classifier now says nothing about 27 titles it used
 to label (mostly wrongly), so it is right about 71% of the titles it answers
 (51 of 72), up from 54%.
+
+### Batches 2 and 3, and what the vocabulary experiment showed
+
+Batch 2 (`holdout2.ts`, 83 titles) was written before a hand-written
+vocabulary pass of about 200 keywords, which first scored it at 25/83 (30%).
+After the pass it scored 73/83, but that number is **inflated**: the batch's own
+titles were in view while the words were chosen ("keynote", "baby shower",
+"ferry", "vet"). Batch 3 (`holdout3.ts`, 67 titles) was written afterwards, to
+measure the pass on titles it had not targeted:
+
+| Batch 3 | Right | Wrong class | Unclassified | Confident mistakes |
+| --- | --- | --- | --- | --- |
+| Without the vocabulary pass | 31 | 16 | 20 | 7 |
+| With the vocabulary pass | 32 | 16 | 19 | 8 |
+
+One more right title and one more confident mistake: hand-listing words did not
+generalise. The pass is therefore **not** part of this change (see the draft
+PR). The recorded baselines in `classifier.eval.test.ts` are the numbers
+without it. Batches 1 and 2 are burned; batch 3 is burned for any future
+vocabulary change that reads its misses.
+
+Takeaway: with a keyword classifier, new vocabulary buys little on unseen
+titles, and the remaining recall problem (administrative, social, recovery,
+short solo titles) needs either real calendar data or a different approach,
+not a longer list.
