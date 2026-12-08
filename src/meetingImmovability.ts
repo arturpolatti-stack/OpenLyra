@@ -323,3 +323,96 @@ export function syncImmovabilityToBackend(
   })
   return true
 }
+
+// ─── Reading back and deleting (backend side is a proposal, see docs) ─────────
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+const MAX_PATTERN_LENGTH = 200
+const MAX_COUNT = 100_000
+
+const isDate = (v: string): boolean => DATE_RE.test(v)
+const clampCount = (n: number): number => Math.min(Math.max(Math.trunc(n), 0), MAX_COUNT)
+
+/** Folds one record from the backend into the local list. The remote score is never trusted. */
+function mergeRemote(local: Map<string, ImmovabilityRecord>, remote: ImmovabilityRecord): boolean {
+  const key = patternKey(remote.titlePattern)
+  if (!key || key.length > MAX_PATTERN_LENGTH) return false
+  if (!isDate(remote.firstSeen) || !isDate(remote.lastSeen)) return false
+
+  const mine = local.get(key)
+  const merged: ImmovabilityRecord = {
+    titlePattern: key,
+    firstSeen: mine && mine.firstSeen < remote.firstSeen ? mine.firstSeen : remote.firstSeen,
+    lastSeen: mine && mine.lastSeen > remote.lastSeen ? mine.lastSeen : remote.lastSeen,
+    seenCount: Math.max(mine?.seenCount ?? 0, clampCount(remote.seenCount)),
+    attendeeHighWaterMark: Math.max(
+      mine?.attendeeHighWaterMark ?? 0,
+      clampCount(remote.attendeeHighWaterMark),
+    ),
+    // A confirmation made on either device sticks.
+    confirmedByUser: (mine?.confirmedByUser ?? false) || remote.confirmedByUser,
+    score: 0,
+  }
+  merged.score = computeScore(merged)
+  local.set(key, merged)
+  return true
+}
+
+/**
+ * Pulls the person's learned patterns from the backend and merges them into
+ * local storage, so a second device starts with what the first one learned.
+ *
+ * Same consent as the upload: nothing is requested unless `syncConsent` is on.
+ * Records are validated, titles re-normalised and scores recomputed locally;
+ * a malformed or oversized response changes nothing. Returns the number of
+ * records merged (0 on no consent, any failure, or an empty answer).
+ */
+export async function pullImmovabilityFromBackend(
+  backendUrl = '/api/immovable-patterns',
+  authToken?: string,
+): Promise<number> {
+  if (!getConfig().syncConsent) return 0
+
+  const endpoint = immovableEndpointFromBackendUrl(backendUrl)
+  try {
+    const res = await fetchWithTimeout(endpoint, {
+      method: 'GET',
+      headers: buildHeaders(endpoint, authToken),
+    })
+    if (!res.ok) return 0
+    const data: unknown = await res.json()
+    const list =
+      typeof data === 'object' && data !== null ? (data as { records?: unknown }).records : undefined
+    if (!Array.isArray(list)) return 0
+
+    const incoming = list.slice(0, MAX_RECORDS).filter(isImmovabilityRecord)
+    const local = new Map(loadRecords().map(r => [r.titlePattern, r]))
+    const merged = incoming.filter(r => mergeRemote(local, r)).length
+    if (merged > 0) saveRecords([...local.values()])
+    return merged
+  } catch {
+    return 0 // network error, timeout or bad JSON: local storage stays the source of truth
+  }
+}
+
+/**
+ * Asks the backend to erase everything it stores for this person
+ * (`DELETE /api/immovable-patterns`). Deliberately not behind `syncConsent`:
+ * withdrawing consent must never block deletion. Local records are untouched.
+ * Resolves to true only if the backend answered with a 2xx status.
+ */
+export async function deleteImmovabilityDataFromBackend(
+  backendUrl = '/api/immovable-patterns',
+  authToken?: string,
+): Promise<boolean> {
+  const endpoint = immovableEndpointFromBackendUrl(backendUrl)
+  try {
+    const res = await fetchWithTimeout(endpoint, {
+      method: 'DELETE',
+      headers: buildHeaders(endpoint, authToken),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}

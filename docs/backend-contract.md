@@ -1,8 +1,10 @@
 # Backend contract
 
 The engine works fully offline. It talks to a backend in two optional places.
-This page is the contract a backend must meet; sections marked **Proposal** are
-not implemented by the engine yet.
+This page is the contract a backend must meet. The engine's client side of
+every call below is implemented and tested; the backend itself is not part of
+this repository, so the read and delete endpoints are specified here but have no
+server yet.
 
 Both calls are made by `src/network.ts` helpers, so they share these rules:
 
@@ -85,15 +87,16 @@ whether a request was started. The response is **never read**.
 
 **Response**: any `2xx`. The body is ignored.
 
-Today the engine only **writes**. There is no read endpoint: local storage is
-the source of truth, and records from other devices are not pulled back. A
-backend that wants cross-device sync needs the read side below.
+Uploading never changes local records. To bring other devices' patterns back, the
+host calls `pullImmovabilityFromBackend` (next section).
 
-## Proposal: reading patterns back
+## `GET /api/immovable-patterns`
 
-Not implemented in the engine.
+Client: `pullImmovabilityFromBackend(backendUrl?, authToken?)`, which resolves to
+the number of records merged. It needs the same `syncConsent` as the upload and
+returns `0` without making a request when consent is off.
 
-`GET /api/immovable-patterns` returns the person's records:
+The backend returns the person's records:
 
 ```json
 {
@@ -111,16 +114,29 @@ Not implemented in the engine.
 }
 ```
 
-The shape mirrors `ImmovabilityRecord`. The host would merge it into local
-storage, with `confirmedByUser: true` winning over any score.
+The shape mirrors `ImmovabilityRecord`. The client treats the response as
+untrusted:
 
-## Proposal: deleting a person's data
+- at most 200 records are read; entries of the wrong shape, with a date that is
+  not `YYYY-MM-DD`, or with an empty or over-long pattern are skipped;
+- `titlePattern` is normalised again locally;
+- the remote `score` is ignored and recomputed from the counts;
+- the merge keeps the earlier `firstSeen`, the later `lastSeen`, the larger
+  counts, and `confirmedByUser` if **either** side has it (a confirmation made on
+  any device sticks);
+- counts are clamped to 100,000;
+- a failed, non-2xx or malformed response changes nothing and resolves to `0`.
 
-Not implemented in the engine, and no endpoint exists. Because title patterns
-leave the device, a backend that stores them must let the person erase them:
+## `DELETE /api/immovable-patterns`
 
-`DELETE /api/immovable-patterns` removes every stored record for the
-authenticated person and returns `204`. It should be idempotent.
+Client: `deleteImmovabilityDataFromBackend(backendUrl?, authToken?)`, which
+resolves to `true` only if the backend answered `2xx`. It is **not** behind
+`syncConsent`, so withdrawing consent never blocks deletion, and it leaves local
+records untouched.
+
+Because title patterns leave the device, a backend that stores them must let the
+person erase them. `DELETE /api/immovable-patterns` removes every stored record
+for the authenticated person and returns `204`. It should be idempotent.
 
 Rules a backend should follow:
 

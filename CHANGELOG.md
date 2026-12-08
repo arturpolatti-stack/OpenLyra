@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- `pullImmovabilityFromBackend` (read learned patterns back, behind `syncConsent`) and
+  `deleteImmovabilityDataFromBackend` (ask the backend to erase the person's data, no consent needed).
+  The server side is specified in `docs/backend-contract.md`; it is not implemented here.
 - Classifier eval report now includes accuracy per detected title language.
 - `CalendarEvent.endDate` (optional): events that end on a later day are split into one piece per day
   (ids `<id>+<n>d`, at most 14 days). `24:00` is accepted as an end time.
