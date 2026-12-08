@@ -66,9 +66,14 @@ describe('sanitizeEvents', () => {
     expect(e.attendees).toEqual(['a@x.com'])
   })
 
-  it('keeps all-day events and valid events untouched', () => {
-    const list = [ev({ id: 'x', isAllDay: true, startTime: '', endTime: '' }), ev({ id: 'y' })]
+  it('keeps all-day events with valid times, and valid timed events, untouched', () => {
+    const list = [ev({ id: 'x', isAllDay: true, startTime: '00:00', endTime: '24:00' }), ev({ id: 'y' })]
     expect(sanitizeEvents(list)).toEqual(list)
+  })
+
+  it('fills in empty times on an all-day event', () => {
+    const [out] = sanitizeEvents([ev({ id: 'x', isAllDay: true, startTime: '', endTime: '' })])
+    expect([out.startTime, out.endTime]).toEqual(['00:00', '24:00'])
   })
 })
 
