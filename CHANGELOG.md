@@ -22,6 +22,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Brazilian Portuguese wording for every flag; `Copy` catalog contract.
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
+### Fixed
+- `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
+
 ### Changed
 - Events with no keyword in the title are no longer guessed from circumstance alone, except a solo block
   of 90 minutes or more (deep work) and a group of three or more (meeting). Short solo events such as a
