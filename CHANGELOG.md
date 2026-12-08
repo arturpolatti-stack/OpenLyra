@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- `pullImmovabilityFromBackend` (read learned patterns back, behind `syncConsent`) and
+  `deleteImmovabilityDataFromBackend` (ask the backend to erase the person's data, no consent needed).
+  The server side is specified in `docs/backend-contract.md`; it is not implemented here.
 - Classifier hold-out batches 2 and 3 (`src/eval/holdout2.ts`, `holdout3.ts`) with recorded baselines; the README explains which batches are burned and why a 200-word vocabulary pass was not merged.
 - Classifier hold-out set (`src/eval/holdout.ts`, 99 titles written without consulting the keyword lists): first run 53/99 (54%), against 97% on the tuned corpus.
 - Classifier eval report now includes accuracy per detected title language.

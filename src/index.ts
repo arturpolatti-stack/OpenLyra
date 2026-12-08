@@ -21,6 +21,8 @@ export {
   confirmImmovable,
   getImmovableList,
   syncImmovabilityToBackend,
+  pullImmovabilityFromBackend,
+  deleteImmovabilityDataFromBackend,
   type ImmovabilityRecord,
 } from './meetingImmovability'
 

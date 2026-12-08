@@ -188,9 +188,11 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   backend you configure. It is off by default: nothing is sent until the host
   asks the person and stores their answer with `setConfig({ syncConsent: true })`.
   Consent is read on every call, so `setConfig({ syncConsent: false })` stops
-  it at once. Deleting data already on the server is the backend's job; the
-  engine has no endpoint for it (see [docs/backend-contract.md](docs/backend-contract.md),
-  which also specifies both endpoints).
+  it at once. `pullImmovabilityFromBackend` reads the patterns back (same
+  consent), and `deleteImmovabilityDataFromBackend` asks the server to erase
+  everything it holds for the person (no consent needed, local records stay).
+  The server side is not in this repository; see
+  [docs/backend-contract.md](docs/backend-contract.md) for all three endpoints.
 - `analyzeWeekAsync` sends event titles to the normalisation endpoint only after
   the person opts in: `setConfig({ useModelNormalization: true })` (default
   `false`). Without it, `analyzeWeekAsync` behaves like `analyzeWeek` and titles
