@@ -12,7 +12,7 @@ TypeScript and Capacitor, with a Swift EventKit plugin) is not included.
 
 ```bash
 npm install
-npm test              # engine: 15 test files, 210 tests
+npm test              # engine tests (unit, regression, classifier eval)
 npm run typecheck
 npm run lint
 npm run check         # format, lint, typecheck, tests with coverage, build, smoke test, then the ui workspace (typecheck, tests, build)
