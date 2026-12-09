@@ -66,9 +66,14 @@ describe('sanitizeEvents', () => {
     expect(e.attendees).toEqual(['a@x.com'])
   })
 
-  it('keeps all-day events and valid events untouched', () => {
-    const list = [ev({ id: 'x', isAllDay: true, startTime: '', endTime: '' }), ev({ id: 'y' })]
+  it('keeps all-day events with valid times, and valid timed events, untouched', () => {
+    const list = [ev({ id: 'x', isAllDay: true, startTime: '00:00', endTime: '24:00' }), ev({ id: 'y' })]
     expect(sanitizeEvents(list)).toEqual(list)
+  })
+
+  it('fills in empty times on an all-day event', () => {
+    const [out] = sanitizeEvents([ev({ id: 'x', isAllDay: true, startTime: '', endTime: '' })])
+    expect([out.startTime, out.endTime]).toEqual(['00:00', '24:00'])
   })
 })
 
@@ -214,4 +219,41 @@ it('counts every minute of a multi-day timed event on the day it falls on', () =
     ['2026-12-08', 1440],
     ['2026-12-09', 1020],
   ])
+})
+
+describe('sanitizeEvents: malformed optional fields (found by the fuzz test)', () => {
+  it('drops an attendeeDetails that is not a list instead of crashing the rules', () => {
+    const bad = ev({ attendeeDetails: 'everyone' as unknown as CalendarEvent['attendeeDetails'] })
+    expect(sanitizeEvents([bad])[0].attendeeDetails).toBeUndefined()
+    expect(() => analyzeWeek([bad])).not.toThrow()
+  })
+
+  it('keeps only well-formed attendeeDetails entries and defaults the rest', () => {
+    const e = ev({
+      attendeeDetails: [
+        null,
+        7,
+        { name: 'Ana', responseStatus: 'maybe', isExternal: 'yes' },
+      ] as unknown as CalendarEvent['attendeeDetails'],
+    })
+    expect(sanitizeEvents([e])[0].attendeeDetails).toEqual([
+      { name: 'Ana', optional: false, responseStatus: 'needsAction', isExternal: false },
+    ])
+  })
+
+  it('gives an all-day event usable times when its own are missing or malformed', () => {
+    const e = ev({
+      isAllDay: true,
+      startTime: undefined as unknown as string,
+      endTime: null as unknown as string,
+    })
+    const [out] = sanitizeEvents([e])
+    expect([out.startTime, out.endTime]).toEqual(['00:00', '24:00'])
+    expect(() => analyzeWeek([e])).not.toThrow()
+  })
+
+  it('leaves valid all-day times alone', () => {
+    const [out] = sanitizeEvents([ev({ isAllDay: true, startTime: '09:00', endTime: '17:00' })])
+    expect([out.startTime, out.endTime]).toEqual(['09:00', '17:00'])
+  })
 })

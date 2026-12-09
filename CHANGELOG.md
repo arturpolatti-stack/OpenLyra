@@ -23,6 +23,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Brazilian Portuguese wording for every flag; `Copy` catalog contract.
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
+### Fixed
+- `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
+
 ### Changed
 - Backend contract: now says a backend must refuse token-less requests, and describes what the reference
   backend implements (the product backend now serves the read and delete endpoints).

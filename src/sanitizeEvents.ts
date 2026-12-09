@@ -10,8 +10,10 @@
  *   the id `<id>+<n>d`. The end day is `endDate` when it is valid and not
  *   before `date`; without it, an `endTime` before `startTime` means the next
  *   day. At most `MAX_SPAN_DAYS` days are kept; All-day events are not split.
- * - `attendees` and `location` are normalised, so a host that omits them
- *   (plain JavaScript, a loosely typed bridge) cannot crash the rules.
+ * - `attendees`, `attendeeDetails` and `location` are normalised, so a host
+ *   that omits them or sends the wrong type (plain JavaScript, a loosely typed
+ *   bridge) cannot crash the rules. All-day events get `00:00`-`24:00` times
+ *   when theirs are missing or malformed.
  *
  * - Ids that appear more than once (calendar APIs often reuse one id for
  *   every occurrence of a recurring event) are made unique, so occurrences
@@ -63,6 +65,22 @@ function disambiguateIds(events: CalendarEvent[]): CalendarEvent[] {
   })
 }
 
+const RESPONSES = ['accepted', 'declined', 'tentative', 'needsAction'] as const
+type AttendeeDetail = NonNullable<CalendarEvent['attendeeDetails']>[number]
+
+/** Returns undefined when the field is absent or not a list; otherwise well-formed entries only. */
+function cleanAttendeeDetails(v: unknown): AttendeeDetail[] | undefined {
+  if (!Array.isArray(v)) return undefined
+  return v
+    .filter((d): d is Record<string, unknown> => typeof d === 'object' && d !== null)
+    .map(d => ({
+      name: typeof d.name === 'string' ? d.name : '',
+      optional: d.optional === true,
+      responseStatus: RESPONSES.find(r => r === d.responseStatus) ?? 'needsAction',
+      isExternal: d.isExternal === true,
+    }))
+}
+
 /** A timed event is cut after this many days, so one bad `endDate` cannot flood the engine. */
 const MAX_SPAN_DAYS = 14
 
@@ -108,8 +126,17 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
       attendees: Array.isArray(e.attendees) ? e.attendees.filter(a => typeof a === 'string') : [],
       location: typeof e.location === 'string' ? e.location : null,
     }
+    const details = cleanAttendeeDetails(e.attendeeDetails)
+    if (details) base.attendeeDetails = details
+    else delete base.attendeeDetails
+
     if (e.isAllDay) {
-      out.push(base)
+      // Times carry no meaning for all-day events, but rules still read them.
+      out.push({
+        ...base,
+        startTime: isValidTime(e.startTime) ? e.startTime : '00:00',
+        endTime: isValidEndTime(e.endTime) ? e.endTime : '24:00',
+      })
       continue
     }
     if (!isValidTime(e.startTime) || !isValidEndTime(e.endTime)) continue
