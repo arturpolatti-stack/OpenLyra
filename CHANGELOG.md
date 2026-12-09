@@ -23,6 +23,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
 
 ### Changed
+- Backend contract: now says a backend must refuse token-less requests, and describes what the reference
+  backend implements (the product backend now serves the read and delete endpoints).
 - Events with no keyword in the title are no longer guessed from circumstance alone, except a solo block
   of 90 minutes or more (deep work) and a group of three or more (meeting). Short solo events such as a
   physio visit or a nap now stay unclassified instead of being called deep work. On the hold-out set,

@@ -2,9 +2,10 @@
 
 The engine works fully offline. It talks to a backend in two optional places.
 This page is the contract a backend must meet. The engine's client side of
-every call below is implemented and tested; the backend itself is not part of
-this repository, so the read and delete endpoints are specified here but have no
-server yet.
+every call below is implemented and tested. The backend is not part of this
+repository; the product's own backend implements this contract (including the
+read and delete endpoints), and its behaviour is noted below where it goes
+beyond what the client requires.
 
 Both calls are made by `src/network.ts` helpers, so they share these rules:
 
@@ -149,6 +150,18 @@ Rules a backend should follow:
 ## Identity and limits
 
 The engine sends no user id. A backend must derive the person from the bearer
-token. Suggested limits, not enforced by the client: at most 1,000 titles per
+token, and must **refuse requests that carry none** (`401`): mapping them to a
+shared anonymous identity would let strangers read each other's patterns. Suggested limits, not enforced by the client: at most 1,000 titles per
 `/api/normalize` request and 1,000 sightings per `/api/immovable-patterns`
 request; reject larger bodies with `413`.
+
+### What the reference backend also does
+
+Not required of other backends, but worth copying:
+
+- `GET` answers `{ "records": [...] }`; it repeats the array as `patterns` for older app builds.
+- Sightings are validated before use: `today` must be a real date within two days
+  of the server's date, patterns are re-normalised and limited to 200 characters,
+  counts are clamped, and a bad entry is skipped without discarding the rest of the request.
+- The score is always computed by the server from the counts.
+- Records expire one year after the last write.
