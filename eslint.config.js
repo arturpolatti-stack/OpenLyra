@@ -13,8 +13,8 @@ export default tseslint.config(
     },
   },
   {
-    // Node scripts: console output is their job.
+    // Node scripts: console output and exit codes are their job.
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { console: 'readonly' } },
+    languageOptions: { globals: { console: 'readonly', process: 'readonly', URL: 'readonly' } },
   },
 )

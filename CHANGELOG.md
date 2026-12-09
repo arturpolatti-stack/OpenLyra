@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Bundle budget for the ui (`npm run size:ui`, 420 kB gzip of JavaScript; currently 380 kB), enforced in CI. About a third of the bundle is the `tinyld` language model.
 - `pullImmovabilityFromBackend` (read learned patterns back, behind `syncConsent`) and
   `deleteImmovabilityDataFromBackend` (ask the backend to erase the person's data, no consent needed).
   The server side is specified in `docs/backend-contract.md`; it is not implemented here.
