@@ -8,6 +8,7 @@ import {
   STAKES_KEYWORDS,
   CONTEXTUAL_STAKES_KEYWORDS,
   LIFE_KEYWORDS,
+  PREP_KEYWORDS,
   FREE_KEYWORDS,
   MEETING_KEYWORDS,
 } from './keywords'
@@ -21,7 +22,15 @@ export function isFocusBlock(event: CalendarEvent): boolean {
   return hasKeyword(t, FOCUS_KEYWORDS)
 }
 
+/** A block to prepare for something ("Board prep", "Demo rehearsal"), not the thing itself. */
+export function isPrepBlock(event: CalendarEvent): boolean {
+  return hasKeyword(event.title.toLowerCase(), PREP_KEYWORDS)
+}
+
 export function isStakesEvent(event: CalendarEvent): boolean {
+  // Preparing for a high-stakes event is not a second high-stakes event: stacking
+  // "Board prep" on top of "Board meeting" would warn about one meeting twice.
+  if (isPrepBlock(event)) return false
   if (event.nature?.class === 'high-stakes') return true
   const t = event.title.toLowerCase()
   if (hasKeyword(t, STAKES_KEYWORDS)) return true
@@ -52,6 +61,11 @@ export function isMeeting(event: CalendarEvent): boolean {
   if (event.attendees.length > 1) return true
   const t = event.title.toLowerCase()
   return hasKeyword(t, MEETING_KEYWORDS)
+}
+
+/** Lunch, a workout, a free block, a nap: time that is itself rest, not load. */
+export function isRestEvent(event: CalendarEvent): boolean {
+  return isLifeEvent(event) || isFreeBlock(event) || event.nature?.class === 'recovery'
 }
 
 export function isWorkEvent(event: CalendarEvent): boolean {

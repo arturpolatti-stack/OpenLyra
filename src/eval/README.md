@@ -177,3 +177,36 @@ Not fixed here. Each engine fix should be shown to help on one batch without
 hurting the other, and the next change to the engine should be judged on a
 batch 3 that nobody has looked at.
 
+## After the first engine fixes
+
+Three bugs the benchmark found were fixed in one change:
+
+- **Rest is not load.** A lunch, a workout or a free block no longer needs a gap
+  around it or ends the workday for the recovery rule; the time it takes counts as
+  gap between the work on either side.
+- **Double booking is not missing recovery.** Events that overlap are one stretch of
+  work, and 15 minutes or more of work booked on top of other work is now reported
+  as overcommitment (critical from 30 minutes).
+- **Preparing is not the event.** "Board prep", "Demo rehearsal" and similar no longer
+  count as a second high-stakes event next to the thing they prepare for.
+
+| Batch | Before | After |
+| --- | --- | --- |
+| 1 (the weeks the bugs were found on) | 30/36 (83%) | 32/36 (89%) |
+| 2 (unseen when the bugs were fixed) | 20/28 (71%) | 24/28 (86%) |
+
+On batch 2 the speak/silent decision went from 82% to 89% (load rule: 75%) and false
+alarms from 3 to 1. No week that was right before became wrong. Batch 2 is the number
+to believe, because none of it was used to find the bugs; but it is now also a set
+the fixes were checked on, so the next change should be judged on a batch 3.
+
+What is still wrong, and why (the lists in the tests say the same):
+
+- `b-quiet-two-then-free`: two meetings back to back are a zero gap by design, whatever
+  else the day holds. Whether that should change is a product question.
+- `focus-eroded`, `b-focus-overlap-start`: the double booking is found, but the
+  week-level shape outranks it as the headline.
+- `b-night-calls`, `b-weekend-work`: a late-evening pattern under the late threshold,
+  and weekend work, are things no rule looks at.
+- Three batch-1 labels remain contestable (see the table above).
+

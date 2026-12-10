@@ -21,10 +21,15 @@ export interface FlagCopy {
     title: string
     critical(p: { day: string; work: string }): string
     warning(p: { day: string; work: string }): string
+    /** Work booked on top of other work. */
+    overlapCritical(p: { day: string; overlap: string }): string
+    overlapWarning(p: { day: string; overlap: string }): string
     evidence: {
       work(work: string): string
       criticalThreshold(limit: string): string
       warningThreshold(limit: string): string
+      overlap(overlap: string): string
+      overlapThreshold(minutes: number): string
     }
   }
   fragmentation: {

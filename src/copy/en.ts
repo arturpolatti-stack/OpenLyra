@@ -16,10 +16,15 @@ export const EN_COPY: Copy = {
       title: 'Overcommitment',
       critical: ({ day, work }) => `${day} has ${work} of scheduled work — likely unrealistic.`,
       warning: ({ day, work }) => `${day} has ${work} of scheduled work — heavy day.`,
+      overlapCritical: ({ day, overlap }) =>
+        `${day} has ${overlap} of work booked on top of other work — you can't be in both.`,
+      overlapWarning: ({ day, overlap }) => `${day} has ${overlap} of work booked on top of other work.`,
       evidence: {
         work: work => `${work} scheduled work`,
         criticalThreshold: limit => `Critical threshold: >${limit} scheduled work`,
         warningThreshold: limit => `Warning threshold: >${limit} scheduled work`,
+        overlap: overlap => `${overlap} double-booked`,
+        overlapThreshold: minutes => `Double-booking threshold: >=${minutes}min overlap`,
       },
     },
     fragmentation: {

@@ -10,14 +10,10 @@ declare const process: { env: Record<string, string | undefined> }
  * `engine` = the engine is wrong; `gap` = no rule covers it; `label` = contestable.
  */
 const KNOWN_MISSES: Record<string, string> = {
-  'b-quiet-demo-prep':
-    'engine: the prep block is counted as a second high-stakes event next to the demo itself',
-  'b-quiet-one-board': 'engine: same, "Board prep" + "Board meeting" read as two high-stakes events',
   'b-quiet-two-then-free':
-    'engine: a lunch ends the workday for the recovery rule, so the free afternoon is ignored and a 30-minute gap looks like the longest',
-  'b-retro-on-focus': 'engine: overlap with a focus block is read as a 0-minute gap (same as batch 1)',
-  'b-triple-booked': 'engine: overlapping meetings are reported as missing recovery, not as double booking',
-  'b-focus-overlap-start': 'engine: overlap with a focus block is read as a 0-minute gap (same as batch 1)',
+    'engine, by design: two meetings back to back are a zero gap whatever else the day holds, and the rule ignores the free time after the last event',
+  'b-focus-overlap-start':
+    'engine: meetings starting with three focus blocks are reported as double booking, but the week-level shape ranks above it as the headline',
   'b-night-calls':
     'engine/label: three 8pm calls in a week are under the late-day threshold, and no week-level rule notices the pattern',
   'b-weekend-work': 'gap: no rule looks at weekend work',
