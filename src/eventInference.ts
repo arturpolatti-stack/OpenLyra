@@ -10,6 +10,7 @@ import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from
 import { INFERENCE_KEYWORDS as KW } from './keywords'
 import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
+import { loadLearnedWords, learnedClassFor, OVERRULE_SUPPORT, type LearnedWords } from './learnedWords'
 import { durationMinutes as durationMin } from './time'
 import { THRESHOLDS } from './thresholds'
 
@@ -124,6 +125,28 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
 export function classifyEvent(
   event: CalendarEvent,
   corrections: ReadonlyMap<string, EventClass> = loadCorrections(),
+  learned: LearnedWords = loadLearnedWords(),
+): EventNature | null {
+  const builtIn = classifyBuiltIn(event, corrections)
+  if (builtIn?.signals[0] === 'user:correction') return builtIn
+
+  // Words the person taught fill gaps and settle guesses. They overrule clear
+  // title evidence only when several corrected titles back them.
+  const taught = learnedClassFor(event.title, learned)
+  if (taught && (!builtIn || builtIn.assumption || taught.support >= OVERRULE_SUPPORT)) {
+    return {
+      class: taught.class,
+      confidence: 'high',
+      signals: [`user:learned:${taught.word}`],
+      assumption: false,
+    }
+  }
+  return builtIn
+}
+
+function classifyBuiltIn(
+  event: CalendarEvent,
+  corrections: ReadonlyMap<string, EventClass>,
 ): EventNature | null {
   // User corrections take absolute precedence
   const byId = corrections.get(event.id)
@@ -193,8 +216,9 @@ export function classifyEvent(
  */
 export function enrichEvents(events: CalendarEvent[]): CalendarEvent[] {
   const corrections = loadCorrections() // read the store once, not once per event
+  const learned = loadLearnedWords()
   return events.map(event => {
-    const nature = classifyEvent(event, corrections)
+    const nature = classifyEvent(event, corrections, learned)
     return nature ? { ...event, nature } : { ...event }
   })
 }
