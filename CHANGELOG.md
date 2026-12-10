@@ -22,10 +22,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Classifier evaluation corpus and report (`src/eval/`).
 - Brazilian Portuguese wording for every flag; `Copy` catalog contract.
 - Injectable storage (`setStorage`), input sanitisation, network timeouts.
+- Week benchmark (`src/eval/weeks.ts`, `weeks2.ts`): 64 hand-written weeks scored on speak-or-silent and on the
+  headline rule. First run 30/36 on batch 1 and 20/28 on the unseen batch 2; the misses (lunch counted as load,
+  overlap read as a zero gap, a prep block counted as a high-stakes event, no rule for weekend work) are
+  listed and left for a separate change.
 
-- Week benchmark (`src/eval/weeks.ts`): 36 hand-written weeks scored on speak-or-silent and on the headline rule.
-  First run 30/36; the three engine misses (lunch counted as load, overlap read as a zero gap) are listed
-  and left for a separate change.
 ### Fixed
 - `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
 
