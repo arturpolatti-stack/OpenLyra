@@ -31,4 +31,5 @@ export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightV
 
 // Per-event features
 export { classifyEvent, saveCorrection } from './eventInference'
+export { resetCorrections } from './corrections'
 export { getSuggestion, getInvitePrompt, type EventSuggestion, type InvitePrompt } from './suggestions'

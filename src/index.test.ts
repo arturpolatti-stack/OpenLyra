@@ -21,6 +21,7 @@ describe('public API', () => {
       'recordInsightFeedback',
       'resetCalibration',
       'resetConfig',
+      'resetCorrections',
       'saveCorrection',
       'setConfig',
       'setStorage',

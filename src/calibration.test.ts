@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, beforeEach } from 'vitest'
-import { saveCorrection } from './corrections'
+import { saveCorrection, resetCorrections, loadCorrections } from './corrections'
 import { classifyEvent } from './eventInference'
 import { loadLearnedWords, learnedClassFor, titleWords } from './learnedWords'
 import {
@@ -97,6 +97,18 @@ describe('learned words', () => {
       JSON.stringify([null, 3, { title: 5, correction: 'social' }, { title: 'x', correction: 'bogus' }]),
     )
     expect(loadLearnedWords().size).toBe(0)
+  })
+})
+
+describe('resetCorrections', () => {
+  it('forgets exact corrections and learned words', () => {
+    saveCorrection('a', 'Padel with Ana', 'social')
+    saveCorrection('b', 'Padel quinta', 'social')
+    expect(loadLearnedWords().size).toBeGreaterThan(0)
+    resetCorrections()
+    expect(loadCorrections().size).toBe(0)
+    expect(loadLearnedWords().size).toBe(0)
+    expect(classifyEvent(ev('a', 'Padel with Ana'))?.signals ?? []).not.toContain('user:correction')
   })
 })
 
