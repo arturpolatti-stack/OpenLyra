@@ -96,3 +96,53 @@ Takeaway: with a keyword classifier, new vocabulary buys little on unseen
 titles, and the remaining recall problem (administrative, social, recovery,
 short solo titles) needs either real calendar data or a different approach,
 not a longer list.
+
+# Week benchmark
+
+The classifier corpus checks one title at a time. `weeks.ts` checks what the
+product actually does: for a whole week, **speak or stay silent, and if it
+speaks, is the headline about something a sensible reviewer would flag?**
+
+```bash
+EVAL_REPORT=1 npx vitest run src/eval/weeks --disable-console-intercept
+```
+
+Each case is a situation ("six meetings in a row, no break"), the week's events,
+and the expectation: silence, or the set of rule families a reviewer could defend
+as the headline (and the day, when one day is clearly the culprit). Several rules
+can be defensible for the same week, so a case lists them all.
+
+Verdicts: `correct`, `false_alarm` (spoke when silence was right), `missed` (silent
+when it should speak), `wrong_rule`, `wrong_day`. The report also scores the
+speak/silent decision alone against a simple load rule (more than 6 hours booked,
+more than 5 events, or an overlap in a day).
+
+## How honest this is
+
+- 36 weeks written by the maintainers, **not from real calendars**: 13 where
+  silence is right, 23 where it should speak. Same caveat as the classifier corpus.
+- Labels were written from the situation, **before** running the engine, and are
+  not edited after seeing a result. A label that looks wrong goes in
+  `KNOWN_MISSES` with that said, next to the engine failures.
+- The one author is also the model that wrote the rules' wording, so shared
+  blind spots are likely. The most useful next step is someone else labelling a
+  subset of these without seeing the engine's answers.
+
+## First run (before any engine change)
+
+**30/36 correct (83%).** Speak/silent decision 34/36 (94%), against 64% for the
+simple load rule and 36% for always staying silent. No week where it should have
+spoken was missed. Headline right on 19 of 23 weeks that should speak (83%).
+
+| Week | Verdict | What happened |
+| --- | --- | --- |
+| `quiet-lunches` | engine, false alarm | A lunch is counted as load needing a gap, so a healthy day is told it has "no room to breathe". |
+| `focus-overrun` | engine, wrong rule | A meeting on top of a focus block is read as a 0-minute gap, not as the block being overrun. |
+| `focus-eroded` | engine, wrong rule | Same reading, three days in a row. |
+| `quiet-travel-with-time` | label contestable | "Client review" + "Partner review" is two stakeholder meetings; stacked_stakes is defensible. |
+| `late-friday` | label contestable | Two back-to-back calls at 9pm: "no gap" is true, and late_day_spill is flagged, just not the headline. |
+| `late-all-week` | label contestable | Meetings end at 19:30, under the engine's late threshold. |
+
+Fixing the three engine items is a separate change, and its result should be
+checked on a **new batch** of weeks, not on these (they are now a regression set).
+
