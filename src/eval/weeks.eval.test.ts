@@ -12,11 +12,8 @@ declare const process: { env: Record<string, string | undefined> }
  * `engine` = the engine is wrong; `label` = the label is contestable.
  */
 const KNOWN_MISSES: Record<string, string> = {
-  'quiet-lunches':
-    'engine: a lunch is counted as load that needs a gap around it, so a healthy day gets "no room to breathe"',
-  'focus-overrun':
-    'engine: a meeting on top of a focus block is read as a 0-minute gap (recovery), not as the focus block being overrun',
-  'focus-eroded': 'engine: same overlap-as-zero-gap reading as focus-overrun, on three days',
+  'focus-eroded':
+    'engine: meetings on top of a focus block on three days are now reported as double booking, but the week-level shape ranks above it as the headline',
   'quiet-travel-with-time':
     'label: "Client review" + "Partner review" are two stakeholder meetings, so stacked_stakes is defensible; the titles confound the travel-time point',
   'late-friday':

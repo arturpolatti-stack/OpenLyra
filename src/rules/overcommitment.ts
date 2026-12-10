@@ -1,7 +1,7 @@
 import type { CalendarEvent, Flag } from '../types'
 import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { durationMinutes, formatDuration, timedEvents } from '../time'
+import { durationMinutes, formatDuration, overlapMinutes, timedEvents } from '../time'
 import { isWorkEvent } from '../eventPredicates'
 import { THRESHOLDS, hoursLabel } from '../thresholds'
 
@@ -18,6 +18,48 @@ export function checkOvercommitment(
   const workMins = workEvents.reduce((sum, e) => sum + durationMinutes(e), 0)
   const work = formatDuration(workMins)
   const c = copy.flags.overcommitment
+
+  const overlap = overlapMinutes(workEvents)
+  // Double booking is the more specific problem: it only wins when it is more severe
+  // than the amount of work alone.
+  const overlapSeverity =
+    overlap >= T.overcommitment.overlapCriticalMin
+      ? 'critical'
+      : overlap >= T.overcommitment.overlapWarningMin
+        ? 'warning'
+        : null
+  const loadSeverity =
+    workMins > T.overcommitment.criticalMin
+      ? 'critical'
+      : workMins > T.overcommitment.warningMin
+        ? 'warning'
+        : null
+  if (
+    overlapSeverity &&
+    (loadSeverity === null || (overlapSeverity === 'critical' && loadSeverity === 'warning'))
+  ) {
+    return makeFlag(
+      {
+        ruleId: 'overcommitment',
+        tier: 'usually-true',
+        severity: overlapSeverity,
+        title: c.title,
+        detail: (overlapSeverity === 'critical' ? c.overlapCritical : c.overlapWarning)({
+          day,
+          overlap: formatDuration(overlap),
+        }),
+        eventIds: workEvents.map(e => e.id),
+      },
+      [
+        c.evidence.overlap(formatDuration(overlap)),
+        c.evidence.overlapThreshold(
+          overlapSeverity === 'critical'
+            ? T.overcommitment.overlapCriticalMin
+            : T.overcommitment.overlapWarningMin,
+        ),
+      ],
+    )
+  }
 
   if (workMins > T.overcommitment.criticalMin) {
     return makeFlag(

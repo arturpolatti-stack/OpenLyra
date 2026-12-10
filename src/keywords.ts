@@ -66,6 +66,9 @@ export const STAKES_KEYWORDS = [
 // Context-dependent stakes: only high-stakes when at an external location or cross-domain attendees
 export const CONTEXTUAL_STAKES_KEYWORDS = ['workshop', 'planning', 'planejamento']
 
+/** Titles of preparation for another event: the prep is not itself the high-stakes event. */
+export const PREP_KEYWORDS = ['prep', 'rehears', 'ensaio', 'ensayo', 'dry run', 'dry-run']
+
 export const LIFE_KEYWORDS = [
   'jantar',
   'dinner',

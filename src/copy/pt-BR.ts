@@ -18,10 +18,15 @@ export const PT_BR_COPY: Copy = {
       title: 'Excesso de compromissos',
       critical: ({ day, work }) => `${day} tem ${work} de trabalho agendado — provavelmente irreal.`,
       warning: ({ day, work }) => `${day} tem ${work} de trabalho agendado — dia pesado.`,
+      overlapCritical: ({ day, overlap }) =>
+        `${day} tem ${overlap} de trabalho marcado em cima de outro — não dá para estar nos dois.`,
+      overlapWarning: ({ day, overlap }) => `${day} tem ${overlap} de trabalho marcado em cima de outro.`,
       evidence: {
         work: work => `${work} de trabalho agendado`,
         criticalThreshold: limit => `Limite crítico: mais de ${limit} de trabalho agendado`,
         warningThreshold: limit => `Limite de alerta: mais de ${limit} de trabalho agendado`,
+        overlap: overlap => `${overlap} com horários sobrepostos`,
+        overlapThreshold: minutes => `Limite de sobreposição: ${minutes}min ou mais`,
       },
     },
     fragmentation: {

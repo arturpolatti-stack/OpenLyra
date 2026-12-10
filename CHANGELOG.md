@@ -28,6 +28,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   listed and left for a separate change.
 
 ### Fixed
+- Recovery: a lunch, workout or free block is rest, not load (it no longer ends the workday for the
+  rule or needs a gap around it), and overlapping events count as one stretch of work.
+- Overcommitment now reports double booking (15 minutes or more of work booked on top of other work;
+  critical from 30), with English and Portuguese wording. Overlap used to surface as "no room to breathe".
+- Stacked stakes: a preparation block ("Board prep", "Demo rehearsal") no longer counts as a second
+  high-stakes event. On the week benchmark: batch 1 30/36 to 32/36, unseen batch 2 20/28 to 24/28.
+- `formatDuration` printed under an hour as `0h30m`; it now prints `30m`.
 - `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
 
 ### Changed

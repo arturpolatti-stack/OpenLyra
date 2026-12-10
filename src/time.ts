@@ -25,6 +25,7 @@ export function weekdayName(date: string, locale: string): string {
 export function formatDuration(minutes: number): string {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
+  if (h === 0) return `${m}m`
   if (m === 0) return `${h}h`
   return `${h}h${m}m`
 }
@@ -32,6 +33,27 @@ export function formatDuration(minutes: number): string {
 /** Returns sorted events for a day, filtering all-day events */
 export function timedEvents(events: CalendarEvent[]): CalendarEvent[] {
   return events.filter(e => !e.isAllDay).sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+}
+
+/**
+ * Minutes during which more than one of these events is happening: the sum of
+ * their durations minus the time they cover once. Events booked back to back
+ * do not overlap; two events booked at the same time overlap by their shared time.
+ */
+export function overlapMinutes(events: CalendarEvent[]): number {
+  const sorted = [...events].sort((a, b) => toMinutes(a.startTime) - toMinutes(b.startTime))
+  let covered = 0
+  let total = 0
+  let cursorEnd = -Infinity
+  for (const e of sorted) {
+    const start = toMinutes(e.startTime)
+    const end = toMinutes(e.endTime)
+    if (end <= start) continue
+    total += end - start
+    covered += Math.max(0, end - Math.max(start, cursorEnd))
+    cursorEnd = Math.max(cursorEnd, end)
+  }
+  return total - covered
 }
 
 /** Gap in minutes between two events (negative = overlap) */

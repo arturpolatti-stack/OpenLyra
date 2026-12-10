@@ -11,7 +11,13 @@ export const THRESHOLDS = {
   /** Margin reported when a focus block has nothing before/after it. */
   noNeighbourMargin: 999,
 
-  overcommitment: { criticalMin: 9 * 60, warningMin: 7 * 60 },
+  overcommitment: {
+    criticalMin: 9 * 60,
+    warningMin: 7 * 60,
+    /** Minutes of work booked on top of other work (double booking). */
+    overlapCriticalMin: 30,
+    overlapWarningMin: 15,
+  },
   fragmentation: { critical: 7, warning: 5 },
   recovery: { criticalGapMin: 20, warningGapMin: 45 },
   transition: { criticalGapMin: 15, warningGapMin: 10 },
