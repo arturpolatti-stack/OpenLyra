@@ -61,3 +61,13 @@ export function saveCorrection(eventId: string, titlePattern: string, correctedC
     /* storage unavailable: the correction is simply not remembered */
   }
 }
+
+/** Forgets every correction and the words learned from them. Returns to the built-in classifier. */
+export function resetCorrections(): void {
+  try {
+    getStorage().removeItem(CORRECTIONS_KEY)
+    getStorage().removeItem(LOG_KEY)
+  } catch {
+    /* silent */
+  }
+}
