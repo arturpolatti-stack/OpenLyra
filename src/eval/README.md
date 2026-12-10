@@ -210,3 +210,42 @@ What is still wrong, and why (the lists in the tests say the same):
   and weekend work, are things no rule looks at.
 - Three batch-1 labels remain contestable (see the table above).
 
+## Four product decisions, and batch 3
+
+Four decisions were taken about what Lyra should say (the open items above):
+
+1. **Back to back only counts when the stretch is long**: three hours of work without a real
+   pause, or four events in a row. Two meetings in a row on a light day are silence.
+2. **Weekend work**: more than two hours of work marked on a Saturday and Sunday is a
+   week-shape warning (never critical, no new rule). Only work with evidence counts: a
+   long solo block the classifier merely guessed is deep work (`assumption`) is not a reason to
+   say someone works on a Saturday.
+3. **Working evenings**: work ending after 19:30 on three or more days is a week-shape warning.
+   One or two evenings are not.
+4. **A critical double booking is the headline** over the generic week-shape warning.
+
+`weeks3.ts` was written from those decisions before any of them was implemented, and the
+engine was run on it once, before the change, to record the starting point. It is an
+**acceptance test for the decisions, not an estimate of generalisation**: its labels are the spec.
+
+| Batch | Before the decisions | After |
+| --- | --- | --- |
+| 1 | 32/36 | 34/36 |
+| 2 | 24/28 | 27/28 |
+| 3 | 21/29 (72%) | 28/29 (97%) |
+
+Two things worth knowing:
+
+- Part of the earlier "overlap" problem was a side effect of the previous fix: double booking
+  raised an overcommitment flag, and a day with that flag was counted as heavy, so three
+  double-booked days made `bad_week_shape` critical. A heavy day now means a lot of work,
+  not a conflict.
+- The weekend rule first raised a false alarm on a four-hour "Football match", read as deep
+  work from its length alone. Ignoring guesses made from circumstance removed it, and cost
+  `b-weekend-work` ("Release working session" is not recognised as work), which is back to
+  missed. Staying silent is the safe side of that trade.
+
+Batches 1 and 2 have now been used to find and shape these changes, and batch 3 is the spec,
+so **none of the three is an unseen set any more**. The next honest number needs a batch 4
+written by someone else, or at least by the same person without the engine in front of them.
+

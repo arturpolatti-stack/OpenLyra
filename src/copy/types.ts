@@ -149,10 +149,18 @@ export interface FlagCopy {
     criticalTitle: string
     consecutiveTitle: string
     noSlackTitle: string
+    weekendTitle: string
+    eveningsTitle: string
     critical(p: { days: string[] }): string
     consecutive(p: { first: string; second: string }): string
     noSlack: string
+    weekend(p: { days: string[]; work: string }): string
+    evenings(p: { days: string[] }): string
     evidence: {
+      weekendWork(work: string): string
+      weekendThreshold(limit: string): string
+      eveningDays(days: string[]): string
+      eveningThreshold(count: number, after: string): string
       heavyCount(count: number): string
       heavyDays(days: string[]): string
       criticalThreshold(limit: number): string

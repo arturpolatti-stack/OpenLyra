@@ -156,11 +156,22 @@ export const PT_BR_COPY: Copy = {
       criticalTitle: 'Semana mal desenhada',
       consecutiveTitle: 'Dias pesados em sequência',
       noSlackTitle: 'Nenhum dia de folga',
+      weekendTitle: 'Trabalho no fim de semana',
+      eveningsTitle: 'Noites de trabalho',
       critical: ({ days }) =>
         `${days.join(', ')} são todos pesados. ${countWord(days.length)} dias difíceis não parecem ${countWord(days.length).toLowerCase()} dias difíceis — parecem um colapso.`,
       consecutive: ({ first, second }) => `${first} e ${second} são pesados e vêm um atrás do outro.`,
       noSlack: 'Nenhum dia desta semana tem meio período de respiro de verdade.',
+      weekend: ({ days, work }) =>
+        `${work} de trabalho marcado em ${days.join(' e ')} — a semana não tem fim de semana de verdade.`,
+      evenings: ({ days }) =>
+        `O trabalho entra pela noite em ${days.join(', ')} — isso já é hábito, não exceção.`,
       evidence: {
+        weekendWork: work => `${work} de trabalho marcado no fim de semana`,
+        weekendThreshold: limit => `Limite de alerta: mais de ${limit} de trabalho no fim de semana`,
+        eveningDays: days => `Trabalho à noite: ${days.join(', ')}`,
+        eveningThreshold: (count, after) =>
+          `Limite de alerta: ${count} ou mais dias com trabalho terminando depois das ${after}`,
         heavyCount: count => `${count} dias pesados detectados`,
         heavyDays: days => `Dias pesados: ${days.join(', ')}`,
         criticalThreshold: limit => `Limite crítico: ${limit} ou mais dias pesados`,

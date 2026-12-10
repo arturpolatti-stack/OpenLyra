@@ -12,14 +12,10 @@ declare const process: { env: Record<string, string | undefined> }
  * `engine` = the engine is wrong; `label` = the label is contestable.
  */
 const KNOWN_MISSES: Record<string, string> = {
-  'focus-eroded':
-    'engine: meetings on top of a focus block on three days are now reported as double booking, but the week-level shape ranks above it as the headline',
   'quiet-travel-with-time':
     'label: "Client review" + "Partner review" are two stakeholder meetings, so stacked_stakes is defensible; the titles confound the travel-time point',
-  'late-friday':
-    'label: two calls back to back at 9pm; "no gap" is true and late_day_spill is flagged too, only not as the headline',
   'late-all-week':
-    "label: meetings end at 19:30, which is under the engine's late-day threshold; the recovery warning is what it can defend",
+    'label: meetings end at 19:30, which is not after the evening threshold (19:30); the recovery warning is what it can defend',
 }
 
 describe('week benchmark', () => {
