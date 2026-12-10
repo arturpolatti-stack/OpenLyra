@@ -146,3 +146,34 @@ spoken was missed. Headline right on 19 of 23 weeks that should speak (83%).
 Fixing the three engine items is a separate change, and its result should be
 checked on a **new batch** of weeks, not on these (they are now a regression set).
 
+## Batch 2 (`weeks2.ts`): the honest number
+
+Batch 1 was read, and its misses fixed or explained, by the same person who then
+wrote more weeks, so it is a regression set. Batch 2 was written afterwards, with
+new situations, titles and shapes and without running the engine on any of it. It
+also includes new variations on the themes where batch 1 failed (lunch next to
+meetings, events overlapping a focus block), so a fix can be measured here.
+
+First run: **20/28 correct (71%)**, against 83% on batch 1. Speak/silent decision
+23/28 (82%), against 75% for the simple load rule and 43% for always silent. Headline
+right on 11 of 16 weeks that should speak (69%).
+
+The edge over the load rule is thin, and three of the five wrong decisions are
+**false alarms on weeks where silence was right**. For a product that sells
+restraint, that is the number to watch.
+
+| Week | Kind | What happened |
+| --- | --- | --- |
+| `b-quiet-demo-prep` | engine, false alarm | A prep block is counted as a second high-stakes event next to the demo. |
+| `b-quiet-one-board` | engine, false alarm | Same: "Board prep" + "Board meeting". |
+| `b-quiet-two-then-free` | engine, false alarm | A lunch ends the workday for the recovery rule, so the free afternoon is ignored. |
+| `b-retro-on-focus` | engine, wrong rule | Overlap with a focus block read as a 0-minute gap (as in batch 1). |
+| `b-focus-overlap-start` | engine, wrong rule | Same. |
+| `b-triple-booked` | engine, wrong rule | Overlapping meetings reported as missing recovery, not as double booking. |
+| `b-night-calls` | engine/label, missed | Three 8pm calls are under the late threshold and no week-level rule sees the pattern. |
+| `b-weekend-work` | gap, missed | No rule looks at weekend work. |
+
+Not fixed here. Each engine fix should be shown to help on one batch without
+hurting the other, and the next change to the engine should be judged on a
+batch 3 that nobody has looked at.
+
