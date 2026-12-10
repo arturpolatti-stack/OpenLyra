@@ -9,6 +9,7 @@ import { enrichEvents } from './eventInference'
 import { recordSightings, createImmovabilityAssessor } from './meetingImmovability'
 import { DAY_RULES, checkBadWeekShape } from './rules'
 import { scoreFlag, suppressReason } from './triage'
+import { getQuietedRules } from './calibration'
 import { validateAndRefineInsight } from './insights'
 import { timedEvents, durationMinutes } from './time'
 import { isWorkEvent, isMeeting } from './eventPredicates'
@@ -103,8 +104,12 @@ export function runCore(
   const weekShapeFlag = checkBadWeekShape(days, ctx)
   const weekFlags = weekShapeFlag ? [weekShapeFlag] : []
 
-  // Triage: drop low-confidence warnings, then pick the highest priority.
-  const surfaceable = rankFlags(days, weekFlags).filter(({ flag }) => !suppressReason(flag))
+  // Triage: drop low-confidence warnings and the warnings this person has quieted
+  // (a critical is never quieted), then pick the highest priority.
+  const quieted = getQuietedRules()
+  const surfaceable = rankFlags(days, weekFlags).filter(
+    ({ flag }) => !suppressReason(flag) && !(flag.severity === 'warning' && quieted.has(flag.ruleId)),
+  )
   const allClear = allClearInsight(copy, days[0]?.date ?? '')
   const eventsById = new Map(events.map(e => [e.id, e]))
   const refine = (flags: RankedFlag[]) =>

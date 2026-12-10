@@ -8,7 +8,7 @@ import type { Flag, RuleId } from './types'
  * Priority order for surfacing insights.
  * Critical beats warning; within same severity, order below is the tie-breaker.
  */
-const RULE_PRIORITY: RuleId[] = [
+export const RULE_PRIORITY: RuleId[] = [
   'deceptive_safety', // hardest to see, highest value
   'impossible_transition',
   'protected_work_collapse',

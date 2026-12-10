@@ -26,6 +26,9 @@ export {
   type ImmovabilityRecord,
 } from './meetingImmovability'
 
+// Calibration to the person
+export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightVerdict } from './calibration'
+
 // Per-event features
 export { classifyEvent, saveCorrection } from './eventInference'
 export { getSuggestion, getInvitePrompt, type EventSuggestion, type InvitePrompt } from './suggestions'

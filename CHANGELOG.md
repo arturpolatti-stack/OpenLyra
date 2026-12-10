@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Per-person calibration, stored locally and never uploaded. Corrections now generalise through words:
+  a word that two or more corrected titles agree on (80%) classifies new titles with that word
+  (signal `user:learned:<word>`); it overrules built-in title evidence only with three or more titles.
+  `recordInsightFeedback(ruleId, 'useful' | 'not_useful')` quiets a rule's warnings once "not useful"
+  leads by 3 within 90 days; criticals are never quieted. `getQuietedRules` and `resetCalibration` complete the API.
 - Bundle budget for the ui (`npm run size:ui`, 420 kB gzip of JavaScript; currently 380 kB), enforced in CI. About a third of the bundle is the `tinyld` language model.
 - `pullImmovabilityFromBackend` (read learned patterns back, behind `syncConsent`) and
   `deleteImmovabilityDataFromBackend` (ask the backend to erase the person's data, no consent needed).
