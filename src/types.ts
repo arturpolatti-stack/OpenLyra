@@ -105,6 +105,8 @@ export interface Flag {
   detail: string // one specific sentence with facts
   evidence: string[] // machine-readable facts that justify the flag
   eventIds: string[] // which events triggered this
+  /** Set when the flag is about a conflict rather than load: work booked on top of other work. */
+  kind?: 'double_booking'
 }
 
 export interface DayAnalysis {

@@ -19,7 +19,14 @@ export const THRESHOLDS = {
     overlapWarningMin: 15,
   },
   fragmentation: { critical: 7, warning: 5 },
-  recovery: { criticalGapMin: 20, warningGapMin: 45 },
+  recovery: {
+    criticalGapMin: 20,
+    warningGapMin: 45,
+    /** A run of work with no real pause only counts as a recovery problem when it is long: this many minutes... */
+    longStretchMin: 3 * 60,
+    /** ...or this many events. Two meetings back to back on a light day are not. */
+    longStretchEvents: 4,
+  },
   transition: { criticalGapMin: 15, warningGapMin: 10 },
   meetingSaturation: { criticalMin: 6 * 60, warningMin: 4 * 60 },
   lateDay: { criticalEndMin: 21 * 60, spillStartMin: 20 * 60 + 30, spillMinWorkMin: 6 * 60 },
@@ -34,7 +41,17 @@ export const THRESHOLDS = {
   },
   protectedWork: { meetingsBeforeMin: 4 * 60, minBlockMin: 60, minMarginMin: 15 },
   deceptiveSafety: { maxMeetingMin: 4 * 60, minMarginMin: 15 },
-  weekShape: { criticalHeavyDays: 3, slackWorkMin: 4 * 60, minDaysForNoSlack: 4 },
+  weekShape: {
+    criticalHeavyDays: 3,
+    slackWorkMin: 4 * 60,
+    minDaysForNoSlack: 4,
+    /** More than this much work marked on a Saturday and Sunday together is a week-shape warning. */
+    weekendWorkMin: 2 * 60,
+    /** Work that ends after this time counts as an evening of work... */
+    eveningEndMin: 19 * 60 + 30,
+    /** ...and this many such days in a week is a pattern. */
+    eveningDays: 3,
+  },
 
   /** Event-nature inference. */
   inference: {

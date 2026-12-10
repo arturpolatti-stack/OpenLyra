@@ -10,13 +10,8 @@ declare const process: { env: Record<string, string | undefined> }
  * `engine` = the engine is wrong; `gap` = no rule covers it; `label` = contestable.
  */
 const KNOWN_MISSES: Record<string, string> = {
-  'b-quiet-two-then-free':
-    'engine, by design: two meetings back to back are a zero gap whatever else the day holds, and the rule ignores the free time after the last event',
-  'b-focus-overlap-start':
-    'engine: meetings starting with three focus blocks are reported as double booking, but the week-level shape ranks above it as the headline',
-  'b-night-calls':
-    'engine/label: three 8pm calls in a week are under the late-day threshold, and no week-level rule notices the pattern',
-  'b-weekend-work': 'gap: no rule looks at weekend work',
+  'b-weekend-work':
+    'classifier: "Release working session" is not read as work (no keyword, group of six), and the weekend rule only counts work it has evidence for',
 }
 
 describe('week benchmark, batch 2', () => {

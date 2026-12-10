@@ -42,6 +42,12 @@ export function checkInsufficientRecovery(
   }
   if (stretches < 2) return null
 
+  // A couple of meetings back to back on an otherwise light day is not "no room to
+  // breathe". The rule is about work that runs on: long in time, or in number of events.
+  const lastEnd = Math.min(Math.max(...work.map(e => toMinutes(e.endTime))), WORKDAY_END)
+  const span = lastEnd - Math.min(toMinutes(work[0].startTime), WORKDAY_END)
+  if (span < T.recovery.longStretchMin && work.length < T.recovery.longStretchEvents) return null
+
   const maxGap = interGaps.length > 0 ? Math.max(...interGaps) : 0
   const c = copy.flags.insufficientRecovery
 

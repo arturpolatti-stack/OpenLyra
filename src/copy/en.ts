@@ -150,11 +150,22 @@ export const EN_COPY: Copy = {
       criticalTitle: 'Bad Week Shape',
       consecutiveTitle: 'Consecutive Heavy Days',
       noSlackTitle: 'No Slack Day',
+      weekendTitle: 'Weekend Work',
+      eveningsTitle: 'Working Evenings',
       critical: ({ days }) =>
         `${days.join(', ')} are all heavy. ${countWord(days.length)} hard days don't feel like ${countWord(days.length).toLowerCase()} hard days — they feel like collapse.`,
       consecutive: ({ first, second }) => `${first} and ${second} are both heavy back-to-back.`,
       noSlack: 'No day this week has a meaningful half-day of breathing room.',
+      weekend: ({ days, work }) =>
+        `${work} of work is booked on ${days.join(' and ')} — the week has no real weekend.`,
+      evenings: ({ days }) =>
+        `Work runs into the evening on ${days.join(', ')} — that is a habit, not an exception.`,
       evidence: {
+        weekendWork: work => `${work} of work booked on the weekend`,
+        weekendThreshold: limit => `Warning threshold: >${limit} of weekend work`,
+        eveningDays: days => `Evening work: ${days.join(', ')}`,
+        eveningThreshold: (count, after) =>
+          `Warning threshold: ${count} or more days with work ending after ${after}`,
         heavyCount: count => `${count} heavy days detected`,
         heavyDays: days => `Heavy days: ${days.join(', ')}`,
         criticalThreshold: limit => `Critical threshold: >=${limit} heavy days`,

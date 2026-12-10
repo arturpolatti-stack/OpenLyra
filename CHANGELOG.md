@@ -28,6 +28,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   listed and left for a separate change.
 
 ### Fixed
+- A day with double booking was counted as a heavy day, so three double-booked days made the week
+  look collapsed (`bad_week_shape` critical). Heavy now means a lot of work.
 - Recovery: a lunch, workout or free block is rest, not load (it no longer ends the workday for the
   rule or needs a gap around it), and overlapping events count as one stretch of work.
 - Overcommitment now reports double booking (15 minutes or more of work booked on top of other work;
@@ -38,6 +40,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
 
 ### Changed
+- Recovery only flags a stretch of work with no real pause when it is long (three hours, or four events in
+  a row). Two meetings back to back on a light day are no longer "no room to breathe".
+- `bad_week_shape` also warns about weekend work (more than two hours of work with evidence of being work)
+  and about work ending after 19:30 on three or more days, in English and Portuguese.
+- A critical double booking is ranked above the week-shape warning. `Flag.kind` (`'double_booking'`) is new
+  and optional. Week benchmark: batch 1 32/36 to 34/36, batch 2 24/28 to 27/28, batch 3 21/29 to 28/29.
 - Backend contract: now says a backend must refuse token-less requests, and describes what the reference
   backend implements (the product backend now serves the read and delete endpoints).
 - Events with no keyword in the title are no longer guessed from circumstance alone, except a solo block

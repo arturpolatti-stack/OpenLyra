@@ -43,6 +43,7 @@ export function checkOvercommitment(
         ruleId: 'overcommitment',
         tier: 'usually-true',
         severity: overlapSeverity,
+        kind: 'double_booking',
         title: c.title,
         detail: (overlapSeverity === 'critical' ? c.overlapCritical : c.overlapWarning)({
           day,

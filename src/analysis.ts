@@ -39,9 +39,10 @@ function analyzeDay(date: string, events: CalendarEvent[], ctx: RuleContext): Da
   const flags = DAY_RULES.flatMap(rule => rule(events, date, ctx) ?? [])
   const totalWorkMinutes = sumMinutes(events, isWorkEvent)
   const totalMeetingMinutes = sumMinutes(events, isMeeting)
+  // Heavy means a lot of work, not a conflict: double booking is reported as overcommitment
+  // but says nothing about how loaded the day is, so it must not make a week look collapsed.
   const isHeavy =
-    flags.some(f => f.ruleId === 'overcommitment' || f.ruleId === 'meeting_saturation') ||
-    totalWorkMinutes > THRESHOLDS.heavyDayWorkMin
+    flags.some(f => f.ruleId === 'meeting_saturation') || totalWorkMinutes > THRESHOLDS.heavyDayWorkMin
   return { date, events, flags, totalWorkMinutes, totalMeetingMinutes, isHeavy }
 }
 

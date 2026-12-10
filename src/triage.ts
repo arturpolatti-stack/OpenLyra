@@ -24,7 +24,13 @@ const RULE_PRIORITY: RuleId[] = [
 
 export function scoreFlag(flag: Flag): number {
   const severityScore = flag.severity === 'critical' ? 1000 : 0
-  const priorityScore = RULE_PRIORITY.length - RULE_PRIORITY.indexOf(flag.ruleId)
+  // A critical double booking is concrete (these two events, this day), so it is ranked
+  // just above the generic week-shape warning, which would otherwise hide it.
+  const rank =
+    flag.kind === 'double_booking' && flag.severity === 'critical'
+      ? RULE_PRIORITY.indexOf('bad_week_shape') - 0.5
+      : RULE_PRIORITY.indexOf(flag.ruleId)
+  const priorityScore = RULE_PRIORITY.length - rank
   return severityScore + priorityScore
 }
 
