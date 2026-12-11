@@ -97,6 +97,36 @@ titles, and the remaining recall problem (administrative, social, recovery,
 short solo titles) needs either real calendar data or a different approach,
 not a longer list.
 
+### Batch 4 and a rule that tied classes are not "high"
+
+Batch 4 (`holdout4.ts`, 84 titles in six languages, written to look like real
+calendars: shorthand, names, brands) was written before touching the classifier,
+and scored once before any change:
+
+| Batch 4 | Right | Wrong class | Unclassified | Confident mistakes |
+| --- | --- | --- | --- | --- |
+| First run | 43 (51%) | 21 | 20 | 7 |
+
+Right on 67% of the titles it answers (43 of 64), in line with batch 1's 71%.
+
+Two general changes were tried, chosen for what they are rather than for
+batch 4's misses (none of which were read):
+
+- **Accent folding** in the matcher ("reuniao" matches "reunião"). No change on
+  any set; kept because people do type without accents.
+- **A tie between two classes with title evidence is capped at medium**
+  ("Family dinner": family is personal, dinner is social, same weight; the winner
+  was only whichever class is listed first). Right answers: unchanged on every
+  set. Confident mistakes: corpus 4→3, batch 1 9→7, batch 2 10→7, **batch 3 7→7,
+  batch 4 7→7**. The sets that fell were the ones used to find the rule or burned
+  by vocabulary work, so this does not show the rule helps on unseen titles;
+  only that it cost nothing.
+
+Neither moves recall. The takeaway above stands: the unclassified and
+wrong-class titles on unseen calendars (short solo titles, brands, names) need
+real data, a model, or the person's own corrections (`learnedWords.ts`), not
+more rules. Batch 4 is now burned for any change that reads its misses.
+
 # Week benchmark
 
 The classifier corpus checks one title at a time. `weeks.ts` checks what the

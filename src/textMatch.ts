@@ -7,10 +7,16 @@
  * word, so "run" does not match "Runbook". Matching is Unicode-aware (accented letters count as letters) and avoids
  * regex lookbehind, which older iOS WebViews do not support.
  *
+ * Accents are ignored on both sides, so "reuniao" matches "reunião": calendars are
+ * typed on phone keyboards, and people drop diacritics.
+ *
  * Callers pass lowercased text.
  */
 
 const cache = new Map<string, RegExp>()
+
+/** Strips combining marks: "reunião" → "reuniao". */
+export const foldAccents = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '')
 
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -22,7 +28,7 @@ function wordStart(keyword: string): RegExp {
   let re = cache.get(keyword)
   if (!re) {
     const end = keyword.length <= MAX_WHOLE_WORD_LENGTH ? END : ''
-    re = new RegExp(`${START}${escapeRegExp(keyword)}${end}`, 'u')
+    re = new RegExp(`${START}${escapeRegExp(foldAccents(keyword))}${end}`, 'u')
     cache.set(keyword, re)
   }
   return re
@@ -30,7 +36,8 @@ function wordStart(keyword: string): RegExp {
 
 /** First keyword of the list (in list order) found at a word start, or null. */
 export function findKeyword(text: string, keywords: readonly string[]): string | null {
-  return keywords.find(k => wordStart(k).test(text)) ?? null
+  const folded = foldAccents(text)
+  return keywords.find(k => wordStart(k).test(folded)) ?? null
 }
 
 export function hasKeyword(text: string, keywords: readonly string[]): boolean {
@@ -39,5 +46,6 @@ export function hasKeyword(text: string, keywords: readonly string[]): boolean {
 
 /** True when `word` appears as a complete word (not just a prefix of one). */
 export function hasWholeWord(text: string, words: readonly string[]): boolean {
-  return words.some(w => new RegExp(`${START}${escapeRegExp(w)}${END}`, 'u').test(text))
+  const folded = foldAccents(text)
+  return words.some(w => new RegExp(`${START}${escapeRegExp(foldAccents(w))}${END}`, 'u').test(folded))
 }

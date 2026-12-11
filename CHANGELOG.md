@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Classifier hold-out batch 4 (`src/eval/holdout4.ts`, 84 titles), first run 43/84 (51%), 7 confident mistakes.
 - Per-person calibration, stored locally and never uploaded. Corrections now generalise through words:
   a word that two or more corrected titles agree on (80%) classifies new titles with that word
   (signal `user:learned:<word>`); it overrules built-in title evidence only with three or more titles.
@@ -46,6 +47,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - `analyzeWeek` no longer throws when an event has an `attendeeDetails` that is not a list, or is all-day with missing or malformed times. Both were found by the new randomised test (`src/sanitizeEvents.fuzz.test.ts`, 400 seeds in CI; 6,000 passed once locally).
 
 ### Changed
+- A tie between two classes that both have title evidence is now an assumption (medium), not high confidence. Right answers unchanged on every set; confident mistakes fall on the corpus and batches 1 and 2, not on batches 3 and 4.
+- Keyword matching ignores accents ("reuniao" matches "reunião").
 - Recovery only flags a stretch of work with no real pause when it is long (three hours, or four events in
   a row). Two meetings back to back on a light day are no longer "no room to breathe".
 - `bad_week_shape` also warns about weekend work (more than two hours of work with evidence of being work)

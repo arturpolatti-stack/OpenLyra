@@ -193,10 +193,19 @@ function classifyBuiltIn(
     if (!longSoloBlock && winClass !== 'collaborative') return null
   }
 
+  // Two classes with title evidence and the same score ("Family dinner": family is personal,
+  // dinner is social) are a coin toss, and the winner is only the one listed first. A coin
+  // toss is not 'high': it is surfaced as an assumption.
+  const tied = ranked.length > 1 && hasTitleEvidence(ranked[1][1]) && ranked[1][1].score === winScore.score
+
   // 'high' needs title evidence. Circumstance alone is a guess and is
   // surfaced as an assumption.
   const confidence: InferenceConfidence =
-    winScore.score >= 3 && hasTitleEvidence(winScore) ? 'high' : winScore.score >= 1 ? 'medium' : 'low'
+    winScore.score >= 3 && hasTitleEvidence(winScore) && !tied
+      ? 'high'
+      : winScore.score >= 1
+        ? 'medium'
+        : 'low'
 
   if (confidence === 'low') return null
 
