@@ -1,6 +1,7 @@
 import { HOLDOUT } from './holdout'
 import { HOLDOUT2 } from './holdout2'
 import { HOLDOUT3 } from './holdout3'
+import { HOLDOUT4 } from './holdout4'
 import { describe, expect, it } from 'vitest'
 import { classifyCorpus, summarize } from './evaluate'
 
@@ -63,7 +64,7 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
   })
 
   it('never states a mistake with high confidence more than the known cases', () => {
-    expect(report.confidentMistakes.length).toBeLessThanOrEqual(4)
+    expect(report.confidentMistakes.length).toBeLessThanOrEqual(3)
   })
 
   it('classifies a solo, long, early event by its title first', () => {
@@ -90,6 +91,19 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
     expect(group.confidence).toBe('medium')
   })
 
+  it('does not state a tie between two titled classes as high confidence', () => {
+    // "family" says personal and "dinner" says social, with the same weight.
+    const [tie] = classifyCorpus([['Family dinner', 0, '19:00-21:00', 'social']])
+    expect(tie.confidence).not.toBe('high')
+  })
+
+  it('matches keywords typed without accents', () => {
+    const [accented] = classifyCorpus([['Reunião com investidores', 5, '16:00-17:00', 'high-stakes']])
+    const [plain] = classifyCorpus([['Reuniao com investidores', 5, '16:00-17:00', 'high-stakes']])
+    expect(plain.got).toBe(accented.got)
+    expect(plain.confidence).toBe(accented.confidence)
+  })
+
   it('keeps a titled two-person event collaborative', () => {
     const [one] = classifyCorpus([['Weekly sync', 2, '14:00-14:30', 'collaborative']])
     expect(one.got).toBe('collaborative')
@@ -105,9 +119,10 @@ describe('classifier on the labelled corpus (hand-written titles, see corpus.ts)
  * including which batches are burned).
  */
 const HOLDOUTS = [
-  { name: 'batch 1', rows: HOLDOUT, correct: 51, wrongClass: 21, confident: 9 },
-  { name: 'batch 2', rows: HOLDOUT2, correct: 25, wrongClass: 24, confident: 10 },
+  { name: 'batch 1', rows: HOLDOUT, correct: 51, wrongClass: 21, confident: 7 },
+  { name: 'batch 2', rows: HOLDOUT2, correct: 25, wrongClass: 24, confident: 7 },
   { name: 'batch 3', rows: HOLDOUT3, correct: 31, wrongClass: 16, confident: 7 },
+  { name: 'batch 4', rows: HOLDOUT4, correct: 43, wrongClass: 21, confident: 7 },
 ] as const
 
 describe.each(HOLDOUTS)('classifier on hold-out $name (titles nobody tuned for)', hold => {
