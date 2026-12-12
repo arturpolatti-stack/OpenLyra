@@ -279,3 +279,25 @@ Batches 1 and 2 have now been used to find and shape these changes, and batch 3 
 so **none of the three is an unseen set any more**. The next honest number needs a batch 4
 written by someone else, or at least by the same person without the engine in front of them.
 
+
+## Batch 5 and the model head-to-head (not run yet)
+
+Batch 4 is spent: its misses were read to decide the tie rule, so it is a regression set now.
+The next honest number needs **a batch 5 written by someone who has not read the keyword lists**,
+or real titles with their owners' permission. Rules for it: 80+ titles, shorthand, names, brands,
+typos and mixed languages like a real calendar, labelled with the class a person would pick;
+saved as `holdout5.ts` in the same row format and run **once, before any change**, to record
+the baseline. Add it to `HOLDOUTS` in `classifier.eval.test.ts` only after that run.
+
+`llmCompare.ts` answers the question the keyword work cannot: on titles nobody tuned for, how much
+does the engine give up against asking a model? It sends the same rows (title, attendees, time)
+and scores both on the same labels, including which rows only one of them got right. The pieces
+are tested with a fake model; the live run is opt-in and needs a key and a model id:
+
+```bash
+ANTHROPIC_API_KEY=... LLM_MODEL=<model id> npx vitest run src/eval/llm.eval.test.ts
+```
+
+Read the result for what it is: a model will usually win on recall, and the engine on being
+local, free, instant and silent when unsure. The number to look at is the confident-mistake rate
+of each, not accuracy alone.
