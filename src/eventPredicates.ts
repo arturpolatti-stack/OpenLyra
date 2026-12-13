@@ -27,13 +27,24 @@ export function isPrepBlock(event: CalendarEvent): boolean {
   return hasKeyword(event.title.toLowerCase(), PREP_KEYWORDS)
 }
 
+/**
+ * Solo and starting outside the working day: nothing but a title word suggests high
+ * stakes ("Bring a board game" at 19:00). The classifier and `isStakesEvent` share this,
+ * so the nature and the rules read an event the same way.
+ */
+export function lacksHighStakesContext(event: CalendarEvent): boolean {
+  const hour = parseInt(event.startTime.split(':')[0], 10)
+  const { highStakesDayStartHour: from, highStakesDayEndHour: to } = THRESHOLDS.inference
+  return (event.attendees?.length ?? 0) === 0 && (hour < from || hour > to)
+}
+
 export function isStakesEvent(event: CalendarEvent): boolean {
   // Preparing for a high-stakes event is not a second high-stakes event: stacking
   // "Board prep" on top of "Board meeting" would warn about one meeting twice.
   if (isPrepBlock(event)) return false
   if (event.nature?.class === 'high-stakes') return true
   const t = event.title.toLowerCase()
-  if (hasKeyword(t, STAKES_KEYWORDS)) return true
+  if (hasKeyword(t, STAKES_KEYWORDS) && !lacksHighStakesContext(event)) return true
 
   // Context-dependent: workshop/planning are high-stakes only with physical location or cross-domain attendees
   if (hasKeyword(t, CONTEXTUAL_STAKES_KEYWORDS)) {

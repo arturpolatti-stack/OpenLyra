@@ -67,6 +67,13 @@ export const THRESHOLDS = {
      * a nap) look the same from the outside, so they stay unclassified.
      */
     circumstantialDeepWorkMinMinutes: 90,
+    /**
+     * A high-stakes title only counts when the event has other people or starts
+     * inside this working day (first and last start hour, inclusive). Solo and
+     * outside it, the title alone is a word match ("Bring a board game" at 19:00).
+     */
+    highStakesDayStartHour: 9,
+    highStakesDayEndHour: 17,
   },
 
   /** In-app suggestions shown next to an event. */

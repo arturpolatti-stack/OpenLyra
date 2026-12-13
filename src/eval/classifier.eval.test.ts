@@ -175,3 +175,24 @@ describe('circumstance-only guesses (no keyword in the title)', () => {
     expect(guess('Zxqv', 2, '14:00-15:00')).toBeNull()
   })
 })
+
+describe('high-stakes needs people or the working day, not only a word', () => {
+  const guess = (title: string, attendees: number, time: string) =>
+    classifyCorpus([[title, attendees, time, 'deep-work']])[0]
+
+  it('does not call a solo evening board game high-stakes', () => {
+    expect(guess('Bring a board game', 0, '19:00-21:00').got).not.toBe('high-stakes')
+  })
+
+  it('still calls a board meeting high-stakes with people, in the evening', () => {
+    expect(guess('Board meeting', 6, '19:00-21:00').got).toBe('high-stakes')
+  })
+
+  it('still calls a solo board meeting high-stakes inside the working day', () => {
+    expect(guess('Board meeting', 0, '10:00-11:00').got).toBe('high-stakes')
+  })
+
+  it('does not hand the title to another class when the other class has no title evidence', () => {
+    expect(guess('Board meeting', 0, '07:00-08:00').got).not.toBe('high-stakes')
+  })
+})
