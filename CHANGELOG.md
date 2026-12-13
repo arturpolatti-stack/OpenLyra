@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- ui: the playground's fonts are bundled (`@fontsource`, Latin subset) instead of loaded from Google Fonts: no third-party request when it opens.
+
 ### Added
 - Playground: `FeedbackBar` ("Was this useful?"), an `InsightCard` `onFeedback` prop and a "What Lyra has learned" panel that shows the calibration quieting a warning, with a reset. Answers live in page state only.
 - Classifier hold-out batch 4 (`src/eval/holdout4.ts`, 84 titles), first run 43/84 (51%), 7 confident mistakes.

@@ -72,5 +72,5 @@ live in the page's state and are replayed into a fresh in-memory store on every 
 
 The app's backend, calendar sync, authentication, payments and assistant
 integrations stay private. The components make no network calls, and the answers to "was this useful?" are never stored or sent; the
-playground loads its fonts (Space Grotesk, Inter, JetBrains Mono) from Google
-Fonts and falls back to system fonts without them.
+playground's fonts (Space Grotesk, Inter, JetBrains Mono, Latin subset) ship with the
+bundle, so opening it sends no request to Google Fonts or anywhere else.
