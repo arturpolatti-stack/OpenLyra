@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- Playground: `FeedbackBar` ("Was this useful?"), an `InsightCard` `onFeedback` prop and a "What Lyra has learned" panel that shows the calibration quieting a warning, with a reset. Answers live in page state only.
 - Classifier hold-out batch 4 (`src/eval/holdout4.ts`, 84 titles), first run 43/84 (51%), 7 confident mistakes.
 - Per-person calibration, stored locally and never uploaded. Corrections now generalise through words:
   a word that two or more corrected titles agree on (80%) classifies new titles with that word

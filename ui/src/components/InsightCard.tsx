@@ -5,6 +5,8 @@ import { FixAction } from './FixAction'
 import { RuleEyebrow } from './RuleEyebrow'
 import { WhyList } from './WhyList'
 import { Chip } from './Chip'
+import { FeedbackBar } from './FeedbackBar'
+import type { InsightVerdict } from '@engine/calibration'
 import { stagger } from '../lib/stagger'
 
 export interface InsightCardProps {
@@ -15,13 +17,25 @@ export interface InsightCardProps {
   silentRules?: number
   onApply?: () => void
   onUndo?: () => void
+  /** When given, the card asks whether the insight was useful. */
+  onFeedback?: (verdict: InsightVerdict) => void
+  /** What the last answer did, shown under the question. */
+  feedbackNote?: string
 }
 
 /**
  * The core of Lyra: one true thing about the week, the facts behind it and
  * one fix. Each part rises in after the one before it.
  */
-export function InsightCard({ insight, day, silentRules, onApply, onUndo }: InsightCardProps) {
+export function InsightCard({
+  insight,
+  day,
+  silentRules,
+  onApply,
+  onUndo,
+  onFeedback,
+  feedbackNote,
+}: InsightCardProps) {
   const headingId = `insight-${insight.ruleId}-${insight.affectedDate}`
   return (
     <article className="ly-insight" aria-labelledby={headingId}>
@@ -60,8 +74,13 @@ export function InsightCard({ insight, day, silentRules, onApply, onUndo }: Insi
       <div {...stagger(5)}>
         <FixAction key={insight.fix} fix={insight.fix} onApply={onApply} onUndo={onUndo} />
       </div>
+      {onFeedback && (
+        <div {...stagger(6)}>
+          <FeedbackBar onVerdict={onFeedback} note={feedbackNote} />
+        </div>
+      )}
       {silentRules !== undefined && (
-        <p className="ly-logic" {...stagger(6)}>
+        <p className="ly-logic" {...stagger(7)}>
           1 insight · {silentRules} rules silent
         </p>
       )}

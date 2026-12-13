@@ -314,3 +314,12 @@ code {
     flex-wrap: wrap;
   }
 }
+
+.pg-learned {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}

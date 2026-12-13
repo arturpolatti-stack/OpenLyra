@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { FixAction, fixReducer, InsightCard, QuietState, RuleEyebrow } from '../components'
 import { RULES, ruleChip, ruleLabel, severityTone } from '../lib/rules'
 import { isQuietWeek } from '../lib/quiet'
-import { analyzeFresh } from '../playground/analyze'
+import { analyzeCalibrated, analyzeFresh } from '../playground/analyze'
+import { feedbackMessage } from '../playground/App'
 import { sampleWeeks } from '../playground/weeks'
 
 const week = (id: string) => analyzeFresh(sampleWeeks.find(w => w.id === id)!.events)
@@ -105,5 +106,57 @@ describe('quiet week', () => {
     render(<QuietState />)
     fireEvent.click(screen.getByRole('button', { name: 'Show the 11 checks' }))
     await waitFor(() => expect(screen.getAllByText('passed')).toHaveLength(11), { timeout: 3000 })
+  })
+})
+
+describe('calibration demo', () => {
+  const spill = () => sampleWeeks.find(w => w.id === 'spill')!.events
+  const wall = () => sampleWeeks.find(w => w.id === 'wall')!.events
+
+  it('quiets a warning after three "not useful" answers, and only that rule', () => {
+    const three = Array.from({ length: 3 }, () => ({
+      ruleId: 'late_day_spill' as const,
+      verdict: 'not_useful' as const,
+    }))
+    expect(analyzeCalibrated(spill(), []).analysis.insight.ruleId).toBe('late_day_spill')
+    const after = analyzeCalibrated(spill(), three)
+    expect(after.quieted).toEqual(['late_day_spill'])
+    expect(after.analysis.insight.ruleId).not.toBe('late_day_spill')
+  })
+
+  it('never quiets a critical, however it is answered', () => {
+    const answers = Array.from({ length: 5 }, () => ({
+      ruleId: 'meeting_saturation' as const,
+      verdict: 'not_useful' as const,
+    }))
+    expect(analyzeCalibrated(wall(), answers).analysis.insight.ruleId).toBe('meeting_saturation')
+  })
+
+  it('forgets everything when the answers are cleared', () => {
+    const three = Array.from({ length: 3 }, () => ({
+      ruleId: 'late_day_spill' as const,
+      verdict: 'not_useful' as const,
+    }))
+    analyzeCalibrated(spill(), three)
+    expect(analyzeCalibrated(spill(), []).quieted).toEqual([])
+  })
+
+  it('says what an answer did', () => {
+    expect(feedbackMessage('late_day_spill', 'warning', 0)).toBeUndefined()
+    expect(feedbackMessage('late_day_spill', 'warning', 1)).toMatch(/2 more/)
+    expect(feedbackMessage('late_day_spill', 'warning', 3)).toMatch(/stay quiet/)
+    expect(feedbackMessage('meeting_saturation', 'critical', 2)).toMatch(/critical/)
+    expect(feedbackMessage('late_day_spill', 'warning', -1)).toMatch(/not quiet/)
+  })
+
+  it('InsightCard asks only when given a handler, and reports the answer', () => {
+    const a = week('spill')
+    const onFeedback = vi.fn()
+    const { rerender } = render(<InsightCard insight={a.insight} />)
+    expect(screen.queryByText('Not useful')).toBeNull()
+    rerender(<InsightCard insight={a.insight} onFeedback={onFeedback} feedbackNote="Noted." />)
+    fireEvent.click(screen.getByText('Not useful'))
+    expect(onFeedback).toHaveBeenCalledWith('not_useful')
+    expect(screen.getByText('Noted.')).toBeTruthy()
   })
 })

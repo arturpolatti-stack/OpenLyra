@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MotionConfig } from 'framer-motion'
 import type { RuleId } from '@engine/rulesEngine'
+import { QUIET_AFTER, type InsightVerdict } from '@engine/calibration'
 import {
   Button,
   Chip,
@@ -18,7 +19,8 @@ import { isQuietWeek } from '../lib/quiet'
 import { RULES } from '../lib/rules'
 import { haptic } from '../lib/haptics'
 import { stagger } from '../lib/stagger'
-import { analyzeFresh } from './analyze'
+import { analyzeCalibrated, analyzeFresh, type FeedbackEntry } from './analyze'
+import { ruleLabel } from '../lib/rules'
 import { sampleWeeks } from './weeks'
 
 type Speed = 1 | 4
@@ -28,9 +30,22 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>(1)
   const [replay, setReplay] = useState(0)
   const week = sampleWeeks.find(w => w.id === weekId) ?? sampleWeeks[0]
-  const analysis = useMemo(() => analyzeFresh(week.events), [week])
+  // What this person has answered so far. It lives in this page only: nothing is stored or sent.
+  const [feedback, setFeedback] = useState<FeedbackEntry[]>([])
+  const { analysis, quieted } = useMemo(() => analyzeCalibrated(week.events, feedback), [week, feedback])
   const quiet = isQuietWeek(analysis)
   const day = analysis.days.find(d => d.date === analysis.insight.affectedDate)
+  const answer = (verdict: InsightVerdict) => {
+    haptic('select')
+    setFeedback(f => [...f, { ruleId: analysis.insight.ruleId, verdict }])
+  }
+  const balance = (id: RuleId) =>
+    feedback.reduce((n, f) => (f.ruleId === id ? n + (f.verdict === 'not_useful' ? 1 : -1) : n), 0)
+  const feedbackNote = feedbackMessage(
+    analysis.insight.ruleId,
+    analysis.insight.severity,
+    balance(analysis.insight.ruleId),
+  )
   const fired = new Set<RuleId>([
     ...analysis.days.flatMap(d => d.flags.map(f => f.ruleId)),
     ...analysis.flags.map(f => f.ruleId),
@@ -111,7 +126,13 @@ export function App() {
                 {quiet ? (
                   <QuietState day="This week" />
                 ) : (
-                  <InsightCard insight={analysis.insight} day={day} silentRules={RULES.length - fired.size} />
+                  <InsightCard
+                    insight={analysis.insight}
+                    day={day}
+                    silentRules={RULES.length - fired.size}
+                    onFeedback={answer}
+                    feedbackNote={feedbackNote}
+                  />
                 )}
               </div>
             </div>
@@ -146,6 +167,7 @@ export function App() {
                   <dd>{analysis.secondaryInsight ? analysis.secondaryInsight.ruleId : 'none'}</dd>
                 </div>
               </dl>
+              <Learned quieted={quieted} answers={feedback.length} onReset={() => setFeedback([])} />
               <details>
                 <summary>Raw insight</summary>
                 <pre>{JSON.stringify(analysis.insight, null, 2)}</pre>
@@ -158,6 +180,39 @@ export function App() {
         <Tokens />
       </main>
     </MotionConfig>
+  )
+}
+
+/** What an answer just did, in the card's own words. Criticals are never quieted. */
+export function feedbackMessage(ruleId: RuleId, severity: string, balance: number): string | undefined {
+  if (balance === 0) return undefined
+  if (balance < 0) return 'Noted. Lyra will not quiet this rule.'
+  if (severity === 'critical')
+    return 'Noted. Lyra keeps telling you about critical days, whatever you answer.'
+  const left = QUIET_AFTER - balance
+  return left > 0
+    ? `Noted. ${left} more "not useful" and Lyra stays quiet about ${ruleLabel(ruleId).toLowerCase()} warnings.`
+    : `Lyra will stay quiet about ${ruleLabel(ruleId).toLowerCase()} warnings. Pick the week again to see it.`
+}
+
+function Learned({ quieted, answers, onReset }: { quieted: RuleId[]; answers: number; onReset: () => void }) {
+  return (
+    <div className="pg-learned">
+      <p className="ly-eyebrow" data-tone="muted">
+        What Lyra has learned
+      </p>
+      <p className="ly-logic">
+        {quieted.length
+          ? `Quiet about: ${quieted.map(r => ruleLabel(r).toLowerCase()).join(', ')}.`
+          : answers
+            ? `${answers} answer${answers === 1 ? '' : 's'} so far; nothing quieted yet.`
+            : 'Nothing yet. Answer "was this useful?" under an insight.'}{' '}
+        Stays in this tab; nothing is uploaded.
+      </p>
+      <Button kind="link" onClick={onReset} disabled={!answers}>
+        Forget what it learned
+      </Button>
+    </div>
   )
 }
 
