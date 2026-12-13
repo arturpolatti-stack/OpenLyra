@@ -13,6 +13,7 @@ import { loadCorrections, saveCorrection, correctionTitleKey } from './correctio
 import { loadLearnedWords, learnedClassFor, OVERRULE_SUPPORT, type LearnedWords } from './learnedWords'
 import { durationMinutes as durationMin } from './time'
 import { THRESHOLDS } from './thresholds'
+import { lacksHighStakesContext } from './eventPredicates'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -162,6 +163,14 @@ function classifyBuiltIn(
   }
 
   const scores = scoreAllClasses(event)
+  // A high-stakes title with nobody else and outside working hours ("Bring a board
+  // game", 19:00, solo) is a word match with nothing behind it: the people and the
+  // working day that make an event high-stakes are both missing. The class leaves
+  // the running entirely; another class with title evidence, or no class at all,
+  // takes over.
+  if (scores['high-stakes'].score > 0 && lacksHighStakesContext(event)) {
+    scores['high-stakes'] = { score: 0, signals: [] }
+  }
   const entries = Object.entries(scores) as Array<[EventClass, ClassScore]>
 
   // What the title says outranks circumstance (duration, hour, attendees):
