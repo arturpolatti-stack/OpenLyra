@@ -127,6 +127,50 @@ wrong-class titles on unseen calendars (short solo titles, brands, names) need
 real data, a model, or the person's own corrections (`learnedWords.ts`), not
 more rules. Batch 4 is now burned for any change that reads its misses.
 
+### Batch 5: the first set the classifier was not tuned against and the author had not read
+
+Batch 5 (`holdout5.ts`, 100 synthetic titles with no names, companies or places)
+was supplied by the project owner with its labels. The classifier was run on the
+titles alone and the predictions were saved **before** the labels were compared.
+Nothing in the classifier changed afterwards.
+
+Two caveats that matter for reading the numbers:
+
+- **The labels are the owner's 10 classes, not the engine's 8.** Five have an
+  engine class with the same meaning and are scored (travel, social, focus →
+  deep-work, rest → recovery, personal). The other five (fitness, health, food,
+  family, work) have none, so they are only reported as a distribution. The
+  mapping was fixed before the engine ran.
+- **The file has titles only.** Every title was run with 0 attendees at
+  10:00-11:00, which can matter for titles like "Retro".
+- Both files were opened in one step, so the labels were in view when the
+  numbers were read; the predictions were produced from the titles alone.
+
+First run, scored labels only (50 titles):
+
+| Batch 5 | Right | Wrong class | Unclassified | Confident mistakes |
+| --- | --- | --- | --- | --- |
+| First run | 9 | 5 | 36 | 5 |
+
+Right on 64% of the titles it answers (9 of 14), in line with batches 1 and 4
+(71% and 67%), and right on 18% of all 50. By label: travel 2/10, social 4/10,
+focus 3/10, rest 0/10, personal 0/10. All five mistakes were high confidence:
+"boarding starts early" (travel → high-stakes), "heads down on the budget" (focus →
+high-stakes), "Bring a board game" (social → high-stakes), "reset between calls"
+(rest → collaborative), "Call about that duplicate charge" (personal →
+collaborative).
+
+Of all 100 titles the engine said nothing about 71. For the five unscored labels:
+health 10/10 unclassified, fitness 8 unclassified and 2 personal, food 7
+unclassified, family 6 unclassified, work 4 unclassified and 6 spread over
+collaborative, high-stakes and recovery.
+
+The takeaway is the one from batches 3 and 4: on unseen titles the classifier
+mostly stays silent, and when it speaks without a keyword it can be confidently
+wrong. Whether the product wants the owner's 10 classes is an open decision;
+five of them cannot be predicted by any change to the keyword lists.
+`
+
 # Week benchmark
 
 The classifier corpus checks one title at a time. `weeks.ts` checks what the
