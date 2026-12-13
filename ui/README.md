@@ -23,6 +23,7 @@ npm run test:ui    # component tests
 | `DayTimeline` | The day in mono times. Flagged events get a bar that grows in and a pulsing chip; a dashed bridge names a gap too short to travel. Pending invites show muted, without counting. |
 | `WhyList` | The facts as a receipt. Three show; the rest open with a grid-rows accordion. |
 | `FixAction` | Apply → confirm → done, with an undo toast that counts down. Undo reverts and offers the fix again. |
+| `FeedbackBar` | "Was this useful?" under the insight. Three "not useful" answers quiet that rule's warnings for the person (criticals never go quiet); the playground shows it live and has a "Forget what it learned" button. |
 | `QuietState` | "Nothing to fix. Go live it." The 11 checks tick in one by one. |
 | `Button`, `Chip`, `ConfidenceMeter`, `DoneMark` | The primitives the rest are made of. |
 
@@ -61,9 +62,15 @@ has acted. Each phase is announced through an `aria-live` region.
 exists, and only after the person has interacted with the page. The iPhone app
 maps the same intents to UIKit feedback generators.
 
+**Calibration is per person and stays put.** The answers calibrate the rules for one
+person: three more "not useful" than "useful" within 90 days quiet a rule's warnings, and a
+critical is never quieted. In the app the answers stay on the device. In the playground they
+live in the page's state and are replayed into a fresh in-memory store on every run, so
+"Forget what it learned" really forgets and nothing is stored or sent.
+
 ## What is not here
 
 The app's backend, calendar sync, authentication, payments and assistant
-integrations stay private. The components make no network calls; the
+integrations stay private. The components make no network calls, and the answers to "was this useful?" are never stored or sent; the
 playground loads its fonts (Space Grotesk, Inter, JetBrains Mono) from Google
 Fonts and falls back to system fonts without them.

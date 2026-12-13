@@ -668,3 +668,22 @@
 .ly-checks li[data-done] .ly-mark svg {
   animation: ly-draw calc(var(--d-base) * var(--ms)) var(--e-out) forwards;
 }
+
+/* Was this useful? */
+.ly-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding-top: 4px;
+}
+.ly-feedback__q {
+  font-size: 13px;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.ly-feedback__note {
+  flex-basis: 100%;
+  margin: 0;
+  min-height: 1.4em;
+}
