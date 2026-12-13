@@ -301,3 +301,54 @@ ANTHROPIC_API_KEY=... LLM_MODEL=<model id> npx vitest run src/eval/llm.eval.test
 Read the result for what it is: a model will usually win on recall, and the engine on being
 local, free, instant and silent when unsure. The number to look at is the confident-mistake rate
 of each, not accuracy alone.
+
+# Calibration simulation
+
+`calibrationSim.ts` measures what `QUIET_AFTER = 3` and the 90-day window do to
+*invented* people. It is an estimate about the rule, not evidence about real
+users: nobody has checked its assumptions against real behaviour.
+
+```bash
+EVAL_REPORT=1 npx vitest run src/eval/calibrationSim --disable-console-intercept
+```
+
+Assumptions: the person sees one insight of one kind each week for 52 weeks;
+each time they answer with probability `answerRate`; an answer is "not useful"
+with probability `notUsefulRate`; once the insight is quiet no more answers
+come. 4,000 seeded people per cell. A test checks that the simulated rule gives
+the same verdict as the real `getQuietedRules` on random histories.
+
+With the engine's rule (3 more "not useful" than "useful" in 90 days), share of
+people quieted within a year:
+
+| says "not useful" | answers every week | answers every other week |
+| --- | --- | --- |
+| 90% of the time | 100% (3 weeks) | 100% (7 weeks) |
+| 70% | 100% (5 weeks) | 99% (11 weeks) |
+| 50% | 94% (15 weeks) | 78% (20 weeks) |
+| 30% | 24% | 23% |
+| 10% | 0.2% | 0.4% |
+
+What it shows:
+
+- **It does what it is for.** Someone who mostly says "not useful" gets the
+  warning silenced in about 3 to 11 weeks. Someone who nearly always says
+  "useful" almost never loses it.
+- **It is a balance, not a ratio.** A person who answers "useful" and "not
+  useful" equally is quieted within a year about 9 times in 10 (94%), and one
+  who says "not useful" only 30% of the time is quieted about 1 time in 4. A
+  random walk with no pull reaches +3 sooner or later, and the 90-day window
+  resets it so it keeps getting new tries.
+- **Requiring "not useful" to be at least 75% of the answers** cuts the 30% case
+  from 24% to 6%, but the 50/50 person is still quieted 54% of the time. It is
+  not a clean fix, so the engine is **unchanged**. The variant exists only in
+  the simulation (`Policy.minShare`).
+- Raising `QUIET_AFTER` trades the same thing the other way: 5 quiets the 30%
+  case only 7% of the time, but the 70% person takes 9 weeks instead of 5 and
+  the 50% person is still quieted 72% of the time.
+
+What it cannot tell you: how real people answer, whether they answer at all
+(the UI has not shipped to anyone), and whether "quiet" is what they want when
+they are split. The number to collect first is how often real people answer and
+how they split. Until then the thresholds stay as they are, with this table as
+the cost of that choice.
