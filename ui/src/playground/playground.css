@@ -345,3 +345,48 @@ code {
   flex-wrap: wrap;
   gap: 8px;
 }
+.pg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pg-actions .ly-btn {
+  width: auto;
+  height: 36px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+.pg-actions .ly-btn[aria-pressed='true'] {
+  background: var(--icy);
+  color: var(--on-accent);
+  box-shadow: none;
+}
+.pg-whatif .ly-logic {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.pg-revisit {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+}
+.pg-decisions {
+  margin-top: 24px;
+}
+.pg-decisions ul {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.pg-decisions li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.pg-decisions .ly-btn--link {
+  padding: 4px 8px;
+}

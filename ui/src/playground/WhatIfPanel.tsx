@@ -1,10 +1,55 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { CalendarEvent } from '@engine/rulesEngine'
-import { SlotComparison } from '../components'
-import { compareFresh, type SlotInput } from './analyze'
+import { createMemoryStorage } from '@engine/storage'
+import {
+  correctDecision,
+  forgetDecision,
+  getDecisions,
+  recordDecision,
+  resetDecisions,
+  rulesToRevisit,
+  type Decision,
+  type DecisionChoice,
+} from '@engine/decisions'
+import { getPersonRuleOverrides, getRuleChanges, resetPersonRules, setPersonRules } from '@engine/personRules'
+import { answerRevisit, proposeRelaxation, type RevisitAnswer } from '@engine/ruleRevisit'
+import { DEFAULT_WHAT_IF_RULES, type Impact, type WhatIfRules } from '@engine/whatIf'
+import { Button, Chip, SlotComparison } from '../components'
+import { compareKeeping, withStore, type SlotInput } from './analyze'
+import { describeRevisit } from './revisit'
 
 const FOCUS_CHOICES = [60, 90, 120, 180]
 const RUN_CHOICES = [120, 180, 240]
+const LUNCH = { start: '12:00', end: '13:00' }
+
+const minutes = (m: number) => {
+  const h = Math.floor(m / 60)
+  const r = m % 60
+  return h === 0 ? `${r} min` : r === 0 ? `${h}h` : `${h}h ${r}m`
+}
+/** The usual choices plus whatever the person's rule is now (an answer can land between them). */
+const withCurrent = (choices: number[], now: number) => [...new Set([...choices, now])].sort((a, b) => a - b)
+
+const CHOICE_LABEL: Record<DecisionChoice, string> = {
+  accepted: 'Accepted',
+  declined: 'Declined',
+  exception: 'Exception',
+}
+const FIELD_LABEL: Partial<Record<keyof WhatIfRules, string>> = {
+  minFocusMin: 'Free stretch',
+  maxMeetingRunMin: 'Back-to-back meetings',
+  noMeetingWindows: 'No-meeting window',
+}
+const sameSlot = (a: Decision['slot'], b: SlotInput) =>
+  a.date === b.date && a.startTime === b.startTime && a.endTime === b.endTime
+
+function formatChange(field: keyof WhatIfRules, value: unknown): string {
+  if (value === null || value === undefined) value = DEFAULT_WHAT_IF_RULES[field] // it was still the default
+  if (typeof value === 'number') return minutes(value)
+  if (Array.isArray(value))
+    return value.length === 0 ? 'none' : value.map(w => `${w.start}–${w.end}`).join(', ')
+  return `${field}: ${String(value)}`
+}
 
 const label = (date: string) =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })
@@ -28,29 +73,64 @@ function startingSlots(dates: string[]): SlotInput[] {
 }
 
 /**
- * "What happens to the day if the meeting goes here?" Three candidate times
- * against the chosen week and the person's three rules. Everything runs in the
- * page; nothing is stored, sent or booked.
+ * "What happens to the day if the meeting goes here?" Three candidate times against the chosen week and
+ * the person's three rules, and what they decide about each: accept, decline, or accept anyway (an
+ * exception, for that time only). Decisions can be changed or forgotten; after three exceptions to the same
+ * rule Lyra asks whether it still holds. All of it lives in this page (one in-memory store): nothing is
+ * stored in the browser, sent or booked.
  */
 export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[]; slots?: SlotInput[] }) {
   const dates = useMemo(() => workWeek(events), [events])
   const [slots, setSlots] = useState<SlotInput[]>(() => initial ?? startingSlots(dates))
-  const [minFocusMin, setMinFocus] = useState(120)
-  const [maxMeetingRunMin, setMaxRun] = useState(180)
-  const [keepLunch, setKeepLunch] = useState(true)
+  const store = useRef(createMemoryStorage()).current
+  const [version, setVersion] = useState(0)
+  const bump = () => setVersion(v => v + 1)
+  const eng = <T,>(fn: () => T): T => withStore(store, fn)
 
-  const result = useMemo(
-    () =>
-      compareFresh(events, slots, {
-        minFocusMin,
-        maxMeetingRunMin,
-        noMeetingWindows: keepLunch ? [{ start: '12:00', end: '13:00' }] : [],
-      }),
-    [events, slots, minFocusMin, maxMeetingRunMin, keepLunch],
+  const rules = useMemo<WhatIfRules>(
+    () => eng(() => ({ ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides() })),
+    [version],
   )
+  const result = useMemo(() => eng(() => compareKeeping(events, slots)), [events, slots, version])
+  const decisions = useMemo(() => eng(getDecisions), [version])
+  const revisits = useMemo(
+    () => eng(() => rulesToRevisit().map(r => ({ ...r, relaxation: proposeRelaxation(r.rule) }))),
+    [version],
+  )
+  const changes = useMemo(() => eng(getRuleChanges), [version])
 
   const set = (i: number, patch: Partial<SlotInput>) =>
     setSlots(all => all.map((s, k) => (k === i ? { ...s, ...patch } : s)))
+  const setRule = (patch: Partial<WhatIfRules>) => {
+    eng(() => setPersonRules(patch, 'person'))
+    bump()
+  }
+  const decide = (impact: Impact, choice: DecisionChoice) => {
+    eng(() => {
+      const existing = getDecisions().find(d => sameSlot(d.slot, impact.slot))
+      if (existing) correctDecision(existing.id, choice)
+      else recordDecision(impact, choice)
+    })
+    bump()
+  }
+  const answer = (rule: Parameters<typeof answerRevisit>[0], a: RevisitAnswer) => {
+    eng(() => answerRevisit(rule, a))
+    bump()
+  }
+  const forget = (id: string) => {
+    eng(() => forgetDecision(id))
+    bump()
+  }
+  const resetAll = () => {
+    eng(() => {
+      resetDecisions()
+      resetPersonRules()
+    })
+    bump()
+  }
+
+  const decisionFor = (slot: SlotInput) => decisions.find(d => sameSlot(d.slot, slot))
+  const keepLunch = rules.noMeetingWindows.length > 0
 
   return (
     <section aria-labelledby="whatif-title" className="pg-whatif">
@@ -59,7 +139,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
       </h2>
       <p className="ly-lead pg-lede">
         Three times an assistant might propose, held against your three rules. Lyra says what each one does to
-        the day. It never books or moves anything.
+        the day, and you decide. It never books or moves anything.
       </p>
 
       <fieldset className="pg-rules">
@@ -68,8 +148,8 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
         </legend>
         <label>
           Keep a free stretch of at least{' '}
-          <select value={minFocusMin} onChange={e => setMinFocus(Number(e.target.value))}>
-            {FOCUS_CHOICES.map(m => (
+          <select value={rules.minFocusMin} onChange={e => setRule({ minFocusMin: Number(e.target.value) })}>
+            {withCurrent(FOCUS_CHOICES, rules.minFocusMin).map(m => (
               <option key={m} value={m}>
                 {m} min
               </option>
@@ -77,13 +157,20 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
           </select>
         </label>
         <label>
-          <input type="checkbox" checked={keepLunch} onChange={e => setKeepLunch(e.target.checked)} /> No
-          meetings 12:00–13:00
+          <input
+            type="checkbox"
+            checked={keepLunch}
+            onChange={e => setRule({ noMeetingWindows: e.target.checked ? [LUNCH] : [] })}
+          />{' '}
+          No meetings 12:00–13:00
         </label>
         <label>
           At most{' '}
-          <select value={maxMeetingRunMin} onChange={e => setMaxRun(Number(e.target.value))}>
-            {RUN_CHOICES.map(m => (
+          <select
+            value={rules.maxMeetingRunMin}
+            onChange={e => setRule({ maxMeetingRunMin: Number(e.target.value) })}
+          >
+            {withCurrent(RUN_CHOICES, rules.maxMeetingRunMin).map(m => (
               <option key={m} value={m}>
                 {m} min
               </option>
@@ -129,7 +216,124 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
           after the start.
         </p>
       )}
-      <SlotComparison comparison={result.comparison} />
+
+      {revisits.map(r => {
+        const text = describeRevisit(r.rule, r.count, rules, r.relaxation)
+        return (
+          <div
+            key={r.rule}
+            className="ly-card pg-revisit"
+            role="group"
+            aria-label="Does this rule still hold?"
+          >
+            <p className="ly-eyebrow" data-tone="muted">
+              Does this rule still hold?
+            </p>
+            <p>{text.question}</p>
+            {text.suggestion && <p className="ly-logic">{text.suggestion}</p>}
+            <div className="pg-actions">
+              <Button kind="ghost" onClick={() => answer(r.rule, 'keep')}>
+                Keep it
+              </Button>
+              <Button kind="ghost" disabled={!r.relaxation} onClick={() => answer(r.rule, 'relax')}>
+                Relax it
+              </Button>
+              <Button kind="ghost" onClick={() => answer(r.rule, 'off')}>
+                Turn it off
+              </Button>
+            </div>
+          </div>
+        )
+      })}
+
+      <SlotComparison
+        comparison={result.comparison}
+        renderActions={i => {
+          const impact = result.impacts[i]
+          if (!impact) return null
+          const chosen = decisionFor(impact.slot)?.choice
+          const choices: DecisionChoice[] =
+            impact.verdict === 'clean' ? ['accepted', 'declined'] : ['accepted', 'declined', 'exception']
+          return (
+            <div
+              className="pg-actions"
+              role="group"
+              aria-label={`Your decision for ${result.comparison.slots[i].slot}`}
+            >
+              {choices.map(c => (
+                <Button key={c} kind="ghost" aria-pressed={chosen === c} onClick={() => decide(impact, c)}>
+                  {c === 'accepted' ? 'Accept' : c === 'declined' ? 'Decline' : 'Accept anyway'}
+                </Button>
+              ))}
+            </div>
+          )
+        }}
+      />
+
+      <div className="pg-decisions">
+        <p className="ly-eyebrow" data-tone="muted">
+          Your decisions
+        </p>
+        {decisions.length === 0 ? (
+          <p className="ly-logic">None yet. Pick Accept, Decline or Accept anyway under a time.</p>
+        ) : (
+          <ul>
+            {decisions.map(d => (
+              <li key={d.id}>
+                <span>
+                  {label(d.slot.date)} {d.slot.startTime}–{d.slot.endTime}
+                </span>{' '}
+                <Chip tone={d.choice === 'exception' ? 'warn' : 'icy'}>{CHOICE_LABEL[d.choice]}</Chip>
+                {d.corrections.length > 0 && (
+                  <span className="ly-logic">
+                    {' '}
+                    changed from {CHOICE_LABEL[d.corrections[0].from].toLowerCase()}
+                  </span>
+                )}{' '}
+                {(['accepted', 'declined', 'exception'] as const)
+                  .filter(c => c !== d.choice && (c !== 'exception' || d.said !== 'clean'))
+                  .map(c => (
+                    <Button
+                      key={c}
+                      kind="link"
+                      aria-label={`Change to ${c} for ${label(d.slot.date)} ${d.slot.startTime}`}
+                      onClick={() => {
+                        eng(() => correctDecision(d.id, c))
+                        bump()
+                      }}
+                    >
+                      {c}
+                    </Button>
+                  ))}
+                <Button
+                  kind="link"
+                  aria-label={`Forget ${label(d.slot.date)} ${d.slot.startTime}`}
+                  onClick={() => forget(d.id)}
+                >
+                  forget
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {changes.length > 0 && (
+          <ul className="ly-logic" aria-label="Rules changed">
+            {changes.slice(0, 3).map((c, i) => (
+              <li key={i}>
+                {FIELD_LABEL[c.field] ?? c.field}: {formatChange(c.field, c.from)} →{' '}
+                {formatChange(c.field, c.to)}
+                {c.via === 'revisit' ? ' (your answer)' : ''}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="ly-logic">
+          Stays in this tab; nothing is uploaded.{' '}
+          <Button kind="link" onClick={resetAll} disabled={decisions.length === 0 && changes.length === 0}>
+            Forget decisions and rule changes
+          </Button>
+        </p>
+      </div>
     </section>
   )
 }

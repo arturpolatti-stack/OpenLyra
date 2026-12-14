@@ -1,8 +1,8 @@
 import { analyzeWeek, type CalendarEvent, type WeekAnalysis } from '@engine/rulesEngine'
-import { createMemoryStorage, setStorage } from '@engine/storage'
+import { createMemoryStorage, setStorage, type KeyValueStore } from '@engine/storage'
 import { getQuietedRules, recordInsightFeedback, type InsightVerdict } from '@engine/calibration'
 import type { RuleId } from '@engine/rulesEngine'
-import { compareSlots, type Slot, type WhatIfRules } from '@engine/whatIf'
+import { compareSlots, type Impact, type Slot, type WhatIfRules } from '@engine/whatIf'
 import { describeComparison, type ComparisonText } from '@engine/whatIfText'
 
 /**
@@ -45,13 +45,33 @@ export type SlotInput = Slot
 
 export interface SlotComparisonResult {
   comparison: ComparisonText
+  /** The same slots as full results, best first, in the order of `comparison.slots`: what a decision is recorded from. */
+  impacts: Impact[]
   /** Rows left out because their end is not after their start. */
   skipped: number
 }
 
 /**
- * The what-if panel's run. Same rule as analyzeFresh: a fresh in-memory store, so
- * the comparison reads nothing the page has learned and writes nothing anywhere.
+ * Compares the slots against the engine's current store: the person's stored rules
+ * and decisions. The caller decides which store that is (see `withStore`).
+ */
+export function compareKeeping(
+  events: CalendarEvent[],
+  slots: readonly Slot[],
+  rules: Partial<WhatIfRules> = {},
+): SlotComparisonResult {
+  const valid = slots.filter(s => s.date && s.startTime && s.endTime && s.endTime > s.startTime)
+  const comparison = compareSlots(events, valid, { rules })
+  return {
+    comparison: describeComparison(comparison),
+    impacts: comparison.ranked,
+    skipped: slots.length - valid.length,
+  }
+}
+
+/**
+ * Same rule as analyzeFresh: a fresh in-memory store, so the comparison reads nothing the page has
+ * learned and writes nothing anywhere.
  */
 export function compareFresh(
   events: CalendarEvent[],
@@ -59,9 +79,15 @@ export function compareFresh(
   rules: Partial<WhatIfRules> = {},
 ): SlotComparisonResult {
   setStorage(createMemoryStorage())
-  const valid = slots.filter(s => s.date && s.startTime && s.endTime && s.endTime > s.startTime)
-  return {
-    comparison: describeComparison(compareSlots(events, valid, { rules })),
-    skipped: slots.length - valid.length,
-  }
+  return compareKeeping(events, slots, rules)
+}
+
+/**
+ * Runs `fn` against one in-memory store. The panel keeps its own, so what the person decides in it
+ * survives while the rest of the page swaps the engine's store for each of its own runs. Nothing is
+ * written to the browser or sent anywhere.
+ */
+export function withStore<T>(store: KeyValueStore, fn: () => T): T {
+  setStorage(store)
+  return fn()
 }
