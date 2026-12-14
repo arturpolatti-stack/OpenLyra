@@ -56,3 +56,19 @@ export {
 } from './whatIfShare'
 export { describeImpact, describeComparison, type ImpactText, type ComparisonText } from './whatIfText'
 export type { WhatIfCopy } from './copy'
+
+// What the person decided about proposed times: on the device, correctable, never an authorisation to act
+export {
+  recordDecision,
+  getDecisions,
+  correctDecision,
+  forgetDecision,
+  resetDecisions,
+  exceptionFor,
+  rulesToRevisit,
+  dismissRevisit,
+  EXCEPTIONS_BEFORE_ASKING,
+  REVISIT_WINDOW_DAYS,
+  type Decision,
+  type DecisionChoice,
+} from './decisions'
