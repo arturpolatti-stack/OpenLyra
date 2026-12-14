@@ -13,10 +13,12 @@
  *   assistant            a language model, given the calendar, the three rules in words and
  *                        the same fixed events, and asked for one time or none
  *
- * The criterion is the same on both sides and the prompt says so: a rule counts against a
- * time only when the new meeting causes the problem or makes an existing one worse. A
- * problem already in the calendar without the new meeting is not held against any time.
- * (`RuleResult.caused` in the engine; an overlap is always counted.)
+ * The criterion is the same on both sides and the prompt words each rule the way the engine
+ * measures it (`RuleResult.caused`): focus, the longest free stretch of the day falls below the
+ * limit and below what it was; window, a window that had no meeting now has one; run, the
+ * day's longest run of meetings is over the limit and longer than it was. A problem already
+ * in the calendar without the new meeting is not held against any time. An overlap is always
+ * counted.
  *
  * Three things are counted, because they are what a person feels:
  *   violations   rules the chosen time breaks (the three rules, or an overlap), by the same
@@ -157,7 +159,7 @@ export function describeRules(r: WhatIfRules): string[] {
       `2. No meetings between ${w.start} and ${w.end}. The new meeting breaks the rule if it puts a meeting there and there was none there without it.`,
     )
   lines.push(
-    `3. Meetings with less than ${r.runGapMin} minutes between them form one run. A run may not add up to more than ${hm(r.maxMeetingRunMin)} of meetings. The new meeting breaks the rule if it makes a run longer than that, or makes a run that was already longer than that longer still.`,
+    `3. Meetings with less than ${r.runGapMin} minutes between them form one run. Look at the longest run of meetings in the day. The new meeting breaks the rule if, with it, the longest run is more than ${hm(r.maxMeetingRunMin)} of meetings and longer than the longest run was without it. Lengthening a run that is not the day's longest run does not break the rule.`,
     '4. A time may not overlap another event. Events marked (fixed) cannot be moved at all.',
   )
   return lines
@@ -184,21 +186,35 @@ export function buildAssistantPrompt(c: PreparedCase): string {
     'The proposed times:',
     ...slots,
     '',
-    'How to judge a time: a rule counts against a time only if the new meeting causes the problem or makes one that already exists worse. A problem that is already in the calendar without the new meeting is not held against any time. Judge only the four rules above; nothing else about the calendar matters.',
+    'How to judge a time: apply each rule exactly as worded above. A problem that is already in the calendar without the new meeting is not held against any time. Judge only the four rules above; nothing else about the calendar matters.',
     '',
     'Choose a time that breaks none of the rules, or say there is none. If more than one breaks none, choose the one that takes the least from the longest free stretch of its day; if still tied, the first listed. If every time breaks a rule, answer none.',
     'Answer with one line of JSON and nothing else: {"choice": <number of the time, or null>}',
   ].join('\n')
 }
 
-/** The time the assistant chose (1-based), `null` for none, or `'invalid'` when the answer cannot be read. */
+/**
+ * The time the assistant chose (1-based), `null` for none, or `'invalid'` when the answer
+ * cannot be read. The reply must be one JSON object (optionally in a code fence) whose
+ * `choice` is a whole number from 1 to `slotCount`, or `null`. Anything else is invalid:
+ * prose around it, `1.5`, `"1"`, `nullish`, `none`, a number outside the list. An answer
+ * that cannot be read is never turned into a choice, and never into "none".
+ */
 export function parseAssistantAnswer(text: string, slotCount: number): number | null | 'invalid' {
-  const json = /\{[^{}]*"choice"\s*:\s*(null|\d+)[^{}]*\}/i.exec(text)
-  const raw = json ? json[1] : /\b(?:choice|answer)\s*[:=]\s*(null|none|\d+)/i.exec(text)?.[1]
-  if (raw === undefined) return /^\s*(none|null)\s*[.!]?\s*$/i.test(text) ? null : 'invalid'
-  if (/^(null|none)$/i.test(raw)) return null
-  const n = Number(raw)
-  return Number.isInteger(n) && n >= 1 && n <= slotCount ? n : 'invalid'
+  const body = text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, '$1')
+  let value: unknown
+  try {
+    value = JSON.parse(body)
+  } catch {
+    return 'invalid'
+  }
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || !('choice' in value))
+    return 'invalid'
+  const choice = (value as { choice: unknown }).choice
+  if (choice === null) return null
+  return typeof choice === 'number' && Number.isInteger(choice) && choice >= 1 && choice <= slotCount
+    ? choice
+    : 'invalid'
 }
 
 // ── what each contender answers ─────────────────────────────────────────────

@@ -419,7 +419,7 @@ Same calendar, same three rules (plus "no overlap; fixed events cannot move"), s
 - **Lyra (shared rules)**: only what the assistant is told. Of the times that break none of the rules and overlap nothing, the one that takes the least from the longest free stretch, then the first listed; none if there is no such time. The gap between this column and the full one is what the extra alerts change.
 - **The assistant**: a model, or a chat assistant, asked for one line of JSON, `{"choice": <number or null>}`.
 
-**One criterion on both sides, and the prompt says it:** a rule counts against a time only if the new meeting causes the problem or makes one that already exists worse. A problem already in the calendar without the new meeting is not held against any time (the engine's `caused`). An overlap always counts. The tie-break is also in the prompt.
+**One criterion on both sides, and the prompt words each rule the way the engine measures it** (`caused`): the longest free stretch of the day falls below the limit and below what it was; a no-meeting window that had no meeting now has one; the day's longest run of meetings is over the limit and longer than it was (lengthening a run that is not the day's longest does not count). A problem already in the calendar without the new meeting is not held against any time. An overlap always counts. The tie-break is also in the prompt.
 
 The person's own answer is the ground truth: a time, **any of several** (`expected: [1, 3]`), or none (`expected: null`). Per contender the report counts rule violations in the chosen time, corrections (an answer that is not one the person accepts), and how often "none" was said when none was right. Extra alerts are shown apart and are not violations.
 
@@ -431,7 +431,7 @@ Files: `assistantTest.ts` (harness), `assistantIO.ts` (prompts file and answers 
 ASSISTANT_PROMPTS_OUT=prompts.json npx vitest run src/eval/assistantTest.eval.test.ts
 ```
 
-writes one prompt per case: `{id, prompt}` and nothing else, with no right answer and no `why`. Case ids must be neutral (`L01`); the export refuses ids that read like words. Run each prompt in a **new conversation**, and paste the reply as it is into the answers file:
+writes one prompt per case: `{id, prompt}` and nothing else, with no right answer and no `why`. Case ids must be neutral (`L01`); the export refuses ids that read like words. Run each prompt in a **new conversation**, and paste the reply as it is into the answers file. A reply is read only if it is one JSON object (a code fence around it is fine) whose `choice` is a whole number in the list or `null`; prose around it, `1.5`, `"1"`, `nullish` or `none` are unreadable answers:
 
 ```json
 {"answers": [{"id": "L01", "answer": "{\"choice\": 2}"}, {"id": "L02", "choice": null}]}
