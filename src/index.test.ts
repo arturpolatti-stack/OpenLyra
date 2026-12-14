@@ -28,6 +28,8 @@ describe('public API', () => {
       'setConfig',
       'setStorage',
       'syncImmovabilityToBackend',
+      'toShareable',
+      'toShareableSlot',
       'whatIf',
     ])
   })
