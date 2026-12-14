@@ -33,3 +33,17 @@ export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightV
 export { classifyEvent, saveCorrection } from './eventInference'
 export { resetCorrections } from './corrections'
 export { getSuggestion, getInvitePrompt, type EventSuggestion, type InvitePrompt } from './suggestions'
+
+// "What happens to the day if a meeting goes here?" (read-only; never books or moves anything)
+export {
+  whatIf,
+  compareSlots,
+  DEFAULT_WHAT_IF_RULES,
+  type Slot,
+  type Impact,
+  type Comparison,
+  type WhatIfRules,
+  type WhatIfOptions,
+  type RuleResult,
+  type Overlap,
+} from './whatIf'

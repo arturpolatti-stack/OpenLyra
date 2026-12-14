@@ -4,11 +4,13 @@ import * as api from './index'
 describe('public API', () => {
   it('exposes exactly the supported runtime surface', () => {
     expect(Object.keys(api).sort()).toEqual([
+      'DEFAULT_WHAT_IF_RULES',
       'EN_COPY',
       'PT_BR_COPY',
       'analyzeWeek',
       'analyzeWeekAsync',
       'classifyEvent',
+      'compareSlots',
       'confirmImmovable',
       'createMemoryStorage',
       'deleteImmovabilityDataFromBackend',
@@ -26,6 +28,7 @@ describe('public API', () => {
       'setConfig',
       'setStorage',
       'syncImmovabilityToBackend',
+      'whatIf',
     ])
   })
 
