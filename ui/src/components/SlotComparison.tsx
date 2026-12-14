@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react'
 import type { ComparisonText, ImpactText } from '@engine/whatIfText'
 import { Chip } from './Chip'
 import type { Tone } from '../lib/rules'
 
 export interface SlotComparisonProps {
   comparison: ComparisonText
+  /** Whatever the host wants under a slot (buttons, a note); `index` is the slot's place in the ranking. */
+  renderActions?: (index: number) => ReactNode
 }
 
 const TONE: Record<ImpactText['verdict'], Tone> = { clean: 'ok', costly: 'icy', blocked: 'warn' }
@@ -12,7 +15,7 @@ const TONE: Record<ImpactText['verdict'], Tone> = { clean: 'ok', costly: 'icy', 
  * Candidate times side by side, best first, each with what it would do to the day.
  * It only shows what the engine said: nothing here books or moves anything.
  */
-export function SlotComparison({ comparison }: SlotComparisonProps) {
+export function SlotComparison({ comparison, renderActions }: SlotComparisonProps) {
   return (
     <div className="ly-slots">
       <p className="ly-slots__summary" role="status">
@@ -40,6 +43,7 @@ export function SlotComparison({ comparison }: SlotComparisonProps) {
                 ))}
               </ul>
             )}
+            {renderActions?.(i)}
           </li>
         ))}
       </ol>
