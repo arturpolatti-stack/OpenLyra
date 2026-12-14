@@ -69,6 +69,8 @@ export interface RuleResult {
   /** Numbers behind it: minutes before and after, or the windows hit. */
   before: number
   after: number
+  /** The person's own limit this was measured against: minutes (focus: at least, run: at most); 0 for windows. */
+  limit: number
   detail?: string[]
 }
 
@@ -220,12 +222,14 @@ function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: Wha
       caused: focusAfter < rules.minFocusMin && focusAfter < focusBefore,
       before: focusBefore,
       after: focusAfter,
+      limit: rules.minFocusMin,
     },
     {
       rule: 'window',
       caused: newlyHit.length > 0,
       before: hitBefore.length,
       after: hitAfter.length,
+      limit: 0,
       detail: newlyHit,
     },
     {
@@ -233,6 +237,7 @@ function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: Wha
       caused: runAfter > rules.maxMeetingRunMin && runAfter > runBefore,
       before: runBefore,
       after: runAfter,
+      limit: rules.maxMeetingRunMin,
     },
   ]
   const countLong = (xs: number[]) => xs.filter(x => x >= rules.minFocusMin).length

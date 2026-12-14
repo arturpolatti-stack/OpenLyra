@@ -323,3 +323,25 @@ code {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
+
+/* ── What if ────────────────────────────────────────────────────────────── */
+.pg-whatif {
+  margin-top: 56px;
+}
+.pg-rules {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  border: 0;
+}
+.pg-slotrows {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pg-slotrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

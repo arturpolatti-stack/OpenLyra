@@ -54,3 +54,5 @@ export {
   type ShareableSlot,
   type ShareableStatus,
 } from './whatIfShare'
+export { describeImpact, describeComparison, type ImpactText, type ComparisonText } from './whatIfText'
+export type { WhatIfCopy } from './copy'
