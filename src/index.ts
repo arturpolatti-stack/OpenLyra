@@ -47,3 +47,10 @@ export {
   type RuleResult,
   type Overlap,
 } from './whatIf'
+export {
+  toShareable,
+  toShareableSlot,
+  type ShareableComparison,
+  type ShareableSlot,
+  type ShareableStatus,
+} from './whatIfShare'
