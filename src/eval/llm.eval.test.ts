@@ -3,8 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildPrompt, compare, compareWithModel, parseAnswer } from './llmCompare'
 import type { CorpusRow } from './corpus'
 import { HOLDOUT4 } from './holdout4'
-
-declare const process: { env: Record<string, string | undefined> }
+import { askAnthropic, liveModelConfigured } from './llmAsk'
 
 const rows: CorpusRow[] = [
   ['Board meeting', 8, '09:00-11:00', 'high-stakes'],
@@ -49,28 +48,10 @@ describe('model comparison harness', () => {
 
   // Live run: ANTHROPIC_API_KEY=... LLM_MODEL=<model id> npx vitest run src/eval/llm.eval.test.ts
   // Prints the engine and the model side by side on batch 4. Skipped without a key.
-  it.skipIf(!process.env.ANTHROPIC_API_KEY || !process.env.LLM_MODEL)(
+  it.skipIf(!liveModelConfigured())(
     'live: engine vs model on batch 4',
     async () => {
-      const ask = async (prompt: string) => {
-        const res = await fetch('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          headers: {
-            'x-api-key': process.env.ANTHROPIC_API_KEY!,
-            'anthropic-version': '2023-06-01',
-            'content-type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: process.env.LLM_MODEL,
-            max_tokens: 1500,
-            messages: [{ role: 'user', content: prompt }],
-          }),
-        })
-        if (!res.ok) throw new Error(`model call failed: ${res.status}`)
-        const body = (await res.json()) as { content: { text: string }[] }
-        return body.content.map(b => b.text).join('')
-      }
-      const c = await compareWithModel(HOLDOUT4, ask)
+      const c = await compareWithModel(HOLDOUT4, askAnthropic)
       console.table(c)
       expect(c.total).toBe(HOLDOUT4.length)
     },
