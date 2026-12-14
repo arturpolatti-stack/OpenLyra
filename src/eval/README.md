@@ -410,3 +410,24 @@ What it cannot tell you: how real people answer, whether they answer at all
 they are split. The number to collect first is how often real people answer and
 how they split. Until then the thresholds stay as they are, with this table as
 the cost of that choice.
+
+## Lyra against an assistant (`assistantTest.ts`)
+
+Same calendar, same three rules (plus "no overlap; fixed events cannot move"), same candidate times, for two contenders: Lyra (`compareSlots(...).best`, or none) and an assistant (a model asked for one line of JSON, `{"choice": <number or null>}`). The ground truth is the person's own answer for each case: the time they would accept, or none.
+
+What is counted, per contender:
+
+- **rule violations** in the chosen time: the three rules it breaks, plus one if it overlaps another event (none chosen = zero);
+- **corrections**: answers that are not the person's (wrong time, a time where none was right, none where a time fit, an unreadable answer);
+- **none-cases**: how often "suggest nothing" was right and the contender said so;
+- Lyra's extra alerts beyond the three rules are reported apart and are not violations.
+
+Files: `assistantTest.ts` (harness), `assistantSmoke.ts` (six cases by Claude that only exercise the plumbing: not a score), `assistantLot.ts` (the lot; empty until the owner writes it, with the format in its header), `assistantTest.eval.test.ts` (offline tests with fake assistants, plus the live run).
+
+Live run (opt in; the key stays on the owner's machine, the model and the prompt are the owner's choice):
+
+```
+ANTHROPIC_API_KEY=... LLM_MODEL=<id> npx vitest run src/eval/assistantTest.eval.test.ts
+```
+
+Same discipline as the hold-out batches: the lot is written by the person, including cases where the right answer is none; once a result is read, do not change the rules, the prompt or Lyra to fix a case, add new cases instead. While `assistantLot.ts` is empty the live run uses the smoke cases and says so: that run is not evidence for either side.
