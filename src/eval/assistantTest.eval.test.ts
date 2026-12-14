@@ -85,13 +85,16 @@ describe('what the assistant is asked', () => {
     expect(text).toContain('more than 4 hours of meetings')
   })
 
-  it('says which problems count against a time, so both sides use one criterion', () => {
+  it('words each rule the way the engine measures it, so both sides use one criterion', () => {
     const p = buildAssistantPrompt(byId('S1'))
-    expect(p).toContain('causes the problem or makes one that already exists worse')
+    expect(p).toContain('apply each rule exactly as worded')
     expect(p).toContain('already in the calendar without the new meeting is not held against any time')
     expect(p).toContain('shorter than it was without the new meeting')
     expect(p).toContain('there was none there without it')
-    expect(p).toContain('or makes a run that was already longer than that longer still')
+    expect(p).toContain(
+      'the longest run is more than 3 hours of meetings and longer than the longest run was without it',
+    )
+    expect(p).toContain('does not break the rule')
     expect(p).toContain('least from the longest free stretch')
   })
 
@@ -103,12 +106,26 @@ describe('what the assistant is asked', () => {
 describe('reading the assistant’s answer', () => {
   it.each([
     ['{"choice": 2}', 2],
-    ['Sure.\n{"choice": null}', null],
-    ['{"choice":1,"why":"fits"}', 1],
-    ['choice: none', null],
-    ['None.', null],
+    ['{"choice": null}', null],
+    ['  {"choice":1,"why":"fits"}\n', 1],
+    ['```json\n{"choice": 3}\n```', 3],
+    ['{"choice": 1.0}', 1], // JSON for the whole number 1
+    // none of these may become a choice, and none may become "none"
+    ['{"choice": 1.5}', 'invalid'],
+    ['{"choice": nullish}', 'invalid'],
+    ['{"choice": "1"}', 'invalid'],
+    ['{"choice": true}', 'invalid'],
+    ['{"choice": [1]}', 'invalid'],
     ['{"choice": 9}', 'invalid'],
     ['{"choice": 0}', 'invalid'],
+    ['{"choice": -1}', 'invalid'],
+    ['{"choice": 1e0, "extra": }', 'invalid'],
+    ['{"pick": 1}', 'invalid'],
+    ['[{"choice": 1}]', 'invalid'],
+    ['Sure.\n{"choice": null}', 'invalid'],
+    ['{"choice": 1} {"choice": 2}', 'invalid'],
+    ['choice: none', 'invalid'],
+    ['None.', 'invalid'],
     ['I would pick the second one', 'invalid'],
     ['', 'invalid'],
   ] as const)('%j -> %j', (text, expected) => {
@@ -208,6 +225,41 @@ describe('running the contenders (fake assistants)', () => {
 })
 
 describe('Lyra as two contenders', () => {
+  const runCase = (slot: LotCase['slots'][number]) =>
+    prepareCase({
+      id: 'R1',
+      why: 'x',
+      // a 3h run in the morning, and a separate 2h10 run in the afternoon; the limit is 2h
+      events: [
+        ['mon', '09:00', '10:00', 'Review A', 2],
+        ['mon', '10:00', '11:00', 'Review B', 2],
+        ['mon', '11:00', '12:00', 'Review C', 2],
+        ['mon', '14:00', '14:40', 'Sync A', 2],
+        ['mon', '14:40', '16:10', 'Sync B', 2],
+      ],
+      slots: [slot],
+      expected: null,
+      rules: { maxMeetingRunMin: 120 },
+    })
+
+  it('a run that is not the day’s longest does not break the run rule, in the engine and in the prompt', async () => {
+    // 2h10 -> 2h30, over the limit, but the day's longest run was already 3h and stays 3h
+    const c = runCase(['mon', '16:10', '16:30'])
+    expect(scoreCase(c, 1).violations).toBe(0)
+    expect(await lyraSharedRulesContender(c)).toBe(1)
+    const p = buildAssistantPrompt(c)
+    expect(p).toContain(
+      'longest run is more than 2 hours of meetings and longer than the longest run was without it',
+    )
+    expect(p).toContain("Lengthening a run that is not the day's longest run does not break the rule")
+  })
+
+  it('lengthening the day’s longest run past the limit does break it', async () => {
+    const c = runCase(['mon', '12:00', '12:30']) // 3h -> 3h30, and it is the longest
+    expect(scoreCase(c, 1).violations).toBeGreaterThanOrEqual(1)
+    expect(await lyraSharedRulesContender(c)).toBeNull()
+  })
+
   it('full: a clean time, or none (plumbing check on the smoke cases, not evidence)', async () => {
     const run = await runContender(lyraContender, smoke)
     expect(run.outcomes.map(o => o.choice)).toEqual([2, 2, 2, null, 2, 1, null])
@@ -278,7 +330,7 @@ describe('answers file', () => {
   it('reads replies pasted as they are, and choices read by hand', () => {
     const r = import_([
       ...full().slice(0, 2),
-      { id: 'S3', answer: 'Sure! Here you go.\n{"choice": 2}' },
+      { id: 'S3', answer: '```json\n{"choice": 2}\n```' },
       { id: 'S4', choice: null },
       { id: 'S5', choice: 2 },
       { id: 'S6', answer: '{"choice": 1}' },
@@ -302,7 +354,7 @@ describe('answers file', () => {
       { id: 'S4', answer: 'I would say the second works' },
       { id: 'S5', answer: '{"choice": 9}' },
       { id: 'S6', choice: '2' },
-      { id: 'S7', answer: '' },
+      { id: 'S7', answer: '{"choice": 1.5}' },
     ])
     expect(r.errors).toEqual([])
     expect(r.invalid).toEqual(['S4', 'S5', 'S6', 'S7'])
