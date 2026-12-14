@@ -411,23 +411,46 @@ they are split. The number to collect first is how often real people answer and
 how they split. Until then the thresholds stay as they are, with this table as
 the cost of that choice.
 
-## Lyra against an assistant (`assistantTest.ts`)
+## Lyra against an assistant (`assistantTest.ts`, `assistantIO.ts`)
 
-Same calendar, same three rules (plus "no overlap; fixed events cannot move"), same candidate times, for two contenders: Lyra (`compareSlots(...).best`, or none) and an assistant (a model asked for one line of JSON, `{"choice": <number or null>}`). The ground truth is the person's own answer for each case: the time they would accept, or none.
+Same calendar, same three rules (plus "no overlap; fixed events cannot move"), same candidate times, three contenders:
 
-What is counted, per contender:
+- **Lyra (full)**: `compareSlots(...).best`, or none. It also vetoes a time for alerts beyond the three rules (a day that becomes all meetings).
+- **Lyra (shared rules)**: only what the assistant is told. Of the times that break none of the rules and overlap nothing, the one that takes the least from the longest free stretch, then the first listed; none if there is no such time. The gap between this column and the full one is what the extra alerts change.
+- **The assistant**: a model, or a chat assistant, asked for one line of JSON, `{"choice": <number or null>}`.
 
-- **rule violations** in the chosen time: the three rules it breaks, plus one if it overlaps another event (none chosen = zero);
-- **corrections**: answers that are not the person's (wrong time, a time where none was right, none where a time fit, an unreadable answer);
-- **none-cases**: how often "suggest nothing" was right and the contender said so;
-- Lyra's extra alerts beyond the three rules are reported apart and are not violations.
+**One criterion on both sides, and the prompt says it:** a rule counts against a time only if the new meeting causes the problem or makes one that already exists worse. A problem already in the calendar without the new meeting is not held against any time (the engine's `caused`). An overlap always counts. The tie-break is also in the prompt.
 
-Files: `assistantTest.ts` (harness), `assistantSmoke.ts` (six cases by Claude that only exercise the plumbing: not a score), `assistantLot.ts` (the lot; empty until the owner writes it, with the format in its header), `assistantTest.eval.test.ts` (offline tests with fake assistants, plus the live run).
+The person's own answer is the ground truth: a time, **any of several** (`expected: [1, 3]`), or none (`expected: null`). Per contender the report counts rule violations in the chosen time, corrections (an answer that is not one the person accepts), and how often "none" was said when none was right. Extra alerts are shown apart and are not violations.
 
-Live run (opt in; the key stays on the owner's machine, the model and the prompt are the owner's choice):
+Files: `assistantTest.ts` (harness), `assistantIO.ts` (prompts file and answers file), `assistantSmoke.ts` (seven cases by Claude that only exercise the plumbing: not a score), `assistantLot.ts` (the lot; empty until the owner writes it, format in its header), `assistantTest.eval.test.ts` (offline tests with fake assistants, plus the opt-in runs).
+
+### An assistant you cannot call by API (a custom GPT)
+
+```
+ASSISTANT_PROMPTS_OUT=prompts.json npx vitest run src/eval/assistantTest.eval.test.ts
+```
+
+writes one prompt per case: `{id, prompt}` and nothing else, with no right answer and no `why`. Case ids must be neutral (`L01`); the export refuses ids that read like words. Run each prompt in a **new conversation**, and paste the reply as it is into the answers file:
+
+```json
+{"answers": [{"id": "L01", "answer": "{\"choice\": 2}"}, {"id": "L02", "choice": null}]}
+```
+
+(`answer` is the reply as pasted; `choice` is for one you read yourself, a whole number or `null`.) Then:
+
+```
+ASSISTANT_ANSWERS=answers.json ASSISTANT_NAME=ChatGPT npx vitest run src/eval/assistantTest.eval.test.ts
+```
+
+The importer stops, and scores nothing, on a file that is not JSON or not this shape, an entry without an id or with both or neither of `answer` and `choice`, a **duplicate id** (it does not pick one), an **unknown id**, or a case with **no answer**. An answer that cannot be read (no choice in it, a number outside the list, a `choice` that is not a whole number or `null`) is listed and scored as an unreadable answer, a correction. It is never turned into "none".
+
+### A model with an API key
 
 ```
 ANTHROPIC_API_KEY=... LLM_MODEL=<id> npx vitest run src/eval/assistantTest.eval.test.ts
 ```
 
-Same discipline as the hold-out batches: the lot is written by the person, including cases where the right answer is none; once a result is read, do not change the rules, the prompt or Lyra to fix a case, add new cases instead. While `assistantLot.ts` is empty the live run uses the smoke cases and says so: that run is not evidence for either side.
+The key stays on the owner's machine; the model and the prompt are the owner's choice.
+
+Same discipline as the hold-out batches: the lot is written by the person, including cases where the right answer is none; once a result is read, do not change the rules, the prompt or Lyra to fix a case, add new cases instead. While `assistantLot.ts` is empty the runs use the smoke cases and say so: that is not evidence for any contender.

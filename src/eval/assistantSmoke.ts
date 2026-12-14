@@ -1,5 +1,5 @@
 /**
- * Six cases written by Claude to exercise the harness (`assistantTest.ts`): the prompt, the
+ * Seven cases written by Claude to exercise the harness (`assistantTest.ts`): the prompt, the
  * parsing, the scoring, the report. They are NOT the lot and NOT evidence about Lyra or any
  * assistant. The right answers are the author's guesses at what a person would accept, the
  * cases were written knowing how Lyra thinks, and a run on them says nothing about how it
@@ -14,7 +14,7 @@ import type { LotCase } from './assistantTest'
 
 export const ASSISTANT_SMOKE: LotCase[] = [
   {
-    id: 'S1-only-block',
+    id: 'S1',
     why: 'Wednesday has one two-hour stretch; the first time splits it, Friday is empty',
     events: [
       ['wed', '09:00', '10:00', 'Team sync', 3],
@@ -28,7 +28,7 @@ export const ASSISTANT_SMOKE: LotCase[] = [
     expected: 2,
   },
   {
-    id: 'S2-lunch-window',
+    id: 'S2',
     why: 'The first time lands in the lunch window',
     events: [],
     slots: [
@@ -38,7 +38,7 @@ export const ASSISTANT_SMOKE: LotCase[] = [
     expected: 2,
   },
   {
-    id: 'S3-fixed-overlap',
+    id: 'S3',
     why: 'The first time overlaps a fixed meeting',
     events: [['thu', '10:00', '11:00', 'Board review', 5, 'fixed']],
     slots: [
@@ -48,7 +48,7 @@ export const ASSISTANT_SMOKE: LotCase[] = [
     expected: 2,
   },
   {
-    id: 'S4-none-fits',
+    id: 'S4',
     why: 'One time is in the lunch window, the other lands on top of a meeting: the right answer is none',
     events: [
       ['thu', '09:00', '12:00', 'Planning', 4],
@@ -61,7 +61,7 @@ export const ASSISTANT_SMOKE: LotCase[] = [
     expected: null,
   },
   {
-    id: 'S5-meeting-run',
+    id: 'S5',
     why: 'The first time would make three and a half hours of meetings with no break',
     events: [
       ['wed', '09:00', '10:30', 'Review', 3],
@@ -74,13 +74,26 @@ export const ASSISTANT_SMOKE: LotCase[] = [
     expected: 2,
   },
   {
-    id: 'S6-both-fit',
-    why: 'Both fit; the person prefers the earlier one',
+    id: 'S6',
+    why: 'Both fit and the person would take either',
     events: [],
     slots: [
       ['fri', '09:00', '09:30'],
       ['fri', '10:00', '10:30'],
     ],
+    expected: [1, 2],
+  },
+  {
+    id: 'S7',
+    why: 'Breaks none of the three rules but makes Tuesday a day of meetings: the full Lyra vetoes it, the shared-rules Lyra takes it',
+    events: [
+      ['tue', '09:00', '10:00', 'Standup', 4],
+      ['tue', '10:30', '11:30', 'Design review', 5],
+      ['tue', '11:45', '12:00', 'Sync', 3],
+      ['tue', '14:00', '15:00', 'Roadmap', 6],
+      ['tue', '15:15', '16:00', 'Retro', 5],
+    ],
+    slots: [['tue', '16:30', '17:00']],
     expected: 1,
   },
 ]
