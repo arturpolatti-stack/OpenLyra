@@ -72,3 +72,13 @@ export {
   type Decision,
   type DecisionChoice,
 } from './decisions'
+
+// The person's own rules, and the question "does this rule still hold?" (Lyra proposes; only the person answers)
+export {
+  getPersonRuleOverrides,
+  setPersonRules,
+  resetPersonRules,
+  getRuleChanges,
+  type RuleChange,
+} from './personRules'
+export { proposeRelaxation, answerRevisit, type Relaxation, type RevisitAnswer } from './ruleRevisit'
