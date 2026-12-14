@@ -18,7 +18,7 @@ import {
   type Contender,
   type LotCase,
 } from './assistantTest'
-import { DEFAULT_WHAT_IF_RULES } from '../whatIf'
+import { DEFAULT_WHAT_IF_RULES, whatIf } from '../whatIf'
 
 const smoke = ASSISTANT_SMOKE.map(prepareCase)
 const byId = (id: string) => smoke.find(c => c.id === id)!
@@ -67,7 +67,7 @@ describe('writing a case', () => {
 describe('what the assistant is asked', () => {
   it('sees the calendar, the rules in words, the fixed events and the numbered times, not the answer', () => {
     const p = buildAssistantPrompt(byId('S3'))
-    expect(p).toContain('Thursday 10:00-11:00  Board review  (5 people) (fixed)')
+    expect(p).toContain('Thursday 10:00-11:00  Board review  (5 people) [meeting, busy] (fixed)')
     expect(p).toContain('1. Thursday 10:30-11:00')
     expect(p).toContain('2. Thursday 14:00-14:30')
     expect(p).toContain('No meetings between 12:00 and 13:00')
@@ -100,6 +100,45 @@ describe('what the assistant is asked', () => {
 
   it('says so when the calendar is empty', () => {
     expect(buildAssistantPrompt(byId('S2'))).toContain('(nothing booked)')
+  })
+})
+
+describe('what counts as a meeting and as free time', () => {
+  const week = prepareCase({
+    id: 'K1',
+    why: 'x',
+    events: [
+      ['mon', '09:00', '10:00', 'Weekly call'], // a title that the engine reads as a meeting, alone in the calendar
+      ['mon', '10:00', '11:00', 'Design review', 4], // several people
+      ['mon', '11:00', '12:00', 'Deep work'], // alone, no meeting word
+      ['mon', '14:00', '16:00', 'Free block'], // a free block: takes no free time
+      ['mon', '16:00', '17:00', 'Free slot sync', 3], // free by its title and several people: both labels
+    ],
+    slots: [['mon', '17:00', '17:30']],
+    expected: null,
+  })
+
+  it('labels every event the way the engine counts it, not by guesswork from the title', () => {
+    const p = buildAssistantPrompt(week)
+    expect(p).toContain('Weekly call  (just you) [meeting, busy]')
+    expect(p).toContain('Design review  (4 people) [meeting, busy]')
+    expect(p).toContain('Deep work  (just you) [not a meeting, busy]')
+    expect(p).toContain('Free block  (just you) [not a meeting, free]')
+    expect(p).toContain('Free slot sync  (3 people) [meeting, free]')
+    expect(p).toContain('only meetings count for rules 2 and 3')
+    expect(p).toContain('a busy event takes free time for rule 1, a free event does not')
+    expect(p).toContain('The new meeting is a meeting and is busy')
+  })
+
+  it('and the engine counts them that way when it scores a time', () => {
+    const impact = whatIf(week.week, week.slots[0], { rules: week.rules })
+    const r = (rule: string) => impact.rules.find(x => x.rule === rule)!
+    // meetings: Weekly call + Design review back to back (2h); "Deep work" is not one
+    expect(r('run').before).toBe(120)
+    // busy time is 09:00-12:00 only: both free-labelled events leave 12:00-18:00 open (6h);
+    // the new meeting at 17:00 leaves 12:00-17:00 (5h)
+    expect(r('focus').before).toBe(360)
+    expect(r('focus').after).toBe(300)
   })
 })
 

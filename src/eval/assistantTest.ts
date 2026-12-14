@@ -13,6 +13,10 @@
  *   assistant            a language model, given the calendar, the three rules in words and
  *                        the same fixed events, and asked for one time or none
  *
+ * What counts as a meeting, and what takes free time, is not left to a title: every event in the
+ * prompt carries the engine's own label (`eventLabel`), so the test measures who picks the
+ * better time, not who guesses the classification.
+ *
  * The criterion is the same on both sides and the prompt words each rule the way the engine
  * measures it (`RuleResult.caused`): focus, the longest free stretch of the day falls below the
  * limit and below what it was; window, a window that had no meeting now has one; run, the
@@ -37,6 +41,7 @@
  */
 
 import type { CalendarEvent } from '../types'
+import { isFreeBlock, isMeeting } from '../eventPredicates'
 import { confirmImmovable } from '../meetingImmovability'
 import { createMemoryStorage, getStorage, setStorage } from '../storage'
 import {
@@ -148,7 +153,10 @@ const day = (date: string) => WEEKDAY[date] ?? date
 
 /** The rules, in the words an assistant is given. They say exactly what the engine measures. */
 export function describeRules(r: WhatIfRules): string[] {
-  const lines = [`Look at each day between ${r.dayStart} and ${r.dayEnd}.`]
+  const lines = [
+    `Look at each day between ${r.dayStart} and ${r.dayEnd}.`,
+    'Each event in the calendar is labelled with how the rules count it: "meeting" or "not a meeting" (only meetings count for rules 2 and 3), and "busy" or "free" (a busy event takes free time for rule 1, a free event does not). The new meeting is a meeting and is busy.',
+  ]
   if (r.minFocusMin > 0) {
     lines.push(
       `1. Keep at least one free stretch of ${hm(r.minFocusMin)} in the day. The new meeting breaks the rule if it leaves the longest free stretch shorter than that, and shorter than it was without the new meeting.`,
@@ -165,13 +173,22 @@ export function describeRules(r: WhatIfRules): string[] {
   return lines
 }
 
+/**
+ * How the engine counts an event, said out loud. The same two predicates the rules use
+ * (`isMeeting` for the no-meeting window and the runs, `isFreeBlock` for the free stretch), so
+ * nobody has to guess a classification from a title: the test is about choosing the time.
+ */
+export function eventLabel(e: CalendarEvent): string {
+  return `${isMeeting(e) ? 'meeting' : 'not a meeting'}, ${isFreeBlock(e) ? 'free' : 'busy'}`
+}
+
 export function buildAssistantPrompt(c: PreparedCase): string {
   const events = [...c.week]
     .sort((a, b) => `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`))
     .map(e => {
       const people = e.attendees.length > 1 ? `${e.attendees.length} people` : 'just you'
       const fixed = c.fixedTitles.includes(e.title) ? ' (fixed)' : ''
-      return `- ${day(e.date)} ${e.startTime}-${e.endTime}  ${e.title}  (${people})${fixed}`
+      return `- ${day(e.date)} ${e.startTime}-${e.endTime}  ${e.title}  (${people}) [${eventLabel(e)}]${fixed}`
     })
   const slots = c.slots.map((s, i) => `${i + 1}. ${day(s.date)} ${s.startTime}-${s.endTime}`)
   return [
