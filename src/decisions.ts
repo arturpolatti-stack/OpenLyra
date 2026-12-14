@@ -44,6 +44,10 @@ export interface Decision {
   said: Said
   /** The rules the slot would have broken. */
   broke: RuleName[]
+  /** The numbers behind it, so a rule can be re-proposed from what the person accepted: minutes left in the longest free stretch, minutes of the meeting run. */
+  measured?: { focus?: number; run?: number }
+  /** The no-meeting windows the slot landed in. */
+  windows?: string[]
   alerts: number
   overlaps: number
   choice: DecisionChoice
@@ -104,6 +108,20 @@ const nextId = (entries: Decision[], now: number): string => {
   return `d${now.toString(36)}-${n}`
 }
 
+function measuresOf(impact: Impact): Pick<Decision, 'measured' | 'windows'> {
+  const caused = (name: RuleName) => impact.rules.find(r => r.rule === name && r.caused)
+  const measured: NonNullable<Decision['measured']> = {}
+  const focus = caused('focus')
+  const run = caused('run')
+  const window = caused('window')
+  if (focus) measured.focus = focus.after
+  if (run) measured.run = run.after
+  return {
+    ...(Object.keys(measured).length > 0 ? { measured } : {}),
+    ...(window?.detail?.length ? { windows: [...window.detail] } : {}),
+  }
+}
+
 /** An exception only makes sense for a slot Lyra said something about. */
 const allowsException = (said: Said): boolean => said !== 'clean'
 
@@ -123,6 +141,7 @@ export function recordDecision(impact: Impact, choice: DecisionChoice, now: numb
     slot: { date: impact.slot.date, startTime: impact.slot.startTime, endTime: impact.slot.endTime },
     said: impact.verdict,
     broke: impact.rules.filter(r => r.caused).map(r => r.rule),
+    ...measuresOf(impact),
     alerts: impact.newFlags.length,
     overlaps: impact.conflicts.length,
     choice,
@@ -217,20 +236,21 @@ function loadDismissed(): Partial<Record<RuleName, number>> {
  * still hold?"; this module changes no rule.
  */
 export function rulesToRevisit(now: number = Date.now()): Array<{ rule: RuleName; count: number }> {
+  return RULES.map(rule => ({ rule, count: countedExceptions(rule, now).length })).filter(
+    r => r.count >= EXCEPTIONS_BEFORE_ASKING,
+  )
+}
+
+/**
+ * The exceptions that count towards asking about a rule: still exceptions (not corrected away), within the
+ * window, and made after the last time the person answered the question for that rule. Oldest first.
+ */
+export function countedExceptions(rule: RuleName, now: number = Date.now()): Decision[] {
   const since = now - REVISIT_WINDOW_DAYS * DAY_MS
-  const dismissed = loadDismissed()
-  const counts = new Map<RuleName, number>()
-  for (const d of load()) {
-    if (d.choice !== 'exception' || d.ts < since) continue
-    for (const rule of d.broke) {
-      if (d.ts <= (dismissed[rule] ?? -Infinity)) continue
-      counts.set(rule, (counts.get(rule) ?? 0) + 1)
-    }
-  }
-  return RULES.filter(rule => (counts.get(rule) ?? 0) >= EXCEPTIONS_BEFORE_ASKING).map(rule => ({
-    rule,
-    count: counts.get(rule)!,
-  }))
+  const answeredAt = loadDismissed()[rule] ?? -Infinity
+  return load().filter(
+    d => d.choice === 'exception' && d.ts >= since && d.ts > answeredAt && d.broke.includes(rule),
+  )
 }
 
 /** The person answered the question for this rule (kept it or changed it): do not ask again for the exceptions made so far. */

@@ -25,6 +25,7 @@ import { runCore } from './analysis'
 import { suppressReason } from './triage'
 import { getQuietedRules } from './calibration'
 import { isFreeBlock, isMeeting } from './eventPredicates'
+import { getPersonRuleOverrides } from './personRules'
 import { toMinutes, durationMinutes, timedEvents } from './time'
 
 /** The three rules the person controls. All times are local HH:MM. */
@@ -123,7 +124,7 @@ export interface Comparison {
 const SLOT_ID = '__lyra_what_if_slot__'
 
 function resolveRules(partial?: Partial<WhatIfRules>): WhatIfRules {
-  return { ...DEFAULT_WHAT_IF_RULES, ...partial }
+  return { ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides(), ...partial }
 }
 
 function slotEvent(slot: Slot): CalendarEvent {
