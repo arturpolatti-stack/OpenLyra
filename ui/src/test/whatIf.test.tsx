@@ -60,3 +60,15 @@ describe('WhatIfPanel', () => {
     expect(screen.getByRole('alert').textContent).toContain('left out')
   })
 })
+
+describe('the "One good block" sample week', () => {
+  const block = sampleWeeks.find(w => w.id === 'block')!
+
+  it('starts the panel with the story: one time that splits the block, one that fits, one in the lunch window', () => {
+    render(<WhatIfPanel events={block.events} slots={block.whatIf} />)
+    expect(screen.getByRole('status').textContent).toBe('Friday 10:00–10:30 is the cleanest option.')
+    expect(screen.getAllByText('Fits')).toHaveLength(1)
+    expect(screen.getByText('Leaves no free stretch of 2h or more in the day.')).toBeTruthy()
+    expect(screen.getByText('Lands in 12:00-13:00, which you keep free of meetings.')).toBeTruthy()
+  })
+})

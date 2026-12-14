@@ -32,9 +32,9 @@ function startingSlots(dates: string[]): SlotInput[] {
  * against the chosen week and the person's three rules. Everything runs in the
  * page; nothing is stored, sent or booked.
  */
-export function WhatIfPanel({ events }: { events: CalendarEvent[] }) {
+export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[]; slots?: SlotInput[] }) {
   const dates = useMemo(() => workWeek(events), [events])
-  const [slots, setSlots] = useState<SlotInput[]>(() => startingSlots(dates))
+  const [slots, setSlots] = useState<SlotInput[]>(() => initial ?? startingSlots(dates))
   const [minFocusMin, setMinFocus] = useState(120)
   const [maxMeetingRunMin, setMaxRun] = useState(180)
   const [keepLunch, setKeepLunch] = useState(true)

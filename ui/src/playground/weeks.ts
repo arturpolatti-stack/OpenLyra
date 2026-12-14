@@ -7,6 +7,8 @@ import type { CalendarEvent } from '@engine/rulesEngine'
 
 const MON = '2026-06-01'
 const TUE = '2026-06-02'
+const WED = '2026-06-03'
+const FRI = '2026-06-05'
 
 let seq = 0
 
@@ -47,6 +49,8 @@ export interface SampleWeek {
   label: string
   persona: string
   events: CalendarEvent[]
+  /** Times the what-if panel starts with, when the week has a story to tell. */
+  whatIf?: Array<{ date: string; startTime: string; endTime: string }>
 }
 
 export const sampleWeeks: SampleWeek[] = [
@@ -128,6 +132,27 @@ export const sampleWeeks: SampleWeek[] = [
     events: [
       meeting(MON, '10:00', '11:00', { title: 'Weekly sync' }),
       ev(TUE, '09:00', '11:00', { title: 'Writing' }),
+    ],
+  },
+  {
+    id: 'block',
+    label: 'One good block',
+    persona: 'Engineer',
+    events: [
+      meeting(WED, '09:00', '10:00', { title: 'Team sync', attendees: ['a@co.com', 'b@co.com', 'c@co.com'] }),
+      ev(WED, '12:00', '13:00', { title: 'Lunch' }),
+      meeting(WED, '14:30', '17:00', {
+        title: 'Planning session',
+        attendees: ['a@co.com', 'b@co.com', 'c@co.com'],
+      }),
+      meeting(FRI, '14:00', '15:00', { title: 'Weekly review' }),
+    ],
+    // Wednesday has one two-hour stretch (10:00-12:00). The assistant asks for 11:00 there;
+    // Friday morning is empty; 12:15 lands in the lunch window.
+    whatIf: [
+      { date: WED, startTime: '11:00', endTime: '11:30' },
+      { date: FRI, startTime: '10:00', endTime: '10:30' },
+      { date: WED, startTime: '12:15', endTime: '12:45' },
     ],
   },
 ]

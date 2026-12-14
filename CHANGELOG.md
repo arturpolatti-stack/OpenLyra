@@ -11,6 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - ui: the playground's fonts are bundled (`@fontsource`, Latin subset) instead of loaded from Google Fonts: no third-party request when it opens.
 
 ### Added
+- ui: a sample week, "One good block", for the what-if panel: Wednesday has one two-hour free stretch; the panel starts with a time that splits it, a Friday time that fits, and one in the lunch window. A sample week can now set the times the panel starts with.
 - `describeImpact` / `describeComparison`: the what-if result in words ("Wednesday 11:00–11:30 works, at a price. Leaves no free stretch of 2h or more in the day."), in English and Portuguese. The wording is an optional `Copy.whatIf`; a catalog without it gets English. `RuleResult` now carries the `limit` it was measured against. This text names the person's events: it is for them, not for an outside assistant (use `toShareable`).
 - ui: `SlotComparison` and a "What if the meeting goes here?" panel in the playground: three candidate times against the chosen week and three editable rules, best first. Nothing is stored, sent or booked.
 - `toShareable(compareSlots(...))`: what an outside assistant may be told about candidate slots. Each slot gets `free`, `costs` or `blocked` and the minutes of focus it would cost; no titles, ids, alert text or rule names. Built from an allow-list, so a field added to the full result stays private until added on purpose. `mayBook` is always `false`: seeing the result is never permission to book or move anything.
