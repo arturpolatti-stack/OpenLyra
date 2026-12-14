@@ -2,6 +2,8 @@ import { analyzeWeek, type CalendarEvent, type WeekAnalysis } from '@engine/rule
 import { createMemoryStorage, setStorage } from '@engine/storage'
 import { getQuietedRules, recordInsightFeedback, type InsightVerdict } from '@engine/calibration'
 import type { RuleId } from '@engine/rulesEngine'
+import { compareSlots, type Slot, type WhatIfRules } from '@engine/whatIf'
+import { describeComparison, type ComparisonText } from '@engine/whatIfText'
 
 /**
  * The engine learns from what it sees (immovable meetings, corrections).
@@ -37,4 +39,29 @@ export function analyzeCalibrated(
   setStorage(createMemoryStorage())
   for (const f of feedback) recordInsightFeedback(f.ruleId, f.verdict)
   return { analysis: analyzeWeek(events), quieted: [...getQuietedRules()] }
+}
+
+export type SlotInput = Slot
+
+export interface SlotComparisonResult {
+  comparison: ComparisonText
+  /** Rows left out because their end is not after their start. */
+  skipped: number
+}
+
+/**
+ * The what-if panel's run. Same rule as analyzeFresh: a fresh in-memory store, so
+ * the comparison reads nothing the page has learned and writes nothing anywhere.
+ */
+export function compareFresh(
+  events: CalendarEvent[],
+  slots: readonly Slot[],
+  rules: Partial<WhatIfRules> = {},
+): SlotComparisonResult {
+  setStorage(createMemoryStorage())
+  const valid = slots.filter(s => s.date && s.startTime && s.endTime && s.endTime > s.startTime)
+  return {
+    comparison: describeComparison(compareSlots(events, valid, { rules })),
+    skipped: slots.length - valid.length,
+  }
 }

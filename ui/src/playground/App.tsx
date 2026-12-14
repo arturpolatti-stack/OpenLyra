@@ -22,6 +22,7 @@ import { stagger } from '../lib/stagger'
 import { analyzeCalibrated, analyzeFresh, type FeedbackEntry } from './analyze'
 import { ruleLabel } from '../lib/rules'
 import { sampleWeeks } from './weeks'
+import { WhatIfPanel } from './WhatIfPanel'
 
 type Speed = 1 | 4
 
@@ -175,6 +176,8 @@ export function App() {
             </aside>
           </div>
         </section>
+
+        <WhatIfPanel key={week.id} events={week.events} />
 
         <Gallery />
         <Tokens />

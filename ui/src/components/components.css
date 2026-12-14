@@ -687,3 +687,45 @@
   margin: 0;
   min-height: 1.4em;
 }
+
+/* ── SlotComparison ─────────────────────────────────────────────────────── */
+.ly-slots__summary {
+  margin: 0 0 12px;
+  font-weight: 600;
+}
+.ly-slots__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ly-slot {
+  padding: 14px 16px;
+}
+.ly-slot__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ly-slot__time {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9rem;
+}
+.ly-slot__headline {
+  margin: 8px 0 0;
+}
+.ly-slot__reasons,
+.ly-slot__clears {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 0.9rem;
+}
+.ly-slot__clears {
+  opacity: 0.8;
+}
+.ly-slot[data-verdict='blocked'] .ly-slot__time {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}

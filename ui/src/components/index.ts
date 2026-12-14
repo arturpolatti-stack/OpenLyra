@@ -8,4 +8,5 @@ export { FixAction, fixReducer, type FixActionProps, type FixPhase } from './Fix
 export { InsightCard, type InsightCardProps } from './InsightCard'
 export { QuietState, type QuietStateProps } from './QuietState'
 export { RuleEyebrow, type RuleEyebrowProps } from './RuleEyebrow'
+export { SlotComparison, type SlotComparisonProps } from './SlotComparison'
 export { WhyList, type WhyListProps } from './WhyList'

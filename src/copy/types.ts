@@ -173,12 +173,31 @@ export interface FlagCopy {
   }
 }
 
+/** Wording for the what-if comparison (`describeComparison`). */
+export interface WhatIfCopy {
+  slot(day: string, start: string, end: string): string
+  status: { clean: string; costly: string; blocked: string }
+  headline: { clean(slot: string): string; costly(slot: string): string; blocked(slot: string): string }
+  reasons: {
+    noFreeStretch(minutes: string): string
+    focusShrinks(before: string, after: string, minutes: string): string
+    window(range: string): string
+    run(total: string, limit: string): string
+    overlapMovable(title: string, start: string, end: string): string
+    overlapFixed(title: string, start: string, end: string): string
+    clears(title: string): string
+  }
+  comparison: { best(slot: string): string; leastBad(slot: string): string; none: string; empty: string }
+}
+
 export interface Copy {
   /** BCP 47 tag of the catalog, e.g. `en` or `pt-BR`. */
   locale: string
   /** Long weekday name for a YYYY-MM-DD date. */
   dayLabel(date: string): string
   flags: FlagCopy
+  /** Optional: a catalog without it gets the English what-if wording. */
+  whatIf?: WhatIfCopy
   eventClassLabels: Record<EventClass, string>
   suggestions: {
     genericTitle: string

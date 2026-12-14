@@ -14,6 +14,8 @@ describe('public API', () => {
       'confirmImmovable',
       'createMemoryStorage',
       'deleteImmovabilityDataFromBackend',
+      'describeComparison',
+      'describeImpact',
       'getConfig',
       'getImmovableList',
       'getInvitePrompt',
