@@ -177,7 +177,7 @@ export function App() {
           </div>
         </section>
 
-        <WhatIfPanel key={week.id} events={week.events} />
+        <WhatIfPanel key={week.id} events={week.events} slots={week.whatIf} />
 
         <Gallery />
         <Tokens />
