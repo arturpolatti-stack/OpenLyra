@@ -49,6 +49,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
   listed and left for a separate change.
 
 ### Fixed
+- Assistant test (test code only): each event in the assistant's prompt now carries the engine's own label (`[meeting, busy]`, `[not a meeting, free]`, ...), computed with the predicates the rules use, so a solo "Weekly call" counts as a meeting and a free block takes no free time for the assistant as it does for Lyra. The prompt explains the labels.
 - Assistant test (test code only): an answer is read only if it is one JSON object whose `choice` is a whole number in the list or `null`; `{"choice":1.5}` used to be read as 1 and `{"choice":nullish}` as none, and prose around the JSON, `none` and `choice: none` are now unreadable too. The run rule in the assistant's prompt now says what the engine measures (the day's longest run over the limit and longer than it was), so lengthening a run that is not the longest no longer counts on one side only.
 - A day with double booking was counted as a heavy day, so three double-booked days made the week
   look collapsed (`bad_week_shape` critical). Heavy now means a lot of work.
