@@ -324,27 +324,41 @@ so **none of the three is an unseen set any more**. The next honest number needs
 written by someone else, or at least by the same person without the engine in front of them.
 
 
-## Batch 5 and the model head-to-head (not run yet)
-
-Batch 4 is spent: its misses were read to decide the tie rule, so it is a regression set now.
-The next honest number needs **a batch 5 written by someone who has not read the keyword lists**,
-or real titles with their owners' permission. Rules for it: 80+ titles, shorthand, names, brands,
-typos and mixed languages like a real calendar, labelled with the class a person would pick;
-saved as `holdout5.ts` in the same row format and run **once, before any change**, to record
-the baseline. Add it to `HOLDOUTS` in `classifier.eval.test.ts` only after that run.
+## The model head-to-head (not run yet)
 
 `llmCompare.ts` answers the question the keyword work cannot: on titles nobody tuned for, how much
 does the engine give up against asking a model? It sends the same rows (title, attendees, time)
 and scores both on the same labels, including which rows only one of them got right. The pieces
-are tested with a fake model; the live run is opt-in and needs a key and a model id:
+are tested with a fake model; the live runs are opt-in, need a key and a model id, and the key
+stays on the machine that runs them:
 
 ```bash
 ANTHROPIC_API_KEY=... LLM_MODEL=<model id> npx vitest run src/eval/llm.eval.test.ts
 ```
 
-Read the result for what it is: a model will usually win on recall, and the engine on being
-local, free, instant and silent when unsure. The number to look at is the confident-mistake rate
-of each, not accuracy alone.
+That one runs on batch 4, which is spent (its misses were read to decide the tie rule).
+
+### Batch 5, two comparisons
+
+Batch 5 (`holdout5.ts`) is labelled with the owner's 10 classes, not the engine's 8, so
+`llmBatch5.ts` runs it two ways:
+
+1. **Roles.** The model picks from the engine's 8 classes and is scored next to the classifier on
+   the 5 labels that have an engine class of the same meaning (50 titles, neutral slot: 0
+   attendees, 10:00-11:00). Same rows, same labels. Read the confident-mistake rate of each, not
+   accuracy alone.
+2. **Domains.** The model picks from the owner's 10 labels. The engine cannot answer these, so this
+   only shows what a model would do with that taxonomy, label by label.
+
+```bash
+ANTHROPIC_API_KEY=... LLM_MODEL=<model id> npx vitest run src/eval/llmBatch5.eval.test.ts
+```
+
+It sends the 100 synthetic batch 5 titles (no names, companies or places) to the model. This is an
+eval run by whoever holds the key; it is not the product, and the product's consent switches do not
+apply to it. A model will usually win on recall, and the engine on being local, free, instant and
+silent when unsure. Batch 5 is already spent for any vocabulary change, because its titles and
+labels have been read; the next honest number needs a batch 6.
 
 # Calibration simulation
 
