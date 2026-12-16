@@ -39,8 +39,13 @@ const wording = (copy: Copy): WhatIfCopy => copy.whatIf ?? EN_COPY.whatIf!
 
 export function describeImpact(impact: Impact, copy: Copy = EN_COPY): ImpactText {
   const w = wording(copy)
-  const { date, startTime, endTime } = impact.slot
-  const slot = w.slot(copy.dayLabel(date), startTime, endTime)
+  const { date, endDate, startTime, endTime } = impact.slot
+  // Past midnight, the end names its own day: "Tue 23:00–Wed 01:00".
+  const slot = w.slot(
+    copy.dayLabel(date),
+    startTime,
+    endDate ? `${copy.dayLabel(endDate)} ${endTime}` : endTime,
+  )
   const reasons: string[] = []
 
   for (const rule of impact.rules) {
