@@ -7,6 +7,7 @@ import type { WeekPreScan } from './calendarPreScan'
 import type { Copy } from './copy'
 import { runCore } from './analysis'
 import { buildPendingInviteInsight } from './insights'
+import { isPendingInvite } from './eventPredicates'
 
 /**
  * Pending-invite simulation wrapper around the core engine.
@@ -20,8 +21,8 @@ import { buildPendingInviteInsight } from './insights'
  *    higher truth. Materially-same baseline and hypothetical → silence.
  */
 export function runAnalysis(rawEvents: CalendarEvent[], preScan: WeekPreScan, copy: Copy): WeekAnalysis {
-  const pending = rawEvents.filter(e => e.isPending === true)
-  const confirmed = rawEvents.filter(e => e.isPending !== true)
+  const pending = rawEvents.filter(isPendingInvite)
+  const confirmed = rawEvents.filter(e => !isPendingInvite(e))
 
   const baseline = runCore(confirmed, preScan, true, copy)
   if (pending.length === 0) return baseline

@@ -24,7 +24,7 @@ import { preScanWeek } from './calendarPreScan'
 import { runCore } from './analysis'
 import { suppressReason } from './triage'
 import { getQuietedRules } from './calibration'
-import { isAwayDay, isFreeBlock, isMeeting } from './eventPredicates'
+import { isAwayDay, isFreeBlock, isMeeting, isPendingInvite } from './eventPredicates'
 import { getPersonRuleOverrides } from './personRules'
 import { toMinutes, durationMinutes, timedEvents } from './time'
 
@@ -84,6 +84,8 @@ export interface Overlap {
   movable: boolean
   /** The whole day is marked away (out of office, holiday): `startTime`-`endTime` is the whole day. */
   allDay?: boolean
+  /** An invite the person has not answered: overlapping it costs, but never blocks. */
+  pending?: boolean
 }
 
 export interface FlagChange {
@@ -292,6 +294,7 @@ function analyze(events: CalendarEvent[], copy: Copy): WeekAnalysis {
 function impactOf(
   slot: Slot,
   events: CalendarEvent[],
+  pendingEvents: CalendarEvent[],
   baseline: WeekAnalysis,
   rules: WhatIfRules,
   copy: Copy,
@@ -332,6 +335,22 @@ function impactOf(
     }
   }
 
+  // An unanswered invite is not part of the week yet, so it takes no part in the rules above;
+  // but putting something on top of it is still a cost, never a block.
+  for (const e of pendingEvents) {
+    if (e.date !== slot.date || e.isAllDay || isFreeBlock(e)) continue
+    if (toMinutes(e.startTime) < end && toMinutes(e.endTime) > start) {
+      conflicts.push({
+        id: e.id,
+        title: e.title,
+        startTime: e.startTime,
+        endTime: e.endTime,
+        movable: true,
+        pending: true,
+      })
+    }
+  }
+
   const { newFlags, clearedFlags } = diffFlags(baseline, after)
   const focus = results.find(r => r.rule === 'focus')!
   const cost = {
@@ -357,22 +376,24 @@ function impactOf(
 
 function prepare(week: CalendarEvent[], options: WhatIfOptions) {
   const copy = options.copy ?? EN_COPY
-  const events = sanitizeEvents(week)
-  return { copy, events, rules: resolveRules(options.rules), baseline: analyze(events, copy) }
+  const all = sanitizeEvents(week)
+  const events = all.filter(e => !isPendingInvite(e))
+  const pendingEvents = all.filter(isPendingInvite)
+  return { copy, events, pendingEvents, rules: resolveRules(options.rules), baseline: analyze(events, copy) }
 }
 
 /** What the day looks like with this slot, compared with without it. */
 export function whatIf(week: CalendarEvent[], slot: Slot, options: WhatIfOptions = {}): Impact {
-  const { copy, events, rules, baseline } = prepare(week, options)
-  return impactOf(slot, events, baseline, rules, copy)
+  const { copy, events, pendingEvents, rules, baseline } = prepare(week, options)
+  return impactOf(slot, events, pendingEvents, baseline, rules, copy)
 }
 
 const VERDICT_ORDER = { clean: 0, costly: 1, blocked: 2 } as const
 
 /** Several slots, best first. `best` is null when none of them is clean. */
 export function compareSlots(week: CalendarEvent[], slots: Slot[], options: WhatIfOptions = {}): Comparison {
-  const { copy, events, rules, baseline } = prepare(week, options)
-  const impacts = slots.map(s => impactOf(s, events, baseline, rules, copy))
+  const { copy, events, pendingEvents, rules, baseline } = prepare(week, options)
+  const impacts = slots.map(s => impactOf(s, events, pendingEvents, baseline, rules, copy))
   const ranked = impacts
     .map((impact, index) => ({ impact, index }))
     .sort((x, y) => {
