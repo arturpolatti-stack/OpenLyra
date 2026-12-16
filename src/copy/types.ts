@@ -185,6 +185,8 @@ export interface WhatIfCopy {
     run(total: string, limit: string): string
     overlapMovable(title: string, start: string, end: string): string
     overlapFixed(title: string, start: string, end: string): string
+    /** The day is marked away by an all-day event. Optional: a catalog without it gets English. */
+    awayDay?(title: string): string
     clears(title: string): string
   }
   comparison: { best(slot: string): string; leastBad(slot: string): string; none: string; empty: string }

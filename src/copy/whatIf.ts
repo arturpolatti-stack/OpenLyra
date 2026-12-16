@@ -22,6 +22,7 @@ export const EN_WHAT_IF_COPY: WhatIfCopy = {
     run: (total, limit) => `Makes ${total} of meetings with no real break (your limit: ${limit}).`,
     overlapMovable: (title, start, end) => `Overlaps "${title}" (${start}–${end}). You could move that one.`,
     overlapFixed: (title, start, end) => `Overlaps "${title}" (${start}–${end}), which you treat as fixed.`,
+    awayDay: title => `"${title}" marks the whole day as away.`,
     clears: title => `Clears: ${title}.`,
   },
   comparison: {
@@ -48,6 +49,7 @@ export const PT_BR_WHAT_IF_COPY: WhatIfCopy = {
     run: (total, limit) => `Forma ${total} de reuniões sem pausa de verdade (seu limite: ${limit}).`,
     overlapMovable: (title, start, end) => `Sobrepõe "${title}" (${start}–${end}). Esse você pode mover.`,
     overlapFixed: (title, start, end) => `Sobrepõe "${title}" (${start}–${end}), que você trata como fixo.`,
+    awayDay: title => `"${title}" marca o dia inteiro como ausência.`,
     clears: title => `Resolve: ${title}.`,
   },
   comparison: {

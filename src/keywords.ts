@@ -90,6 +90,39 @@ export const LIFE_KEYWORDS = [
   'family',
 ]
 
+/**
+ * Titles of all-day events that mark the person as away: nobody should be proposed a meeting
+ * that day. Other all-day events (a birthday, a sprint, a deadline) do not.
+ */
+export const AWAY_DAY_KEYWORDS = [
+  'out of office',
+  'out-of-office',
+  'ooo',
+  'out sick',
+  'sick day',
+  'sick leave',
+  'vacation',
+  'holiday',
+  'pto',
+  'day off',
+  'days off',
+  'time off',
+  'offline',
+  'detox',
+  'unplugged',
+  'férias',
+  'ferias',
+  'feriado',
+  'folga',
+  'recesso',
+  'licença',
+  'licenca',
+  'atestado',
+  'ausente',
+  'fora do escritório',
+  'fora do escritorio',
+]
+
 export const FREE_KEYWORDS = ['free', 'livre', 'disponível', 'disponivel', 'bloqueio', 'blocked']
 export const MEETING_KEYWORDS = [
   'reunião',
