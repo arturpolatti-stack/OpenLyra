@@ -40,6 +40,8 @@ export interface WhatIfRules {
   /** Rule 3: meetings with less than `runGapMin` between them count as one run; a run may not exceed this many minutes of meeting. */
   maxMeetingRunMin: number
   runGapMin: number
+  /** The days the person works, 0 = Sunday … 6 = Saturday. A slot on another day is a cost, not a block. */
+  workDays: number[]
 }
 
 export const DEFAULT_WHAT_IF_RULES: WhatIfRules = {
@@ -49,6 +51,7 @@ export const DEFAULT_WHAT_IF_RULES: WhatIfRules = {
   noMeetingWindows: [{ start: '12:00', end: '13:00' }],
   maxMeetingRunMin: 180,
   runGapMin: 10,
+  workDays: [1, 2, 3, 4, 5],
 }
 
 export interface Slot {
@@ -115,7 +118,11 @@ export interface Impact {
     newWarnings: number
     conflicts: number
     lostFocusMin: number
+    /** 1 for each of: outside the person's working hours, on a day they do not work. */
+    offHours: number
   }
+  /** Where the slot sits against the person's working time. Soft: it makes the slot `costly`, never `blocked`. */
+  offHours: { outsideHours: boolean; nonWorkDay: boolean }
 }
 
 export interface WhatIfOptions {
@@ -411,6 +418,14 @@ function impactOf(
   }
   const focusStretches = days.reduce((a, d) => (loss(d) > loss(a) ? d : a)).focusStretches
 
+  const offHours = {
+    outsideHours: pieces.some(
+      p =>
+        toMinutes(p.startTime) < toMinutes(rules.dayStart) || toMinutes(p.endTime) > toMinutes(rules.dayEnd),
+    ),
+    nonWorkDay: pieces.some(p => !rules.workDays.includes(new Date(`${p.date}T00:00:00Z`).getUTCDay())),
+  }
+
   const { newFlags, clearedFlags } = diffFlags(baseline, after)
   const cost = {
     rulesBroken: results.filter(r => r.caused).length,
@@ -418,9 +433,15 @@ function impactOf(
     newWarnings: newFlags.filter(f => f.flag.severity === 'warning').length,
     conflicts: conflicts.length,
     lostFocusMin: days.reduce((sum, d) => sum + loss(d), 0),
+    offHours: Number(offHours.outsideHours) + Number(offHours.nonWorkDay),
   }
   const blocked = conflicts.some(c => !c.movable)
-  const costly = cost.rulesBroken > 0 || cost.newCritical > 0 || cost.newWarnings > 0 || cost.conflicts > 0
+  const costly =
+    cost.rulesBroken > 0 ||
+    cost.newCritical > 0 ||
+    cost.newWarnings > 0 ||
+    cost.conflicts > 0 ||
+    cost.offHours > 0
   return {
     slot,
     verdict: blocked ? 'blocked' : costly ? 'costly' : 'clean',
@@ -430,6 +451,7 @@ function impactOf(
     clearedFlags,
     focusStretches,
     cost,
+    offHours,
   }
 }
 
@@ -463,6 +485,7 @@ export function compareSlots(week: CalendarEvent[], slots: Slot[], options: What
         a.cost.rulesBroken - b.cost.rulesBroken ||
         a.cost.newCritical - b.cost.newCritical ||
         a.cost.conflicts - b.cost.conflicts ||
+        a.cost.offHours - b.cost.offHours ||
         a.cost.newWarnings - b.cost.newWarnings ||
         a.cost.lostFocusMin - b.cost.lostFocusMin ||
         x.index - y.index // otherwise the order given

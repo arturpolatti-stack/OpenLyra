@@ -38,6 +38,13 @@ function clean(input: unknown): Partial<WhatIfRules> {
   if (isMinutes(r.minFocusMin)) out.minFocusMin = r.minFocusMin
   if (isMinutes(r.maxMeetingRunMin)) out.maxMeetingRunMin = r.maxMeetingRunMin
   if (isMinutes(r.runGapMin)) out.runGapMin = r.runGapMin
+  if (
+    Array.isArray(r.workDays) &&
+    r.workDays.length > 0 &&
+    r.workDays.every(d => Number.isInteger(d) && d >= 0 && d <= 6)
+  ) {
+    out.workDays = [...new Set(r.workDays as number[])].sort((a, b) => a - b)
+  }
   if (Array.isArray(r.noMeetingWindows) && r.noMeetingWindows.every(isWindow)) {
     out.noMeetingWindows = r.noMeetingWindows.map(w => ({ start: w.start, end: w.end }))
   }
