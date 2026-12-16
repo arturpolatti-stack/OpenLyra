@@ -12,6 +12,7 @@
 
 import { EN_COPY, type Copy } from './copy'
 import type { WhatIfCopy } from './copy/types'
+import { EN_WHAT_IF_COPY } from './copy/whatIf'
 import type { Comparison, Impact } from './whatIf'
 import { formatDuration } from './time'
 
@@ -59,7 +60,9 @@ export function describeImpact(impact: Impact, copy: Copy = EN_COPY): ImpactText
   }
   for (const c of impact.conflicts) {
     reasons.push(
-      (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
+      c.allDay
+        ? (w.reasons.awayDay ?? EN_WHAT_IF_COPY.reasons.awayDay!)(c.title)
+        : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
     )
   }
   // An alert the slot creates is already a sentence in the person's language.

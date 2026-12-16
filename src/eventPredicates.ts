@@ -9,6 +9,7 @@ import {
   CONTEXTUAL_STAKES_KEYWORDS,
   LIFE_KEYWORDS,
   PREP_KEYWORDS,
+  AWAY_DAY_KEYWORDS,
   FREE_KEYWORDS,
   MEETING_KEYWORDS,
 } from './keywords'
@@ -66,6 +67,18 @@ export function isLifeEvent(event: CalendarEvent): boolean {
 export function isFreeBlock(event: CalendarEvent): boolean {
   const t = event.title.toLowerCase()
   return hasWholeWord(t, FREE_KEYWORDS)
+}
+
+/**
+ * An all-day event that says the person is away (out of office, holiday, vacation, offline):
+ * no meeting should be proposed that day. Judged by the calendar's own type when it has one,
+ * by the title otherwise. A declined event never reaches here (it is dropped on the way in).
+ */
+export function isAwayDay(event: CalendarEvent): boolean {
+  if (!event.isAllDay) return false
+  if (event.eventType === 'outOfOffice') return true
+  if (event.eventType !== undefined && event.eventType !== 'default') return false // a birthday is not an absence
+  return hasKeyword(event.title.toLowerCase(), AWAY_DAY_KEYWORDS)
 }
 
 export function isMeeting(event: CalendarEvent): boolean {

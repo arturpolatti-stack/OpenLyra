@@ -74,6 +74,8 @@ export interface CalendarEvent {
    * Local date the event ends on, YYYY-MM-DD. Omit for events that start and end
    * the same day (an `endTime` before `startTime` is then read as ending the next
    * day). When it is after `date`, the event is split into one piece per day.
+   * For an all-day event it is the last day, inclusive (a host that reads Google Calendar,
+   * whose all-day end date is exclusive, sends the day before it), and it is not split.
    */
   endDate?: string
   location: string | null
@@ -81,6 +83,11 @@ export interface CalendarEvent {
   /** Everyone invited, including the person themselves. */
   attendees: string[]
   isAllDay?: boolean
+  /**
+   * What the calendar says this event is, when it says. `outOfOffice` (Google's type) marks
+   * the person as away; the other values are carried as they come and read as ordinary events.
+   */
+  eventType?: 'default' | 'outOfOffice' | 'focusTime' | 'workingLocation' | 'birthday' | 'fromGmail'
   nature?: EventNature
 
   // ── Structural reschedulability signals (optional; mapped from Google Calendar) ──

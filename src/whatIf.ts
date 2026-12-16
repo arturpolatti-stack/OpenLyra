@@ -24,7 +24,7 @@ import { preScanWeek } from './calendarPreScan'
 import { runCore } from './analysis'
 import { suppressReason } from './triage'
 import { getQuietedRules } from './calibration'
-import { isFreeBlock, isMeeting } from './eventPredicates'
+import { isAwayDay, isFreeBlock, isMeeting } from './eventPredicates'
 import { getPersonRuleOverrides } from './personRules'
 import { toMinutes, durationMinutes, timedEvents } from './time'
 
@@ -82,6 +82,8 @@ export interface Overlap {
   endTime: string
   /** False when the engine reads the event as fixed (a recurring or large meeting, a learned one). */
   movable: boolean
+  /** The whole day is marked away (out of office, holiday): `startTime`-`endTime` is the whole day. */
+  allDay?: boolean
 }
 
 export interface FlagChange {
@@ -314,6 +316,21 @@ function impactOf(
       endTime: e.endTime,
       movable: !immovable.has(e.id),
     }))
+
+  // A day marked away (out of office, holiday, offline) takes the slot out of the running, whatever the hour.
+  for (const e of events) {
+    const lastDay = typeof e.endDate === 'string' && e.endDate > e.date ? e.endDate : e.date
+    if (isAwayDay(e) && e.date <= slot.date && slot.date <= lastDay) {
+      conflicts.push({
+        id: e.id,
+        title: e.title,
+        startTime: '00:00',
+        endTime: '24:00',
+        movable: false,
+        allDay: true,
+      })
+    }
+  }
 
   const { newFlags, clearedFlags } = diffFlags(baseline, after)
   const focus = results.find(r => r.rule === 'focus')!
