@@ -20,6 +20,8 @@ export type ShareableStatus = 'free' | 'costs' | 'blocked'
 
 export interface ShareableSlot {
   date: string
+  /** Only for a slot that runs past midnight: the next day. */
+  endDate?: string
   startTime: string
   endTime: string
   status: ShareableStatus
@@ -44,8 +46,13 @@ const STATUS: Record<Impact['verdict'], ShareableStatus> = {
   blocked: 'blocked',
 }
 
-function pick(slot: Slot): Pick<Slot, 'date' | 'startTime' | 'endTime'> {
-  return { date: slot.date, startTime: slot.startTime, endTime: slot.endTime }
+function pick(slot: Slot): Pick<Slot, 'date' | 'endDate' | 'startTime' | 'endTime'> {
+  return {
+    date: slot.date,
+    ...(slot.endDate ? { endDate: slot.endDate } : {}),
+    startTime: slot.startTime,
+    endTime: slot.endTime,
+  }
 }
 
 export function toShareableSlot(impact: Impact): ShareableSlot {

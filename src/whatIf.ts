@@ -53,6 +53,11 @@ export const DEFAULT_WHAT_IF_RULES: WhatIfRules = {
 
 export interface Slot {
   date: string
+  /**
+   * Only for a slot that runs past midnight: the next day's date, with `endTime` on that day
+   * (23:00 → 01:00 is `date` D, `endDate` D+1, `endTime` '01:00'). Without it, the slot ends the same day.
+   */
+  endDate?: string
   startTime: string
   endTime: string
   /** Shown back to the person only. Defaults to "Proposed meeting". */
@@ -156,6 +161,30 @@ function validSlot(slot: Slot): CalendarEvent[] {
     )
   }
   return events
+}
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+/** The slot as same-day pieces: one, or two when it runs past midnight into the next day. */
+function slotPieces(slot: Slot): Slot[] {
+  if (slot.endDate === undefined) return [slot]
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(slot.date) ||
+    Number.isNaN(Date.parse(slot.date)) ||
+    slot.endDate !== nextDay(slot.date)
+  ) {
+    throw new RangeError('whatIf: endDate must be the day right after date')
+  }
+  const { endDate, ...rest } = slot
+  if (toMinutes(slot.endTime) === 0) return [{ ...rest, endTime: '24:00' }] // ends exactly at midnight
+  return [
+    { ...rest, endTime: '24:00' },
+    { ...rest, date: endDate, startTime: '00:00' },
+  ]
 }
 
 // ── rule measurements ───────────────────────────────────────────────────────
@@ -291,17 +320,15 @@ function analyze(events: CalendarEvent[], copy: Copy): WeekAnalysis {
   return runCore(events, preScanWeek(events), false, copy)
 }
 
-function impactOf(
+/** What one same-day piece of the slot does to its day: the three rules and the overlaps. */
+function dayImpact(
   slot: Slot,
   events: CalendarEvent[],
   pendingEvents: CalendarEvent[],
+  withSlot: CalendarEvent[],
   baseline: WeekAnalysis,
   rules: WhatIfRules,
-  copy: Copy,
-): Impact {
-  const withSlot = [...events, ...validSlot(slot)]
-  const after = analyze(withSlot, copy)
-
+) {
   const dayBefore = events.filter(e => e.date === slot.date)
   const dayAfter = withSlot.filter(e => e.date === slot.date)
   const { results, focusStretches } = measureRules(dayBefore, dayAfter, rules)
@@ -351,14 +378,46 @@ function impactOf(
     }
   }
 
+  return { results, focusStretches, conflicts }
+}
+
+function impactOf(
+  slot: Slot,
+  events: CalendarEvent[],
+  pendingEvents: CalendarEvent[],
+  baseline: WeekAnalysis,
+  rules: WhatIfRules,
+  copy: Copy,
+): Impact {
+  const pieces = slotPieces(slot)
+  const withSlot = [...events, ...pieces.flatMap(validSlot)]
+  const after = analyze(withSlot, copy)
+  const days = pieces.map(piece => dayImpact(piece, events, pendingEvents, withSlot, baseline, rules))
+
+  // A slot over midnight is judged on both days: a rule is caused if either day caused it.
+  const results: RuleResult[] = days[0].results.map((first, index) => {
+    const each = days.map(d => d.results[index])
+    const worst = each.find(r => r.caused) ?? first
+    const detail = each.flatMap(r => r.detail ?? [])
+    return { ...worst, caused: each.some(r => r.caused), ...(detail.length > 0 ? { detail } : {}) }
+  })
+  const seen = new Set<string>()
+  const conflicts = days
+    .flatMap(d => d.conflicts)
+    .filter(c => (seen.has(c.id) ? false : (seen.add(c.id), true)))
+  const loss = (d: (typeof days)[number]) => {
+    const f = d.results.find(r => r.rule === 'focus')!
+    return Math.max(0, f.before - f.after)
+  }
+  const focusStretches = days.reduce((a, d) => (loss(d) > loss(a) ? d : a)).focusStretches
+
   const { newFlags, clearedFlags } = diffFlags(baseline, after)
-  const focus = results.find(r => r.rule === 'focus')!
   const cost = {
     rulesBroken: results.filter(r => r.caused).length,
     newCritical: newFlags.filter(f => f.flag.severity === 'critical').length,
     newWarnings: newFlags.filter(f => f.flag.severity === 'warning').length,
     conflicts: conflicts.length,
-    lostFocusMin: Math.max(0, focus.before - focus.after),
+    lostFocusMin: days.reduce((sum, d) => sum + loss(d), 0),
   }
   const blocked = conflicts.some(c => !c.movable)
   const costly = cost.rulesBroken > 0 || cost.newCritical > 0 || cost.newWarnings > 0 || cost.conflicts > 0
