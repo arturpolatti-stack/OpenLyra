@@ -304,8 +304,9 @@ function impactOf(
   const immovable = new Set(baseline.immovableIds)
   const start = toMinutes(slot.startTime)
   const end = toMinutes(slot.endTime)
+  // A free block ("Free", "Bloqueio") is time the person keeps open: it takes no free time above, so it is not an overlap either.
   const conflicts: Overlap[] = timedEvents(dayBefore)
-    .filter(e => toMinutes(e.startTime) < end && toMinutes(e.endTime) > start)
+    .filter(e => !isFreeBlock(e) && toMinutes(e.startTime) < end && toMinutes(e.endTime) > start)
     .map(e => ({
       id: e.id,
       title: e.title,

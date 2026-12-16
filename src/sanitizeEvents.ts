@@ -3,6 +3,8 @@
  *
  * - Events with malformed dates or times are dropped (they would otherwise
  *   produce NaN minutes and silently disable every rule).
+ * - Events the person declined (`selfResponseStatus: 'declined'`) are dropped: they are not
+ *   attending, so such an event takes no time, makes no overlap and adds no load.
  * - Events that cross midnight are split into one piece per day, so each day
  *   carries only the load that falls on it and durations are never negative.
  *   The first piece ends at `24:00`, middle days run `00:00` to `24:00`, and
@@ -121,6 +123,7 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   for (const e of events) {
     if (!e || typeof e.id !== 'string' || typeof e.title !== 'string') continue
     if (!isValidDate(e.date)) continue
+    if (e.selfResponseStatus === 'declined') continue
     const base: CalendarEvent = {
       ...e,
       attendees: Array.isArray(e.attendees) ? e.attendees.filter(a => typeof a === 'string') : [],
