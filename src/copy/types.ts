@@ -187,6 +187,8 @@ export interface WhatIfCopy {
     overlapFixed(title: string, start: string, end: string): string
     /** The day is marked away by an all-day event. Optional: a catalog without it gets English. */
     awayDay?(title: string): string
+    /** The slot lands on an invite not yet answered. Optional: a catalog without it gets English. */
+    pendingOverlap?(title: string, start: string, end: string): string
     clears(title: string): string
   }
   comparison: { best(slot: string): string; leastBad(slot: string): string; none: string; empty: string }

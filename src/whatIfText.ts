@@ -62,7 +62,13 @@ export function describeImpact(impact: Impact, copy: Copy = EN_COPY): ImpactText
     reasons.push(
       c.allDay
         ? (w.reasons.awayDay ?? EN_WHAT_IF_COPY.reasons.awayDay!)(c.title)
-        : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
+        : c.pending
+          ? (w.reasons.pendingOverlap ?? EN_WHAT_IF_COPY.reasons.pendingOverlap!)(
+              c.title,
+              c.startTime,
+              c.endTime,
+            )
+          : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
     )
   }
   // An alert the slot creates is already a sentence in the person's language.

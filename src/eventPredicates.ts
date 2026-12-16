@@ -81,6 +81,14 @@ export function isAwayDay(event: CalendarEvent): boolean {
   return hasKeyword(event.title.toLowerCase(), AWAY_DAY_KEYWORDS)
 }
 
+/**
+ * An invite the person has not answered. Not yet accepted = not yet real: it does not enter the
+ * week's rules or alerts. `tentative` ("maybe") is an answer, so it stays real.
+ */
+export function isPendingInvite(event: CalendarEvent): boolean {
+  return event.isPending === true || event.selfResponseStatus === 'needsAction'
+}
+
 export function isMeeting(event: CalendarEvent): boolean {
   if (event.attendees.length > 1) return true
   const t = event.title.toLowerCase()
