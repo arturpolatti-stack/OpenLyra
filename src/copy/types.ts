@@ -192,6 +192,8 @@ export interface WhatIfCopy {
     outsideHours?(start: string, end: string): string
     /** The slot is on a day the person does not work. Optional: a catalog without it gets English. */
     nonWorkDay?(day: string): string
+    /** The slot falls inside a several-day all-day event that is not an absence. Optional: a catalog without it gets English. */
+    multiDay?(title: string): string
     pendingOverlap?(title: string, start: string, end: string): string
     clears(title: string): string
   }

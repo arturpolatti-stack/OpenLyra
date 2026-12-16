@@ -1,3 +1,4 @@
+export { ClassQuestionCard, type ClassQuestionCardProps } from './ClassQuestionCard'
 export { Button, type ButtonProps } from './Button'
 export { Chip, type ChipProps } from './Chip'
 export { ConfidenceMeter } from './ConfidenceMeter'

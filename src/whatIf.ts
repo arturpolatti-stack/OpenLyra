@@ -24,7 +24,7 @@ import { preScanWeek } from './calendarPreScan'
 import { runCore } from './analysis'
 import { suppressReason } from './triage'
 import { getQuietedRules } from './calibration'
-import { isAwayDay, isFreeBlock, isMeeting, isPendingInvite } from './eventPredicates'
+import { isAwayDay, isFreeBlock, isLongAllDay, isMeeting, isPendingInvite } from './eventPredicates'
 import { getPersonRuleOverrides } from './personRules'
 import { toMinutes, durationMinutes, timedEvents } from './time'
 
@@ -92,6 +92,8 @@ export interface Overlap {
   movable: boolean
   /** The whole day is marked away (out of office, holiday): `startTime`-`endTime` is the whole day. */
   allDay?: boolean
+  /** An all-day event of several days that is not an absence (a conference, a trip): a cost, never a block. */
+  multiDay?: boolean
   /** An invite the person has not answered: overlapping it costs, but never blocks. */
   pending?: boolean
 }
@@ -365,6 +367,22 @@ function dayImpact(
         endTime: '24:00',
         movable: false,
         allDay: true,
+      })
+    }
+  }
+
+  // A conference or a trip over several days is not a "no", but meeting on top of it costs.
+  for (const e of events) {
+    const lastDay = typeof e.endDate === 'string' && e.endDate > e.date ? e.endDate : e.date
+    if (isLongAllDay(e) && e.date <= slot.date && slot.date <= lastDay) {
+      conflicts.push({
+        id: e.id,
+        title: e.title,
+        startTime: '00:00',
+        endTime: '24:00',
+        movable: true,
+        allDay: true,
+        multiDay: true,
       })
     }
   }
