@@ -362,10 +362,11 @@ labels have been read; the next honest number needs a batch 6.
 
 ### Batch 5 against a model: result (run on 16 Dec 2026, `claude-sonnet-5-5`)
 
-**Provenance.** The numbers below were reported by the project owner from their own run
+**Provenance.** The numbers below come from the project owner's own run
 (`ANTHROPIC_API_KEY=... LLM_MODEL=claude-sonnet-5-5 npx vitest run src/eval/llmBatch5.eval.test.ts`,
-six tests passed). The complete test output was not saved in the repository, so these figures cannot
-be reproduced from it; a model's answers can also differ from one run to the next. The harness is
+six tests passed in 6.5 s). The owner showed the complete Vitest output in the conversation and the
+figures here were checked against it. The output itself is not stored in the repository (it shows a
+local path), so the run cannot be reproduced from it; a model's answers can also differ from one run to the next. The harness is
 the one in `main` (`llmBatch5.ts`, `llmCompare.ts`, `llmAsk.ts`), unchanged since #65 (`90545b2`);
 the run's commit was not recorded. The Lyra column equals the first run recorded above (9 / 5 / 36),
 as it should: the classifier was not changed for batch 5.
@@ -381,7 +382,23 @@ of the same meaning; metric: the class is right, per title; neutral slot, 0 atte
 Overlap: both right 9, only the model right 32, only the classifier right 0, neither right 9.
 
 **Domains** (the model picks from the owner's 10 labels; all 100 titles; the classifier cannot answer
-these, so only the model is scored): 89 right, 9 wrong, 2 without an answer.
+these, so only the model is scored): 89 right, 9 wrong, 2 without an answer. Per label, 10 titles each:
+
+| Label | Right | Wrong | No answer |
+| --- | --- | --- | --- |
+| travel | 10 | 0 | 0 |
+| fitness | 10 | 0 | 0 |
+| health | 10 | 0 | 0 |
+| work | 10 | 0 | 0 |
+| family | 9 | 1 | 0 |
+| personal | 9 | 0 | 1 |
+| food | 9 | 0 | 1 |
+| rest | 8 | 2 | 0 |
+| social | 8 | 2 | 0 |
+| focus | 6 | 4 | 0 |
+
+This table describes the model on this taxonomy. It is not a reason to change the classifier, and
+no individual miss was read to adjust anything.
 
 **How to read it.**
 
