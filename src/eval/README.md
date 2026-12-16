@@ -324,7 +324,7 @@ so **none of the three is an unseen set any more**. The next honest number needs
 written by someone else, or at least by the same person without the engine in front of them.
 
 
-## The model head-to-head (not run yet)
+## The model head-to-head
 
 `llmCompare.ts` answers the question the keyword work cannot: on titles nobody tuned for, how much
 does the engine give up against asking a model? It sends the same rows (title, attendees, time)
@@ -359,6 +359,52 @@ eval run by whoever holds the key; it is not the product, and the product's cons
 apply to it. A model will usually win on recall, and the engine on being local, free, instant and
 silent when unsure. Batch 5 is already spent for any vocabulary change, because its titles and
 labels have been read; the next honest number needs a batch 6.
+
+### Batch 5 against a model: result (run on 16 Dec 2026, `claude-sonnet-5-5`)
+
+**Provenance.** The numbers below were reported by the project owner from their own run
+(`ANTHROPIC_API_KEY=... LLM_MODEL=claude-sonnet-5-5 npx vitest run src/eval/llmBatch5.eval.test.ts`,
+six tests passed). The complete test output was not saved in the repository, so these figures cannot
+be reproduced from it; a model's answers can also differ from one run to the next. The harness is
+the one in `main` (`llmBatch5.ts`, `llmCompare.ts`, `llmAsk.ts`), unchanged since #65 (`90545b2`);
+the run's commit was not recorded. The Lyra column equals the first run recorded above (9 / 5 / 36),
+as it should: the classifier was not changed for batch 5.
+
+**Roles** (the model picks from the engine's 8 classes; scored on the 50 titles with an engine class
+of the same meaning; metric: the class is right, per title; neutral slot, 0 attendees, 10:00-11:00):
+
+| Batch 5, roles | Right | Wrong class | Unclassified / no answer |
+| --- | --- | --- | --- |
+| Lyra (classifier) | 9 | 5 | 36 |
+| `claude-sonnet-5-5` | 41 | 9 | 0 |
+
+Overlap: both right 9, only the model right 32, only the classifier right 0, neither right 9.
+
+**Domains** (the model picks from the owner's 10 labels; all 100 titles; the classifier cannot answer
+these, so only the model is scored): 89 right, 9 wrong, 2 without an answer.
+
+**How to read it.**
+
+- The classifier abstained on 36 of 50 titles. The model answered all 50, got more right and also made
+  more mistakes in absolute numbers (9 against 5). On the titles it did answer, the classifier was
+  right on 9 of 14 (64%) and the model on 41 of 50 (82%).
+- This is a measure of **classifying a title**, with the engine's 8-class taxonomy and no context beyond
+  the title. It does not say which of them makes better scheduling decisions: that is the
+  assistant test below, whose prompt carries the engine's own labels and is independent of the
+  classifier.
+- **Batch 5 is used.** Nothing about the classifier was changed because of this result, and its
+  individual misses were not read to adjust anything. The next honest number needs a batch 6
+  written by the owner.
+
+**The prompts** (from the code that was run, not from the output). Roles, `buildPrompt` in
+`llmCompare.ts`, rows in batches of 40: "Classify each calendar event into exactly one class, as a
+person would label it for scheduling." plus the 8 class names, "If you cannot tell from the title,
+attendees and time, answer "unknown"." and "Answer with one line per event, in order, as
+`<number>: <class>`. Nothing else.", then one line per event `<n>. "<title>" | 0 attendees |
+10:00-11:00`. Domains, `buildDomainPrompt` in `llmBatch5.ts`, titles in batches of 50: "Classify each
+calendar event title into exactly one label, as the person who owns the calendar would." plus the 10
+labels, the same "unknown" rule and answer format, then one line per title. The API call
+(`llmAsk.ts`) uses `max_tokens: 1500` and no temperature setting; the model id came from `LLM_MODEL`.
 
 # Calibration simulation
 
