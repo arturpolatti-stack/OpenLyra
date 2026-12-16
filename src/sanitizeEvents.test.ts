@@ -168,7 +168,7 @@ describe('sanitizeEvents: endDate', () => {
   it('splits a multi-day event into one piece per day', () => {
     expect(span({ endDate: '2026-12-09' })).toEqual([
       ['a', '2026-12-07', '20:00', '24:00'],
-      ['a+1d', '2026-12-08', '00:00', '24:00'],
+      ['a+1d', '2026-12-08', '09:00', '18:00'],
       ['a+2d', '2026-12-09', '00:00', '09:00'],
     ])
   })
@@ -191,7 +191,7 @@ describe('sanitizeEvents: endDate', () => {
   it('cuts very long spans at 14 days', () => {
     const out = span({ endDate: '2027-06-01' })
     expect(out).toHaveLength(14)
-    expect(out[13][3]).toBe('24:00')
+    expect(out[13][3]).toBe('18:00')
   })
 
   it('is idempotent', () => {
@@ -210,15 +210,49 @@ it('accepts 24:00 as an end time but not as a start time', () => {
   expect(sanitizeEvents([ev({ startTime: '24:00' })])).toHaveLength(0)
 })
 
-it('counts every minute of a multi-day timed event on the day it falls on', () => {
+it('counts the working day of a multi-day timed event on each day it falls on, not the night', () => {
   const r = analyzeWeek([
     ev({ title: 'Offsite', startTime: '09:00', endTime: '17:00', endDate: '2026-12-09' }),
   ])
   expect(r.days.map(d => [d.date, d.totalWorkMinutes])).toEqual([
-    ['2026-12-07', 900],
-    ['2026-12-08', 1440],
-    ['2026-12-09', 1020],
+    ['2026-12-07', 540],
+    ['2026-12-08', 540],
+    ['2026-12-09', 480],
   ])
+})
+
+describe('sanitizeEvents: events of a day or more', () => {
+  const pieces = (o: Partial<CalendarEvent>) =>
+    sanitizeEvents([ev(o)]).map(e => [e.id, e.date, e.startTime, e.endTime])
+
+  it('keeps the working day in the middle, from the start to 18:00 on day one and from 09:00 on the last', () => {
+    expect(pieces({ startTime: '10:00', endTime: '15:00', endDate: '2026-12-09' })).toEqual([
+      ['a', '2026-12-07', '10:00', '18:00'],
+      ['a+1d', '2026-12-08', '09:00', '18:00'],
+      ['a+2d', '2026-12-09', '09:00', '15:00'],
+    ])
+  })
+
+  it('an event that starts after 18:00 runs to midnight on day one', () => {
+    expect(pieces({ startTime: '20:00', endTime: '21:00', endDate: '2026-12-08' })[0]).toEqual([
+      'a',
+      '2026-12-07',
+      '20:00',
+      '24:00',
+    ])
+  })
+
+  it('an overnight event shorter than a day is still split at midnight, as before', () => {
+    expect(pieces({ startTime: '22:00', endTime: '10:00', endDate: '2026-12-08' })).toEqual([
+      ['a', '2026-12-07', '22:00', '24:00'],
+      ['a+1d', '2026-12-08', '00:00', '10:00'],
+    ])
+  })
+
+  it('is idempotent', () => {
+    const once = sanitizeEvents([ev({ startTime: '10:00', endTime: '15:00', endDate: '2026-12-09' })])
+    expect(sanitizeEvents(once)).toEqual(once)
+  })
 })
 
 describe('sanitizeEvents: malformed optional fields (found by the fuzz test)', () => {

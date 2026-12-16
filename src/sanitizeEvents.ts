@@ -12,6 +12,9 @@
  *   the id `<id>+<n>d`. The end day is `endDate` when it is valid and not
  *   before `date`; without it, an `endTime` before `startTime` means the next
  *   day. At most `MAX_SPAN_DAYS` days are kept; All-day events are not split.
+ *   An event that lasts a day or more (a conference, an offsite) counts only the working day
+ *   (09:00-18:00) on the days in between, and from its start to 18:00 on the first day and from
+ *   09:00 on the last, so the night is never a 24-hour block of load.
  * - `attendees`, `attendeeDetails` and `location` are normalised, so a host
  *   that omits them or sends the wrong type (plain JavaScript, a loosely typed
  *   bridge) cannot crash the rules. All-day events get `00:00`-`24:00` times
@@ -86,6 +89,10 @@ function cleanAttendeeDetails(v: unknown): AttendeeDetail[] | undefined {
 /** A timed event is cut after this many days, so one bad `endDate` cannot flood the engine. */
 const MAX_SPAN_DAYS = 14
 
+/** The working day that the middle of a multi-day event counts. Matches the what-if defaults. */
+const WORKDAY_START = '09:00'
+const WORKDAY_END = '18:00'
+
 const DAY_MS = 86_400_000
 const dayNumber = (date: string): number => Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY_MS)
 const addDays = (date: string, n: number): string =>
@@ -104,15 +111,20 @@ function splitAtMidnight(e: CalendarEvent): CalendarEvent[] {
   delete rest.endDate // each piece is a single-day event, so re-sanitising is a no-op
   const crossed = Math.min(midnightsCrossed(e), MAX_SPAN_DAYS - 1)
   if (crossed === 0) return [rest]
-  const pieces: CalendarEvent[] = [{ ...rest, endTime: '24:00' }]
+  // A stretch of a day or more (a conference, an offsite) is not busy through the night: the days in
+  // between count only the working day, so the night is never one 24-hour block of load.
+  const multiDay = midnightsCrossed(e) * 1440 + toMinutes(e.endTime) - toMinutes(e.startTime) >= 1440
+  const dayEnds = (start: string) => (toMinutes(start) < toMinutes(WORKDAY_END) ? WORKDAY_END : '24:00')
+  const pieces: CalendarEvent[] = [{ ...rest, endTime: multiDay ? dayEnds(e.startTime) : '24:00' }]
   for (let n = 1; n <= crossed; n++) {
     const last = n === crossed && midnightsCrossed(e) <= MAX_SPAN_DAYS - 1
+    const closing = toMinutes(e.endTime) <= toMinutes(WORKDAY_START) // ends before the day starts: only the morning
     pieces.push({
       ...rest,
       id: `${e.id}+${n}d`,
       date: addDays(e.date, n),
-      startTime: '00:00',
-      endTime: last ? e.endTime : '24:00',
+      startTime: multiDay && !(last && closing) ? WORKDAY_START : '00:00',
+      endTime: last ? e.endTime : multiDay ? WORKDAY_END : '24:00',
     })
   }
   return pieces
