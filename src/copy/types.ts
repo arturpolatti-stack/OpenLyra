@@ -188,6 +188,10 @@ export interface WhatIfCopy {
     /** The day is marked away by an all-day event. Optional: a catalog without it gets English. */
     awayDay?(title: string): string
     /** The slot lands on an invite not yet answered. Optional: a catalog without it gets English. */
+    /** The slot is outside the person's working hours. Optional: a catalog without it gets English. */
+    outsideHours?(start: string, end: string): string
+    /** The slot is on a day the person does not work. Optional: a catalog without it gets English. */
+    nonWorkDay?(day: string): string
     pendingOverlap?(title: string, start: string, end: string): string
     clears(title: string): string
   }

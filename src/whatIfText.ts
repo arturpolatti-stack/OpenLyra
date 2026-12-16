@@ -76,6 +76,10 @@ export function describeImpact(impact: Impact, copy: Copy = EN_COPY): ImpactText
           : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
     )
   }
+  if (impact.offHours?.outsideHours)
+    reasons.push((w.reasons.outsideHours ?? EN_WHAT_IF_COPY.reasons.outsideHours!)(startTime, endTime))
+  if (impact.offHours?.nonWorkDay)
+    reasons.push((w.reasons.nonWorkDay ?? EN_WHAT_IF_COPY.reasons.nonWorkDay!)(copy.dayLabel(date)))
   // An alert the slot creates is already a sentence in the person's language.
   for (const { flag } of impact.newFlags) reasons.push(flag.detail)
 
