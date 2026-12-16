@@ -1,5 +1,6 @@
 import type { Copy } from './types'
 import { EN_WHAT_IF_COPY } from './whatIf'
+import { EN_CLASS_QUESTIONS_COPY } from './classQuestions'
 import { weekdayName } from '../time'
 
 const COUNT_WORDS: Record<number, string> = { 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven' }
@@ -8,6 +9,7 @@ const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n)
 export const EN_COPY: Copy = {
   locale: 'en',
   whatIf: EN_WHAT_IF_COPY,
+  classQuestions: EN_CLASS_QUESTIONS_COPY,
 
   dayLabel(date) {
     return weekdayName(date, 'en-US')

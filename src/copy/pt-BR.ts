@@ -1,5 +1,6 @@
 import type { Copy } from './types'
 import { PT_BR_WHAT_IF_COPY } from './whatIf'
+import { PT_BR_CLASS_QUESTIONS_COPY } from './classQuestions'
 import { weekdayName } from '../time'
 
 const COUNT_WORDS: Record<number, string> = { 3: 'Três', 4: 'Quatro', 5: 'Cinco', 6: 'Seis', 7: 'Sete' }
@@ -10,6 +11,7 @@ const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 export const PT_BR_COPY: Copy = {
   locale: 'pt-BR',
   whatIf: PT_BR_WHAT_IF_COPY,
+  classQuestions: PT_BR_CLASS_QUESTIONS_COPY,
 
   dayLabel(date) {
     return capitalize(weekdayName(date, 'pt-BR'))

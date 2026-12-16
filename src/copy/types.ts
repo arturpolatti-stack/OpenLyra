@@ -190,6 +190,13 @@ export interface WhatIfCopy {
   comparison: { best(slot: string): string; leastBad(slot: string): string; none: string; empty: string }
 }
 
+/** Wording for the "what kind of event is this?" question. */
+export interface ClassQuestionsCopy {
+  prompt(title: string): string
+  context(day: string, start: string, end: string, count: number): string
+  skip: string
+}
+
 export interface Copy {
   /** BCP 47 tag of the catalog, e.g. `en` or `pt-BR`. */
   locale: string
@@ -198,6 +205,8 @@ export interface Copy {
   flags: FlagCopy
   /** Optional: a catalog without it gets the English what-if wording. */
   whatIf?: WhatIfCopy
+  /** Optional: a catalog without it gets the English wording of the class question. */
+  classQuestions?: ClassQuestionsCopy
   eventClassLabels: Record<EventClass, string>
   suggestions: {
     genericTitle: string
