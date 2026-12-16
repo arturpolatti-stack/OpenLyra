@@ -32,6 +32,20 @@ export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightV
 // Per-event features
 export { classifyEvent, saveCorrection } from './eventInference'
 export { resetCorrections } from './corrections'
+
+// "What kind of event is this?": Lyra asks about the events it cannot classify; only the person answers
+export {
+  classQuestions,
+  answerClassQuestion,
+  skipClassQuestion,
+  resetSkippedClassQuestions,
+  describeClassQuestion,
+  DEFAULT_MAX_QUESTIONS,
+  type ClassQuestion,
+  type ClassQuestionOptions,
+  type ClassQuestionText,
+} from './classQuestions'
+export type { ClassQuestionsCopy } from './copy'
 export { getSuggestion, getInvitePrompt, type EventSuggestion, type InvitePrompt } from './suggestions'
 
 // "What happens to the day if a meeting goes here?" (read-only; never books or moves anything)
