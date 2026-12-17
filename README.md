@@ -40,6 +40,48 @@ const { insight } = analyzeWeek(events)
 // insight.fix      → a single action the person can take
 ```
 
+## State of accuracy
+
+Read this before you trust the engine's judgement. Every number below comes from
+sets the maintainers wrote, not from real calendars, and the full method, the
+misses and the caveats are in [`src/eval/README.md`](src/eval/README.md).
+
+| What | Result | How to read it |
+| --- | --- | --- |
+| Week benchmark: speak or stay silent, and about the right thing | 34/36, 27/28 and 28/29 weeks (about 94 to 96% on the headline) | Labels were written before the engine ran, but by one author. A reviewer-labelled subset is the next step. |
+| Classifier on the main corpus (120 titles, six languages) | 97% (116/120) | The keyword lists were tuned on it: a regression guard and an optimistic ceiling. |
+| Classifier on hold-out batches 1 to 4 (333 titles) | Today's scores: 30% to 52% right (batch 1: 51/99, 2: 25/83, 3: 31/67, 4: 43/84) | These were unseen on their first run; after that they were read, so they are now regression sets. |
+| Classifier on batch 5, the first set nobody had read (50 scored titles) | 9 right, 5 wrong, 36 left unclassified | Right on 64% of the titles it answers, and silent on most. |
+| A model on the same 50 titles (`claude-sonnet-5-5`, one run) | 41 right, 9 wrong | The honest gap: on titles nobody tuned for, asking a model beats the keyword classifier by a wide margin. |
+
+What that means in practice. The rules that need an event's class (for example
+"high-stakes") only act on events the classifier recognises, and on unfamiliar
+titles it mostly stays silent rather than guess. That is by design, and it is
+the engine's main limit. Lyra asks the person about the titles it cannot tell
+(`classQuestions`) and learns from the answers on the device; it has not yet been
+measured on real users' calendars. Nothing here shows that the insights are
+useful to people. That needs a pilot.
+
+## Beyond the weekly insight
+
+The same engine answers other questions, all read-only: nothing books, moves or
+sends anything.
+
+- `whatIf(week, slot)` and `compareSlots(week, slots)`: what a proposed meeting
+  would do to the day, as facts. Three editable rules (a free stretch, no-meeting
+  windows, a cap on back-to-back minutes), plus the alerts the slot creates or
+  clears and the events it overlaps. A slot is `costly` outside working hours or on
+  a day off, on top of an unanswered invite or inside a multi-day event, and
+  `blocked` on an absence; a slot may run past midnight (`endDate`). Pending
+  invites are not part of the week for the rules.
+- `toShareable(compareSlots(...))`: the version that is safe to tell an outside
+  assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
+- `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for
+  titles Lyra cannot classify. Only the person answers; the answer is stored on
+  the device.
+- A log of the person's decisions, rules they can change, and a prompt to revisit
+  a rule that stopped holding (`decisions.ts`, `personRules.ts`, `ruleRevisit.ts`).
+
 ## The pipeline
 
 ```mermaid
@@ -97,6 +139,7 @@ Every week passes through the same steps:
 | Tunable numbers | `thresholds.ts` |
 | Keyword and pattern lists | `keywords.ts` |
 | Per-event nudges | `suggestions.ts` |
+| What-if and questions | `whatIf.ts`, `whatIfText.ts`, `whatIfShare.ts`, `classQuestions.ts`, `decisions.ts`, `personRules.ts`, `ruleRevisit.ts` |
 | Triage and insight building | `triage.ts`, `insights.ts`, `pending.ts`, `analysis.ts` |
 | User-facing wording | `copy/` (`en.ts`, `pt-BR.ts`; the `Copy` contract is in `copy/types.ts`) |
 | Learned state | `storage.ts` (injectable store), `lyraConfig.ts`, `meetingImmovability.ts` |
@@ -180,8 +223,14 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   day gets a continuation (id `<id>+<n>d`). Set `endDate` for events that last
   more than one night; without it, an end time before the start time means the
   next day. Timed events are cut at 14 days, and all-day events are not split.
-  A timed event that spans several days counts all of those hours as work on
-  the middle days, so mark leave, trips and the like as all-day events.
+  A timed event of a day or more (a conference, an offsite) counts only the
+  working day, 09:00 to 18:00, on the days in between, not the night. That
+  window is fixed, not the person's own. Mark leave and trips as all-day
+  events: an all-day absence ("Out of office", "Vacation", `eventType:
+  'outOfOffice'`) blocks every slot that day in `whatIf`, and an all-day event
+  of two days or more costs.
+- The what-if rules assume a Monday to Friday work week and 09:00 to 18:00 by
+  default (`workDays`, `dayStart`, `dayEnd`); the person can change them.
 - Keyword matching is a word-start heuristic, so a few false positives remain
   (`demo` also matches `Democracy`). It is deliberately simple and auditable.
 - `syncImmovabilityToBackend` uploads title patterns and attendee counts to a
@@ -197,8 +246,12 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   the person opts in: `setConfig({ useModelNormalization: true })` (default
   `false`). Without it, `analyzeWeekAsync` behaves like `analyzeWeek` and titles
   stay on the device.
-- Nothing here is published to npm: `package.json` exposes `src/index.ts` for
-  bundlers, and there is no build step.
+- Nothing here is published to npm: the package is `private` (named
+  `lyra-engine`) until the maintainer cuts a release. `npm run build` produces
+  `dist/index.js` and the type declarations, and CI checks that `npm pack`
+  works.
+- The server behind sync and model normalisation is not in this repository, so
+  only its contract (`docs/backend-contract.md`) can be reviewed here.
 
 ## Contributing
 
