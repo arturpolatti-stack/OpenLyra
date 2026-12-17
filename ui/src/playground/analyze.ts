@@ -2,6 +2,8 @@ import { analyzeWeek, type CalendarEvent, type WeekAnalysis } from '@engine/rule
 import { createMemoryStorage, setStorage, type KeyValueStore } from '@engine/storage'
 import { getQuietedRules, recordInsightFeedback, type InsightVerdict } from '@engine/calibration'
 import type { RuleId } from '@engine/rulesEngine'
+import { answerClassQuestion, skipClassQuestion, type ClassQuestion } from '@engine/classQuestions'
+import type { EventClass } from '@engine/types'
 import { compareSlots, type Impact, type Slot, type WhatIfRules } from '@engine/whatIf'
 import { describeComparison, type ComparisonText } from '@engine/whatIfText'
 
@@ -21,6 +23,30 @@ export interface FeedbackEntry {
   verdict: InsightVerdict
 }
 
+/** What the person said about a title Lyra asked about: a class, or `null` for "None of these". */
+export interface ClassAnswer {
+  question: ClassQuestion
+  cls: EventClass | null
+}
+
+/** Puts the answers into the engine's current store, in the order they were given. */
+function replayClassAnswers(answers: readonly ClassAnswer[]): void {
+  for (const a of answers) {
+    if (a.cls) answerClassQuestion(a.question, a.cls)
+    else skipClassQuestion(a.question)
+  }
+}
+
+/**
+ * Runs `fn` against a fresh in-memory store that has the class answers given so far, so the
+ * questions and the analysis both read what the person said. Nothing is written to the browser.
+ */
+export function withClassAnswers<T>(answers: readonly ClassAnswer[], fn: () => T): T {
+  setStorage(createMemoryStorage())
+  replayClassAnswers(answers)
+  return fn()
+}
+
 export interface CalibratedWeek {
   analysis: WeekAnalysis
   /** Rules whose warnings this person's answers have quieted. */
@@ -35,8 +61,10 @@ export interface CalibratedWeek {
 export function analyzeCalibrated(
   events: CalendarEvent[],
   feedback: readonly FeedbackEntry[],
+  classAnswers: readonly ClassAnswer[] = [],
 ): CalibratedWeek {
   setStorage(createMemoryStorage())
+  replayClassAnswers(classAnswers)
   for (const f of feedback) recordInsightFeedback(f.ruleId, f.verdict)
   return { analysis: analyzeWeek(events), quieted: [...getQuietedRules()] }
 }

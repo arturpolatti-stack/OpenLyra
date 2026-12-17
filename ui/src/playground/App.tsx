@@ -19,7 +19,7 @@ import { isQuietWeek } from '../lib/quiet'
 import { RULES } from '../lib/rules'
 import { haptic } from '../lib/haptics'
 import { stagger } from '../lib/stagger'
-import { analyzeCalibrated, analyzeFresh, type FeedbackEntry } from './analyze'
+import { analyzeCalibrated, analyzeFresh, type ClassAnswer, type FeedbackEntry } from './analyze'
 import { ruleLabel } from '../lib/rules'
 import { sampleWeeks } from './weeks'
 import { WhatIfPanel } from './WhatIfPanel'
@@ -34,7 +34,24 @@ export function App() {
   const week = sampleWeeks.find(w => w.id === weekId) ?? sampleWeeks[0]
   // What this person has answered so far. It lives in this page only: nothing is stored or sent.
   const [feedback, setFeedback] = useState<FeedbackEntry[]>([])
-  const { analysis, quieted } = useMemo(() => analyzeCalibrated(week.events, feedback), [week, feedback])
+  // What this person said about the titles Lyra asked about. Also in this page only.
+  const [classAnswers, setClassAnswers] = useState<ClassAnswer[]>([])
+  const { analysis, quieted } = useMemo(
+    () => analyzeCalibrated(week.events, feedback, classAnswers),
+    [week, feedback, classAnswers],
+  )
+  const classEffect = useMemo(() => {
+    if (!classAnswers.some(a => a.cls)) return undefined
+    const without = analyzeCalibrated(
+      week.events,
+      feedback,
+      classAnswers.filter(a => !a.cls),
+    ).analysis.insight
+    const now = analysis.insight
+    return without.ruleId === now.ruleId && without.headline === now.headline
+      ? 'The week’s insight stays the same.'
+      : 'This changed the week’s insight.'
+  }, [week, feedback, classAnswers, analysis])
   const quiet = isQuietWeek(analysis)
   const day = analysis.days.find(d => d.date === analysis.insight.affectedDate)
   const answer = (verdict: InsightVerdict) => {
@@ -63,6 +80,7 @@ export function App() {
   const choose = (id: string) => {
     haptic('select')
     setWeekId(id)
+    setClassAnswers([])
     setReplay(r => r + 1)
   }
 
@@ -178,7 +196,13 @@ export function App() {
           </div>
         </section>
 
-        <ClassQuestionsPanel key={`q-${week.id}`} events={week.events} />
+        <ClassQuestionsPanel
+          events={week.events}
+          answers={classAnswers}
+          onAnswer={(question, cls) => setClassAnswers(a => [...a, { question, cls }])}
+          onForget={() => setClassAnswers([])}
+          effect={classEffect}
+        />
 
         <WhatIfPanel key={week.id} events={week.events} slots={week.whatIf} />
 

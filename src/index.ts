@@ -36,6 +36,7 @@ export { resetCorrections } from './corrections'
 // "What kind of event is this?": Lyra asks about the events it cannot classify; only the person answers
 export {
   classQuestions,
+  classQuestionsAsync,
   answerClassQuestion,
   skipClassQuestion,
   resetSkippedClassQuestions,
@@ -43,6 +44,7 @@ export {
   DEFAULT_MAX_QUESTIONS,
   type ClassQuestion,
   type ClassQuestionOptions,
+  type ClassQuestionsAsyncOptions,
   type ClassQuestionText,
 } from './classQuestions'
 export type { ClassQuestionsCopy } from './copy'

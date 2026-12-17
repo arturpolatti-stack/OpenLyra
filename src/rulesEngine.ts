@@ -8,7 +8,7 @@
  *   contextual     — valuable after learning (not in v1 scope)
  */
 
-import { preScanWeek, preScanWeekAsync } from './calendarPreScan'
+import { normalizeEndpointFromBackendUrl, preScanWeek, preScanWeekAsync } from './calendarPreScan'
 import { getConfig } from './lyraConfig'
 import { sanitizeEvents } from './sanitizeEvents'
 import { runAnalysis } from './pending'
@@ -31,13 +31,6 @@ export function analyzeWeek(input: CalendarEvent[], options: AnalyzeOptions = {}
   const rawEvents = sanitizeEvents(input)
   const preScan = preScanWeek(rawEvents)
   return runAnalysis(rawEvents, preScan, options.copy ?? EN_COPY)
-}
-
-function normalizeEndpointFromBackendUrl(backendUrl?: string): string | undefined {
-  if (!backendUrl) return undefined
-  const trimmed = backendUrl.replace(/\/+$/, '')
-  if (trimmed.endsWith('/api/normalize')) return trimmed
-  return `${trimmed}/api/normalize`
 }
 
 /**

@@ -18,7 +18,9 @@
  * Questions hold the event title: they are for the person on their own device. They are not
  * built for an outside assistant and `toShareable` never carries them.
  *
- * Reads and writes the local store only. Nothing is uploaded.
+ * Reads and writes the local store only. Nothing is uploaded, except through `classQuestionsAsync`
+ * when the person has opted in to model normalization: then the titles go where `analyzeWeekAsync`
+ * already sends them, and nowhere else.
  */
 
 import type { CalendarEvent, EventClass } from './types'
@@ -26,7 +28,13 @@ import { EVENT_CLASSES } from './types'
 import type { Copy } from './copy'
 import { EN_COPY } from './copy'
 import { EN_CLASS_QUESTIONS_COPY } from './copy/classQuestions'
-import { preScanWeek } from './calendarPreScan'
+import {
+  normalizeEndpointFromBackendUrl,
+  preScanWeek,
+  preScanWeekAsync,
+  type WeekPreScan,
+} from './calendarPreScan'
+import { getConfig } from './lyraConfig'
 import { classifyEvent } from './eventInference'
 import { correctionTitleKey, loadCorrections, saveCorrection } from './corrections'
 import { isFreeBlock } from './eventPredicates'
@@ -70,11 +78,45 @@ function loadSkipped(): string[] {
 
 /** The events Lyra stays silent about in this week, worth a question, most useful first. */
 export function classQuestions(week: CalendarEvent[], options: ClassQuestionOptions = {}): ClassQuestion[] {
-  const max = Math.max(0, Math.floor(options.max ?? DEFAULT_MAX_QUESTIONS))
+  const max = questionLimit(options)
   if (max === 0) return []
-
   const clean = sanitizeEvents(week)
-  const titles = new Map(preScanWeek(clean).events.map(e => [e.eventId, e.normalizedTitle]))
+  return buildQuestions(clean, preScanWeek(clean), max)
+}
+
+export interface ClassQuestionsAsyncOptions extends ClassQuestionOptions {
+  backendUrl?: string
+  authToken?: string
+  /** Same opt-in as `analyzeWeekAsync`: off by default, and then nothing leaves the device. */
+  useModelNormalization?: boolean
+}
+
+/**
+ * Same questions, for a host that reads titles through the backend's model translation
+ * (`analyzeWeekAsync`). A title the model translates into something Lyra can classify is not
+ * asked about. Without the opt-in (`useModelNormalization`, off by default) it is exactly
+ * `classQuestions` and nothing leaves the device; with it, the titles go to the same
+ * `/api/normalize` endpoint as the analysis, and a failed call falls back to the local reading.
+ */
+export async function classQuestionsAsync(
+  week: CalendarEvent[],
+  options: ClassQuestionsAsyncOptions = {},
+): Promise<ClassQuestion[]> {
+  const max = questionLimit(options)
+  if (max === 0) return []
+  const clean = sanitizeEvents(week)
+  const useModel = options.useModelNormalization ?? getConfig().useModelNormalization
+  const preScan = useModel
+    ? await preScanWeekAsync(clean, normalizeEndpointFromBackendUrl(options.backendUrl), options.authToken)
+    : preScanWeek(clean)
+  return buildQuestions(clean, preScan, max)
+}
+
+const questionLimit = (options: ClassQuestionOptions): number =>
+  Math.max(0, Math.floor(options.max ?? DEFAULT_MAX_QUESTIONS))
+
+function buildQuestions(clean: CalendarEvent[], preScan: WeekPreScan, max: number): ClassQuestion[] {
+  const titles = new Map(preScan.events.map(e => [e.eventId, e.normalizedTitle]))
   const corrections = loadCorrections() // read the store once, not once per event
   const learned = loadLearnedWords()
   const skipped = new Set(loadSkipped())

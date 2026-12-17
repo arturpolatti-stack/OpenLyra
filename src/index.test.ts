@@ -15,6 +15,7 @@ describe('public API', () => {
       'answerClassQuestion',
       'answerRevisit',
       'classQuestions',
+      'classQuestionsAsync',
       'classifyEvent',
       'compareSlots',
       'confirmImmovable',
