@@ -390,3 +390,24 @@ code {
 .pg-decisions .ly-btn--link {
   padding: 4px 8px;
 }
+
+/* ── Class questions ────────────────────────────────────────────────────── */
+.pg-classq {
+  margin-top: 56px;
+}
+.pg-classq__list {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.pg-classq .ly-logic {
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.pg-classq__note {
+  min-height: 18px;
+  margin: 0 0 8px;
+}

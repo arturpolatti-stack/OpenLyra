@@ -23,6 +23,7 @@ import { analyzeCalibrated, analyzeFresh, type FeedbackEntry } from './analyze'
 import { ruleLabel } from '../lib/rules'
 import { sampleWeeks } from './weeks'
 import { WhatIfPanel } from './WhatIfPanel'
+import { ClassQuestionsPanel } from './ClassQuestionsPanel'
 
 type Speed = 1 | 4
 
@@ -176,6 +177,8 @@ export function App() {
             </aside>
           </div>
         </section>
+
+        <ClassQuestionsPanel key={`q-${week.id}`} events={week.events} />
 
         <WhatIfPanel key={week.id} events={week.events} slots={week.whatIf} />
 

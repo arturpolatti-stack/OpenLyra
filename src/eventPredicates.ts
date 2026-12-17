@@ -82,6 +82,17 @@ export function isAwayDay(event: CalendarEvent): boolean {
 }
 
 /**
+ * An all-day event over two days or more that is not an absence (a conference, a trip): the
+ * person is not free to meet as usual, but it is not a "no" either. A birthday and other
+ * typed events are never one. `endDate` is the last day, inclusive.
+ */
+export function isLongAllDay(event: CalendarEvent): boolean {
+  if (!event.isAllDay || isAwayDay(event)) return false
+  if (event.eventType !== undefined && event.eventType !== 'default') return false
+  return typeof event.endDate === 'string' && event.endDate > event.date
+}
+
+/**
  * An invite the person has not answered. Not yet accepted = not yet real: it does not enter the
  * week's rules or alerts. `tentative` ("maybe") is an answer, so it stays real.
  */

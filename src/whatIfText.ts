@@ -65,15 +65,21 @@ export function describeImpact(impact: Impact, copy: Copy = EN_COPY): ImpactText
   }
   for (const c of impact.conflicts) {
     reasons.push(
-      c.allDay
-        ? (w.reasons.awayDay ?? EN_WHAT_IF_COPY.reasons.awayDay!)(c.title)
-        : c.pending
-          ? (w.reasons.pendingOverlap ?? EN_WHAT_IF_COPY.reasons.pendingOverlap!)(
-              c.title,
-              c.startTime,
-              c.endTime,
-            )
-          : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(c.title, c.startTime, c.endTime),
+      c.multiDay
+        ? (w.reasons.multiDay ?? EN_WHAT_IF_COPY.reasons.multiDay!)(c.title)
+        : c.allDay
+          ? (w.reasons.awayDay ?? EN_WHAT_IF_COPY.reasons.awayDay!)(c.title)
+          : c.pending
+            ? (w.reasons.pendingOverlap ?? EN_WHAT_IF_COPY.reasons.pendingOverlap!)(
+                c.title,
+                c.startTime,
+                c.endTime,
+              )
+            : (c.movable ? w.reasons.overlapMovable : w.reasons.overlapFixed)(
+                c.title,
+                c.startTime,
+                c.endTime,
+              ),
     )
   }
   if (impact.offHours?.outsideHours)
