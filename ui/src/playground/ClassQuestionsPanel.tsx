@@ -1,46 +1,41 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { CalendarEvent } from '@engine/rulesEngine'
 import type { EventClass } from '@engine/types'
-import { createMemoryStorage } from '@engine/storage'
-import {
-  answerClassQuestion,
-  classQuestions,
-  describeClassQuestion,
-  skipClassQuestion,
-  type ClassQuestion,
-} from '@engine/classQuestions'
+import { classQuestions, describeClassQuestion, type ClassQuestion } from '@engine/classQuestions'
 import { EN_COPY } from '@engine/copy'
 import { Button, ClassQuestionCard } from '../components'
-import { withStore } from './analyze'
+import { withClassAnswers, type ClassAnswer } from './analyze'
+
+export interface ClassQuestionsPanelProps {
+  events: CalendarEvent[]
+  /** What has been answered so far. The page keeps it, so the week's insight can read it too. */
+  answers: readonly ClassAnswer[]
+  onAnswer: (question: ClassQuestion, cls: EventClass | null) => void
+  onForget: () => void
+  /** What the answers did to the week's insight, in words. Empty until one is a class. */
+  effect?: string
+}
+
+const noteFor = (a: ClassAnswer): string =>
+  a.cls
+    ? `Noted: “${a.question.title}” is ${EN_COPY.eventClassLabels[a.cls].toLowerCase()}. Lyra will know it from now on.`
+    : `Noted. Lyra will not ask about “${a.question.title}” again.`
 
 /**
  * "What kind of event is this?" For the titles Lyra cannot tell, it asks instead of guessing. The
- * answer is stored as a correction and also teaches the words in the title. Everything lives in this
- * panel's own in-memory store: nothing is stored in the browser or sent anywhere.
+ * answer is stored as a correction and also teaches the words in the title. The answers live in the
+ * page's state and go into a fresh in-memory store on each run: nothing is stored in the browser or
+ * sent anywhere.
  */
-export function ClassQuestionsPanel({ events }: { events: CalendarEvent[] }) {
-  const [store, setStore] = useState(createMemoryStorage)
-  const [note, setNote] = useState('')
-  const [version, setVersion] = useState(0)
-  const questions = useMemo(() => withStore(store, () => classQuestions(events)), [events, store, version])
-  const bump = () => setVersion(v => v + 1)
-
-  const answer = (q: ClassQuestion, cls: EventClass) => {
-    withStore(store, () => answerClassQuestion(q, cls))
-    setNote(
-      `Noted: “${q.title}” is ${EN_COPY.eventClassLabels[cls].toLowerCase()}. Lyra will know it from now on.`,
-    )
-    bump()
-  }
-  const skip = (q: ClassQuestion) => {
-    withStore(store, () => skipClassQuestion(q))
-    setNote(`Noted. Lyra will not ask about “${q.title}” again.`)
-    bump()
-  }
-  const forget = () => {
-    setStore(createMemoryStorage())
-    setNote('')
-  }
+export function ClassQuestionsPanel({
+  events,
+  answers,
+  onAnswer,
+  onForget,
+  effect,
+}: ClassQuestionsPanelProps) {
+  const questions = useMemo(() => withClassAnswers(answers, () => classQuestions(events)), [events, answers])
+  const last = answers[answers.length - 1]
 
   return (
     <section aria-labelledby="classq-title" className="pg-classq">
@@ -61,16 +56,16 @@ export function ClassQuestionsPanel({ events }: { events: CalendarEvent[] }) {
             <ClassQuestionCard
               key={q.title}
               text={describeClassQuestion(q, EN_COPY)}
-              onAnswer={cls => answer(q, cls)}
-              onSkip={() => skip(q)}
+              onAnswer={cls => onAnswer(q, cls)}
+              onSkip={() => onAnswer(q, null)}
             />
           ))}
         </div>
       )}
       <p className="ly-logic pg-classq__note" role="status" aria-live="polite">
-        {note}
+        {last ? noteFor(last) : ''} {effect ?? ''}
       </p>
-      <Button kind="link" onClick={forget}>
+      <Button kind="link" onClick={onForget} disabled={answers.length === 0}>
         Forget what it learned
       </Button>
     </section>

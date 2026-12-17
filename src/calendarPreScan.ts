@@ -96,6 +96,14 @@ export function preScanWeek(events: CalendarEvent[]): WeekPreScan {
   )
 }
 
+/** The normalization endpoint for a backend URL; undefined when there is no URL (the default endpoint applies). */
+export function normalizeEndpointFromBackendUrl(backendUrl?: string): string | undefined {
+  if (!backendUrl) return undefined
+  const trimmed = backendUrl.replace(/\/+$/, '')
+  if (trimmed.endsWith('/api/normalize')) return trimmed
+  return `${trimmed}/api/normalize`
+}
+
 /**
  * Async pre-scan: calls /api/normalize for model-quality translation,
  * falls back to local regex if the endpoint is unavailable.

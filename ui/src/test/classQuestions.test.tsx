@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { EN_COPY } from '@engine/copy'
 import { ClassQuestionCard } from '../components'
+import { useState } from 'react'
+import { classQuestions } from '@engine/classQuestions'
 import { ClassQuestionsPanel } from '../playground/ClassQuestionsPanel'
+import { analyzeCalibrated, withClassAnswers, type ClassAnswer } from '../playground/analyze'
 import { sampleWeeks } from '../playground/weeks'
 
 const text = {
@@ -35,21 +38,35 @@ describe('ClassQuestionCard', () => {
 
 describe('ClassQuestionsPanel', () => {
   const events = sampleWeeks.find(w => w.id === 'wall')!.events
+  const collaborative = EN_COPY.eventClassLabels['collaborative']
+
+  /** The page keeps the answers; this is the smallest page that does. */
+  function Page({ week = events }: { week?: typeof events }) {
+    const [answers, setAnswers] = useState<ClassAnswer[]>([])
+    return (
+      <ClassQuestionsPanel
+        events={week}
+        answers={answers}
+        onAnswer={(question, cls) => setAnswers(a => [...a, { question, cls }])}
+        onForget={() => setAnswers([])}
+        effect={answers.some(a => a.cls) ? 'EFFECT' : undefined}
+      />
+    )
+  }
 
   it('asks about a title Lyra cannot tell, and stops asking once it is answered', () => {
-    render(<ClassQuestionsPanel events={events} />)
+    render(<Page />)
     expect(screen.getByText(/What kind of event is “Hiring loop”/)).toBeTruthy()
-    fireEvent.click(screen.getAllByRole('button', { name: EN_COPY.eventClassLabels['collaborative'] })[0])
+    fireEvent.click(screen.getAllByRole('button', { name: collaborative })[0])
     expect(screen.queryByText(/What kind of event is “Hiring loop”/)).toBeNull()
     expect(
-      screen.getByText(
-        new RegExp(`Noted: “Hiring loop” is ${EN_COPY.eventClassLabels['collaborative'].toLowerCase()}`),
-      ),
+      screen.getByText(new RegExp(`Noted: “Hiring loop” is ${collaborative.toLowerCase()}`)),
     ).toBeTruthy()
+    expect(screen.getByText(/EFFECT/)).toBeTruthy()
   })
 
   it('"None of these" is remembered, and "Forget what it learned" brings the question back', () => {
-    render(<ClassQuestionsPanel events={events} />)
+    render(<Page />)
     fireEvent.click(screen.getByRole('button', { name: 'None of these' }))
     expect(screen.queryByText(/What kind of event is “Hiring loop”/)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Forget what it learned' }))
@@ -57,7 +74,30 @@ describe('ClassQuestionsPanel', () => {
   })
 
   it('says so when there is nothing to ask', () => {
-    render(<ClassQuestionsPanel events={sampleWeeks.find(w => w.id === 'quiet')!.events} />)
+    render(<Page week={sampleWeeks.find(w => w.id === 'quiet')!.events} />)
     expect(screen.getByText('Nothing to ask about this week.')).toBeTruthy()
+  })
+})
+
+describe('class answers in the week analysis', () => {
+  const events = sampleWeeks.find(w => w.id === 'wall')!.events
+
+  it('an answer is stored as a correction for the run, and a fresh run does not keep it', () => {
+    const [q] = withClassAnswers([], () => classQuestions(events))
+    expect(q.title).toBe('Hiring loop')
+    expect(
+      withClassAnswers([{ question: q, cls: 'collaborative' }], () => classQuestions(events)),
+    ).toHaveLength(0)
+    expect(withClassAnswers([], () => classQuestions(events))[0].title).toBe('Hiring loop')
+  })
+
+  it('analyzeCalibrated reads the answers: calling a review “social” changes what the week says', () => {
+    const travel = sampleWeeks.find(w => w.id === 'travel')!.events
+    const [q] = withClassAnswers([], () => classQuestions(travel))
+    expect(q.title).toBe('Client review')
+    const before = analyzeCalibrated(travel, []).analysis.insight
+    const after = analyzeCalibrated(travel, [], [{ question: q, cls: 'social' }]).analysis.insight
+    expect(before.ruleId).toBe('impossible_transition')
+    expect(after.ruleId).not.toBe(before.ruleId)
   })
 })
