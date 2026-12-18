@@ -11,7 +11,10 @@
  *  - Lyra proposes the question; only the person answers. Nothing is classified by this module.
  *  - Few questions: the same title is asked once however many times it appears in the week, a
  *    title the person skipped is not asked again, and at most `max` (3 by default) come back.
- *  - The most useful first: the titles that repeat in the week, then the longest events.
+ *  - The most useful first: the title an answer settles the most events for. That counts the
+ *    title's own events, those of the other titles that share a word with it (two answers on a
+ *    word teach it to every later title), and a title that shares a word with one already
+ *    answered (one more answer makes the word count). Then the ones that repeat, then the longest.
  *  - It never asks about all-day events, free or "busy" blocks, declined events or empty titles.
  *  - The options are the engine's own classes. "None of these" is `skipClassQuestion`.
  *
@@ -38,7 +41,7 @@ import { getConfig } from './lyraConfig'
 import { classifyEvent } from './eventInference'
 import { correctionTitleKey, loadCorrections, saveCorrection } from './corrections'
 import { isFreeBlock } from './eventPredicates'
-import { loadLearnedWords } from './learnedWords'
+import { loadLearnedWords, loadSingleSupportWords, titleWords } from './learnedWords'
 import { sanitizeEvents } from './sanitizeEvents'
 import { getStorage } from './storage'
 import { durationMinutes } from './time'
@@ -60,6 +63,11 @@ export interface ClassQuestion {
   endTime: string
   /** What the person can answer: the engine's classes. */
   options: readonly EventClass[]
+  /**
+   * Other titles of the week that Lyra also cannot tell and that share a word with this one
+   * (at most three, as written): an answer here, and one there, teach the word to both.
+   */
+  related?: string[]
 }
 
 export interface ClassQuestionOptions {
@@ -133,9 +141,33 @@ function buildQuestions(clean: CalendarEvent[], preScan: WeekPreScan, max: numbe
     byTitle.set(key, entry)
   }
 
+  // Which unanswered titles share a word, and which share one with an answer already given.
+  const wordKeys = new Map<string, string[]>()
+  const wordsOf = new Map<string, string[]>()
+  for (const [key, { events }] of byTitle) {
+    const words = titleWords(events[0].title)
+    wordsOf.set(key, words)
+    for (const w of words) wordKeys.set(w, [...(wordKeys.get(w) ?? []), key])
+  }
+  const oneAnswerAway = loadSingleSupportWords()
+  const reach = new Map<string, { score: number; related: string[] }>()
+  for (const [key, { events }] of byTitle) {
+    const relatedKeys = new Set<string>()
+    for (const w of wordsOf.get(key) ?? [])
+      for (const k of wordKeys.get(w) ?? []) if (k !== key) relatedKeys.add(k)
+    let score = events.length
+    for (const k of relatedKeys) score += byTitle.get(k)!.events.length
+    if ((wordsOf.get(key) ?? []).some(w => oneAnswerAway.has(w))) score += events.length
+    reach.set(key, {
+      score,
+      related: [...relatedKeys].slice(0, 3).map(k => byTitle.get(k)!.events[0].title.trim()),
+    })
+  }
+
   return [...byTitle.entries()]
     .sort(
       ([ka, a], [kb, b]) =>
+        reach.get(kb)!.score - reach.get(ka)!.score ||
         b.events.length - a.events.length ||
         b.minutes - a.minutes ||
         `${a.events[0].date}${a.events[0].startTime}`.localeCompare(
@@ -144,7 +176,7 @@ function buildQuestions(clean: CalendarEvent[], preScan: WeekPreScan, max: numbe
         ka.localeCompare(kb),
     )
     .slice(0, max)
-    .map(([, { events }]) => {
+    .map(([key, { events }]) => {
       const first = [...events].sort((a, b) =>
         `${a.date}${a.startTime}`.localeCompare(`${b.date}${b.startTime}`),
       )[0]
@@ -156,6 +188,7 @@ function buildQuestions(clean: CalendarEvent[], preScan: WeekPreScan, max: numbe
         startTime: first.startTime,
         endTime: first.endTime,
         options: EVENT_CLASSES,
+        related: reach.get(key)!.related,
       }
     })
 }
@@ -195,6 +228,8 @@ export interface ClassQuestionText {
   context: string
   options: Array<{ class: EventClass; label: string }>
   skipLabel: string
+  /** "Also helps with “Zorbing notes”." when other titles share a word; empty otherwise. */
+  hint?: string
 }
 
 /** The question in words. The wording is `Copy.classQuestions`; a catalog without it gets English. */
@@ -205,5 +240,9 @@ export function describeClassQuestion(question: ClassQuestion, copy: Copy = EN_C
     context: c.context(copy.dayLabel(question.date), question.startTime, question.endTime, question.count),
     options: question.options.map(cls => ({ class: cls, label: copy.eventClassLabels[cls] })),
     skipLabel: c.skip,
+    hint:
+      question.related && question.related.length > 0
+        ? (c.related ?? EN_CLASS_QUESTIONS_COPY.related!)(question.related)
+        : '',
   }
 }

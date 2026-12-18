@@ -205,6 +205,8 @@ export interface ClassQuestionsCopy {
   prompt(title: string): string
   context(day: string, start: string, end: string, count: number): string
   skip: string
+  /** "Also helps with “Zorbing notes”." Optional: a catalog without it gets English. */
+  related?(titles: string[]): string
 }
 
 export interface Copy {

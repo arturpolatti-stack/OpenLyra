@@ -20,6 +20,7 @@ export function ClassQuestionCard({ text, onAnswer, onSkip }: ClassQuestionCardP
     <div className="ly-card ly-classq" role="group" aria-label={text.prompt}>
       <p className="ly-classq__prompt">{text.prompt}</p>
       <p className="ly-logic ly-classq__context">{text.context}</p>
+      {text.hint && <p className="ly-logic ly-classq__context">{text.hint}</p>}
       <div className="ly-classq__options">
         {text.options.map(o => (
           <Button key={o.class} kind="ghost" onClick={() => onAnswer(o.class)}>
