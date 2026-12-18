@@ -7,7 +7,7 @@
  */
 
 import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from './types'
-import { INFERENCE_KEYWORDS as KW } from './keywords'
+import { INFERENCE_KEYWORDS as KW, LOCATION_KEYWORDS, VIDEO_LINK_PATTERN } from './keywords'
 import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
 import { loadLearnedWords, learnedClassFor, OVERRULE_SUPPORT, type LearnedWords } from './learnedWords'
@@ -45,6 +45,34 @@ interface ClassScore {
 }
 
 const hasTitleEvidence = (s: ClassScore): boolean => s.signals.some(sig => sig.startsWith('title:'))
+/** The calendar itself says what this is (Google's `focusTime`): as good as a title. */
+const hasCalendarEvidence = (s: ClassScore): boolean => s.signals.some(sig => sig.startsWith('calendar:'))
+const hasStrongEvidence = (s: ClassScore): boolean => hasTitleEvidence(s) || hasCalendarEvidence(s)
+/** Something around the event, not its title: a place, a call link, a guest from outside. Medium at best. */
+const hasContextEvidence = (s: ClassScore): boolean => s.signals.some(sig => sig.startsWith('context:'))
+
+/** The signal that decided comes first, then the circumstances (a stable order). */
+const evidenceFirst = (signals: string[]): string[] => [
+  ...signals.filter(sig => /^(title|calendar|context):/.test(sig)),
+  ...signals.filter(sig => !/^(title|calendar|context):/.test(sig)),
+]
+
+/** The class a place names (an airport, a gym, a clinic), when its words say one. */
+function locationClass(event: CalendarEvent): { cls: EventClass; word: string } | null {
+  const loc = event.location
+  if (typeof loc !== 'string' || loc.trim() === '') return null
+  for (const [cls, words] of Object.entries(LOCATION_KEYWORDS) as Array<[EventClass, string[]]>) {
+    const word = findKeyword(loc.toLowerCase(), words)
+    if (word) return { cls, word: word.trim() }
+  }
+  return null
+}
+
+const hasVideoLink = (event: CalendarEvent): boolean =>
+  VIDEO_LINK_PATTERN.test(`${event.location ?? ''} ${event.description ?? ''}`)
+
+const hasExternalGuest = (event: CalendarEvent): boolean =>
+  Array.isArray(event.attendeeDetails) && event.attendeeDetails.some(a => a.isExternal === true)
 
 function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   const t = effectiveTitle(event).toLowerCase()
@@ -116,6 +144,17 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   const recKw = matchKw(t, 'recovery')
   if (recKw) add('recovery', 4, `title:${recKw}`)
 
+  // ── CONTEXT: what the calendar and the surroundings say, when the title says nothing ──
+  // The calendar's own type is an explicit statement; the rest are assumptions.
+  if (event.eventType === 'focusTime') add('deep-work', 4, 'calendar:focus-time')
+  if (event.eventType === 'outOfOffice' && !event.isAllDay) add('personal', 3, 'context:out-of-office')
+  const place = locationClass(event)
+  if (place) add(place.cls, 3, `context:location:${place.word}`)
+  // Two people and nothing else is a coin toss; a call link or a guest from outside says it is a meeting.
+  if (attendees >= 2 && (hasVideoLink(event) || hasExternalGuest(event))) {
+    add('collaborative', 3, hasVideoLink(event) ? 'context:video-link' : 'context:external-guest')
+  }
+
   return scores
 }
 
@@ -176,8 +215,12 @@ function classifyBuiltIn(
   // What the title says outranks circumstance (duration, hour, attendees):
   // an 8-hour solo "Flight to NYC" is travel, not deep work. Circumstance
   // only decides when no class has any title evidence.
-  const titled = entries.filter(([, s]) => hasTitleEvidence(s))
-  const ranked = (titled.length > 0 ? titled : entries).sort((a, b) => b[1].score - a[1].score)
+  // The calendar's own type counts as a title; context (a place, a call link) decides only when
+  // neither says anything, and circumstance when nothing does.
+  const strong = entries.filter(([, s]) => hasStrongEvidence(s))
+  const contextual = entries.filter(([, s]) => hasContextEvidence(s))
+  const pool = strong.length > 0 ? strong : contextual.length > 0 ? contextual : entries
+  const ranked = pool.sort((a, b) => b[1].score - a[1].score)
 
   const [winClass, winScore] = ranked[0]
 
@@ -187,7 +230,8 @@ function classifyBuiltIn(
   // staying unclassified is better than a confident-looking wrong guess.
   if (
     winClass === 'collaborative' &&
-    !hasTitleEvidence(winScore) &&
+    !hasStrongEvidence(winScore) &&
+    !hasContextEvidence(winScore) &&
     (event.attendees?.length ?? 0) <= THRESHOLDS.inference.ambiguousPairMaxAttendees
   ) {
     return null
@@ -196,7 +240,7 @@ function classifyBuiltIn(
   // Without any title evidence only two guesses are defensible: a long solo
   // block is deep work, and a group of three or more is a meeting (the pair
   // case was handled above). Every other circumstance-only guess is noise.
-  if (!hasTitleEvidence(winScore)) {
+  if (!hasStrongEvidence(winScore) && !hasContextEvidence(winScore)) {
     const longSoloBlock =
       winClass === 'deep-work' && durationMin(event) >= THRESHOLDS.inference.circumstantialDeepWorkMinMinutes
     if (!longSoloBlock && winClass !== 'collaborative') return null
@@ -205,12 +249,12 @@ function classifyBuiltIn(
   // Two classes with title evidence and the same score ("Family dinner": family is personal,
   // dinner is social) are a coin toss, and the winner is only the one listed first. A coin
   // toss is not 'high': it is surfaced as an assumption.
-  const tied = ranked.length > 1 && hasTitleEvidence(ranked[1][1]) && ranked[1][1].score === winScore.score
+  const tied = ranked.length > 1 && hasStrongEvidence(ranked[1][1]) && ranked[1][1].score === winScore.score
 
   // 'high' needs title evidence. Circumstance alone is a guess and is
   // surfaced as an assumption.
   const confidence: InferenceConfidence =
-    winScore.score >= 3 && hasTitleEvidence(winScore) && !tied
+    winScore.score >= 3 && hasStrongEvidence(winScore) && !tied
       ? 'high'
       : winScore.score >= 1
         ? 'medium'
@@ -221,7 +265,7 @@ function classifyBuiltIn(
   return {
     class: winClass,
     confidence,
-    signals: winScore.signals.slice(0, 3),
+    signals: evidenceFirst(winScore.signals).slice(0, 3),
     assumption: confidence === 'medium',
   }
 }

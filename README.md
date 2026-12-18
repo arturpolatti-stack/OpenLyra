@@ -104,7 +104,9 @@ Every week passes through the same steps:
    falls back to the local version when that endpoint is unavailable.
 2. **Inference** (`eventInference.ts`). Classifies each event, for example as
    deep work, collaborative, high-stakes, admin, travel or recovery, with its own
-   confidence.
+   confidence. When the title says nothing it also reads what the calendar and the
+   surroundings say (a focus-time type, a call link, a guest from outside, a place
+   such as an airport or a gym), as a medium-confidence assumption.
 3. **Rules** (`rulesEngine.ts`). Ten day-level rules and one week-level rule
    each raise a `Flag` with a severity, a confidence and machine-readable
    evidence.
