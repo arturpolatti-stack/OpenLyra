@@ -138,6 +138,34 @@ export const MEETING_KEYWORDS = [
 
 // ─── Event-nature inference ─────────────────────────────────────────────────
 
+/**
+ * Words in an event's `location` that say what kind of place it is. Context, not title: they
+ * only decide when the title says nothing, and the class they give is an assumption.
+ * Deliberately few and unambiguous.
+ */
+export const LOCATION_KEYWORDS: Partial<Record<EventClass, string[]>> = {
+  travel: [
+    'airport',
+    'aeroporto',
+    'aeropuerto',
+    'aéroport',
+    'flughafen',
+    'aeroporto',
+    'train station',
+    'estação',
+    'estacion de tren',
+    'gare ',
+    'bahnhof',
+    'stazione',
+  ],
+  recovery: ['gym', 'academia', 'fitness', 'crossfit', 'pilates', 'yoga'],
+  personal: ['clinic', 'clínica', 'hospital', 'consultório', 'dentist', 'dentista', 'physio', 'fisioterapia'],
+}
+
+/** A video-call link in the location or description: somebody is on the other end. */
+export const VIDEO_LINK_PATTERN =
+  /(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|gotomeeting\.com|bluejeans\.com|around\.co)\//i
+
 export const INFERENCE_KEYWORDS: Record<EventClass, string[]> = {
   'high-stakes': [
     'investor',
