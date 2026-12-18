@@ -39,6 +39,7 @@ import {
 } from './calendarPreScan'
 import { getConfig } from './lyraConfig'
 import { classifyEvent } from './eventInference'
+import { askModelClasses, withReadTitles } from './modelClassify'
 import { correctionTitleKey, loadCorrections, saveCorrection } from './corrections'
 import { isFreeBlock } from './eventPredicates'
 import { loadLearnedWords, loadSingleSupportWords, titleWords } from './learnedWords'
@@ -117,6 +118,8 @@ export async function classQuestionsAsync(
   const preScan = useModel
     ? await preScanWeekAsync(clean, normalizeEndpointFromBackendUrl(options.backendUrl), options.authToken)
     : preScanWeek(clean)
+  if (useModel)
+    await askModelClasses(withReadTitles(clean, preScan), { ...options, useModelNormalization: true })
   return buildQuestions(clean, preScan, max)
 }
 

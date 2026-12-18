@@ -38,6 +38,15 @@ export interface LyraConfig {
    * Default: false
    */
   syncConsent: boolean
+
+  /**
+   * Whether the model may also say what kind of event a title is, for titles the built-in
+   * classifier leaves blank (`POST /api/classify`). It needs `useModelNormalization` too: what
+   * leaves the device is the title, the number of people invited, the length, the start hour and
+   * a yes/no for a video link, nothing else. Answers only fill blanks, as assumptions.
+   * Default: false
+   */
+  classifyWithModel: boolean
 }
 
 import { getStorage } from './storage'
@@ -55,6 +64,7 @@ const DEFAULTS: LyraConfig = {
   teamSize: 'large',
   useModelNormalization: false,
   syncConsent: false,
+  classifyWithModel: false,
 }
 
 /** Keeps only well-typed fields from untrusted stored JSON; everything else falls back to defaults. */
@@ -68,6 +78,7 @@ function sanitizeConfig(raw: unknown): LyraConfig {
   if (typeof saved.useModelNormalization === 'boolean') {
     config.useModelNormalization = saved.useModelNormalization
   }
+  config.classifyWithModel = saved.classifyWithModel === true
   // Only a literal `true` counts: anything else, including a corrupt value, means no consent.
   config.syncConsent = saved.syncConsent === true
   return config

@@ -33,6 +33,10 @@ export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightV
 export { classifyEvent, saveCorrection } from './eventInference'
 export { resetCorrections } from './corrections'
 
+// Opt-in: a model fills the kind of event the classifier left blank (assumption; never a correction)
+export { askModelClasses } from './modelClassify'
+export { resetModelClasses } from './modelClassStore'
+
 // "What kind of event is this?": Lyra asks about the events it cannot classify; only the person answers
 export {
   classQuestions,

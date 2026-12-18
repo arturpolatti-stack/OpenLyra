@@ -12,6 +12,7 @@ import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
 import { loadLearnedWords, learnedClassFor, OVERRULE_SUPPORT, type LearnedWords } from './learnedWords'
 import { durationMinutes as durationMin } from './time'
+import { loadModelClasses } from './modelClassStore'
 import { THRESHOLDS } from './thresholds'
 import { lacksHighStakesContext } from './eventPredicates'
 
@@ -166,6 +167,7 @@ export function classifyEvent(
   event: CalendarEvent,
   corrections: ReadonlyMap<string, EventClass> = loadCorrections(),
   learned: LearnedWords = loadLearnedWords(),
+  modelClasses: ReadonlyMap<string, EventClass | null> = loadModelClasses(),
 ): EventNature | null {
   const builtIn = classifyBuiltIn(event, corrections)
   if (builtIn?.signals[0] === 'user:correction') return builtIn
@@ -181,7 +183,12 @@ export function classifyEvent(
       assumption: false,
     }
   }
-  return builtIn
+  if (builtIn) return builtIn
+
+  // Last resort, opt-in: what the model said about this title. A guess that only fills a blank.
+  const guess = modelClasses.get(correctionTitleKey(event.title))
+  if (guess) return { class: guess, confidence: 'medium', signals: ['model:classify'], assumption: true }
+  return null
 }
 
 function classifyBuiltIn(
@@ -279,8 +286,9 @@ function classifyBuiltIn(
 export function enrichEvents(events: CalendarEvent[]): CalendarEvent[] {
   const corrections = loadCorrections() // read the store once, not once per event
   const learned = loadLearnedWords()
+  const modelClasses = loadModelClasses()
   return events.map(event => {
-    const nature = classifyEvent(event, corrections, learned)
+    const nature = classifyEvent(event, corrections, learned, modelClasses)
     return nature ? { ...event, nature } : { ...event }
   })
 }

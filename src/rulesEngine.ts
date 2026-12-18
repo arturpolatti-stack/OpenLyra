@@ -8,6 +8,7 @@
  *   contextual     — valuable after learning (not in v1 scope)
  */
 
+import { askModelClasses, withReadTitles } from './modelClassify'
 import { normalizeEndpointFromBackendUrl, preScanWeek, preScanWeekAsync } from './calendarPreScan'
 import { getConfig } from './lyraConfig'
 import { sanitizeEvents } from './sanitizeEvents'
@@ -58,5 +59,8 @@ export async function analyzeWeekAsync(
         options.authToken,
       )
     : preScanWeek(rawEvents)
+  // Opt-in too: the model reads titles nothing on the device classifies (needs `classifyWithModel`).
+  if (useModel)
+    await askModelClasses(withReadTitles(rawEvents, preScan), { ...options, useModelNormalization: true })
   return runAnalysis(rawEvents, preScan, options.copy ?? EN_COPY)
 }

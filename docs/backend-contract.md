@@ -28,6 +28,7 @@ appends the endpoint path unless the URL already ends with it.
 | Setting | Default | Gates |
 | --- | --- | --- |
 | `useModelNormalization` | `false` | `POST /api/normalize` (only from `analyzeWeekAsync`) |
+| `classifyWithModel` | `false` | `POST /api/classify` (needs `useModelNormalization` too; from `analyzeWeekAsync` and `classQuestionsAsync`) |
 | `syncConsent` | `false` | `POST /api/immovable-patterns` |
 
 Both are set with `setConfig`. Normalisation consent can also be overridden per
@@ -62,6 +63,39 @@ response and uses the local regex normaliser:
 
 Any other status code, or a response that fails these checks, counts as
 unavailable. No error body is read.
+
+## `POST /api/classify`
+
+Says what kind of event a title is, for titles the engine's own classifier leaves
+blank. Sent only when `useModelNormalization` **and** `classifyWithModel` are on.
+
+**Request**
+
+```json
+{
+  "items": [
+    { "title": "Zorbing ideas", "attendeeCount": 1, "durationMin": 60, "hour": 10, "hasLink": false }
+  ]
+}
+```
+
+At most 20 items, one per distinct title. `attendeeCount` is how many people are
+invited, `hour` the start hour (0-23), `hasLink` only whether a video-call link is
+present. Emails, location, description and the link itself are never sent. The
+title is personal data: the backend must not log or retain it beyond serving the
+request, and should ask its model provider for zero retention.
+
+**Response** `200`
+
+```json
+{ "classes": ["social"] }
+```
+
+`classes` has exactly one entry per item, in order: one of `high-stakes`,
+`deep-work`, `collaborative`, `administrative`, `social`, `personal`, `travel`,
+`recovery`, or `null` when the model is not sure. Anything else, or a different
+length, discards the whole response. The answer is cached on the device, used
+only to fill a blank, and treated as an assumption (see the README).
 
 ## `POST /api/immovable-patterns`
 

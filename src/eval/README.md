@@ -191,6 +191,22 @@ when it should speak), `wrong_rule`, `wrong_day`. The report also scores the
 speak/silent decision alone against a simple load rule (more than 6 hours booked,
 more than 5 events, or an overlap in a day).
 
+## Model classification: the bar (set before it is measured)
+
+`classifyWithModel` (a model names the class of a title the classifier leaves blank) stays
+**off** unless it clears this bar on **batch 6**, a set written by the owner with metadata
+(location, attendees, link) after this section was merged, scored once:
+
+1. Of the titles the model answers (not `null`), the share that matches the owner's label is
+   at least the built-in classifier's on the titles it answers in the same set.
+2. Confident mistakes (a wrong answer on a title the engine would otherwise have left blank)
+   are not more than the built-in classifier's confident mistakes per answered title.
+3. It is measured with the model the backend will actually use, and a smaller, cheaper model is
+   measured too before one is fixed (the 41/50 on batch 5 is one run of one model).
+
+If any of the three fails, the feature stays off and this section says so. The bar is not
+changed after the numbers are seen; a changed bar needs a new batch.
+
 ## How honest this is
 
 - 36 weeks written by the maintainers, **not from real calendars**: 13 where
