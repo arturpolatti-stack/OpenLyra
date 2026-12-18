@@ -99,6 +99,18 @@ function correctedTitles(): Map<string, EventClass> {
   return titles
 }
 
+/**
+ * Words that exactly one corrected title has taught so far (`MIN_WORD_SUPPORT` is two): one more
+ * answer on a title with the same word makes the word count. Lets Lyra ask the right next question.
+ */
+export function loadSingleSupportWords(): ReadonlySet<string> {
+  const counts = new Map<string, number>()
+  for (const title of correctedTitles().keys()) {
+    for (const word of titleWords(title)) counts.set(word, (counts.get(word) ?? 0) + 1)
+  }
+  return new Set([...counts].filter(([, n]) => n === 1).map(([word]) => word))
+}
+
 export function loadLearnedWords(): LearnedWords {
   const tally = new Map<string, Map<EventClass, number>>()
   for (const [title, cls] of correctedTitles()) {

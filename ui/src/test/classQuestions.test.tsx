@@ -28,6 +28,19 @@ describe('ClassQuestionCard', () => {
     expect(onAnswer).toHaveBeenCalledWith('recovery')
   })
 
+  it('shows which other title an answer helps with, and nothing when there is none', () => {
+    const { rerender } = render(
+      <ClassQuestionCard
+        text={{ ...text, hint: 'Also helps with “Zorbing notes”.' }}
+        onAnswer={() => {}}
+        onSkip={() => {}}
+      />,
+    )
+    expect(screen.getByText('Also helps with “Zorbing notes”.')).toBeTruthy()
+    rerender(<ClassQuestionCard text={text} onAnswer={() => {}} onSkip={() => {}} />)
+    expect(screen.queryByText(/Also helps/)).toBeNull()
+  })
+
   it('passes back "none of these"', () => {
     const onSkip = vi.fn()
     render(<ClassQuestionCard text={text} onAnswer={() => {}} onSkip={onSkip} />)
