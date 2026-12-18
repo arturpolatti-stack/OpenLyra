@@ -54,6 +54,7 @@ describe('public API', () => {
       'setPersonRules',
       'setStorage',
       'skipClassQuestion',
+      'slotsFromText',
       'syncImmovabilityToBackend',
       'toShareable',
       'toShareableSlot',

@@ -28,6 +28,7 @@ appends the endpoint path unless the URL already ends with it.
 | Setting | Default | Gates |
 | --- | --- | --- |
 | `useModelNormalization` | `false` | `POST /api/normalize` (only from `analyzeWeekAsync`) |
+| `useModelNormalization` | `false` | also `POST /api/parse-slot` (from `slotsFromText`, when the person submits a sentence) |
 | `classifyWithModel` | `false` | `POST /api/classify` (needs `useModelNormalization` too; from `analyzeWeekAsync` and `classQuestionsAsync`) |
 | `syncConsent` | `false` | `POST /api/immovable-patterns` |
 
@@ -63,6 +64,30 @@ response and uses the local regex normaliser:
 
 Any other status code, or a response that fails these checks, counts as
 unavailable. No error body is read.
+
+## `POST /api/parse-slot`
+
+Turns a sentence the person typed into candidate times. Sent only by `slotsFromText`,
+when the person submits a sentence and `useModelNormalization` is on.
+
+**Request**
+
+```json
+{ "text": "what if Thursday afternoon, 2 to 3?", "today": "2026-06-01" }
+```
+
+`text` is at most 300 characters; `today` is the person's local date. Nothing else is sent:
+no calendar, no titles from the calendar. The sentence is personal data: do not log or retain it.
+
+**Response** `200`
+
+```json
+{ "slots": [{ "date": "2026-06-04", "startTime": "14:00", "endTime": "15:00" }] }
+```
+
+Up to five slots; `endDate` (the next day) only for a slot past midnight. The client keeps a
+slot only if its date is real and between today and 90 days ahead, times are `HH:MM`, the end is
+after the start (at most 12 hours), and drops every other field. An empty list means "not understood".
 
 ## `POST /api/classify`
 
