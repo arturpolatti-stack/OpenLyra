@@ -137,7 +137,12 @@ describe('useModelNormalization', () => {
 describe('localStorage validation', () => {
   it('ignores malformed config fields', () => {
     store.lyra_config = JSON.stringify({ teamSize: 'huge', useModelNormalization: 'yes', extra: 1 })
-    expect(getConfig()).toEqual({ teamSize: 'large', useModelNormalization: false, syncConsent: false })
+    expect(getConfig()).toEqual({
+      teamSize: 'large',
+      useModelNormalization: false,
+      syncConsent: false,
+      classifyWithModel: false,
+    })
   })
 
   it('ignores a non-object config', () => {
