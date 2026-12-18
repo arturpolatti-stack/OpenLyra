@@ -204,6 +204,20 @@ more than 5 events, or an overlap in a day).
 3. It is measured with the model the backend will actually use, and a smaller, cheaper model is
    measured too before one is fixed (the 41/50 on batch 5 is one run of one model).
 
+How to run it (`src/eval/modelBar.ts`): the lot is a JSON array of `{ "title", "label" }` rows, `label` one of the eight engine
+classes, with optional `attendees`, `durationMin`, `hour`, `hasLink` (the same five fields the backend sends).
+
+```bash
+# Claude, for the number that counts toward the bar:
+BAR_BACKEND=anthropic BAR_MODEL=<model id> ANTHROPIC_API_KEY=... BAR_LOT=lot6.json npm run eval:model
+# A model on your own machine (Ollama shown), safe for real calendars; informational only:
+BAR_BACKEND=openai BAR_MODEL=llama3.1:8b BAR_LOT=lot6.json npm run eval:model
+```
+
+It uses the backend's own system prompt (same text; compare the printed prompt fingerprint if either changes) and prints both
+bars. Without `BAR_LOT` it runs the 50 mapped titles of batch 5, which is spent: a smoke test, not a result. A local model's
+numbers never decide the bar.
+
 If any of the three fails, the feature stays off and this section says so. The bar is not
 changed after the numbers are seen; a changed bar needs a new batch.
 

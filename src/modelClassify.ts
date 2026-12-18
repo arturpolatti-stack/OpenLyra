@@ -56,7 +56,8 @@ export function parseModelClasses(data: unknown, expectedLength: number): (Event
   return ok ? (classes as (EventClass | null)[]) : null
 }
 
-const toItem = (event: CalendarEvent): ModelClassItem => ({
+/** What is sent about one event; the evaluation runner builds the same shape. */
+export const toModelClassItem = (event: CalendarEvent): ModelClassItem => ({
   title: event.title.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH),
   attendeeCount: event.attendees.length,
   durationMin: Math.round(durationMinutes(event)),
@@ -83,7 +84,7 @@ export function modelClassItems(events: CalendarEvent[]): ModelClassItem[] {
     if (seen.has(key) || asked.has(key)) continue
     seen.add(key)
     if (classifyEvent(event, corrections, learned, new Map())) continue
-    items.push(toItem(event))
+    items.push(toModelClassItem(event))
     if (items.length >= MAX_MODEL_TITLES_PER_WEEK) break
   }
   return items
