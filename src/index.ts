@@ -33,6 +33,9 @@ export { recordInsightFeedback, getQuietedRules, resetCalibration, type InsightV
 export { classifyEvent, saveCorrection } from './eventInference'
 export { resetCorrections } from './corrections'
 
+// Opt-in: a sentence the person typed becomes the times `compareSlots` judges (the model only reads it)
+export { slotsFromText } from './slotRequest'
+
 // Opt-in: a model fills the kind of event the classifier left blank (assumption; never a correction)
 export { askModelClasses } from './modelClassify'
 export { resetModelClasses } from './modelClassStore'
