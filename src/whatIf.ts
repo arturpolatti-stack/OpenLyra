@@ -33,8 +33,13 @@ export interface WhatIfRules {
   /** The part of the day the rules look at. */
   dayStart: string
   dayEnd: string
-  /** Rule 1: keep at least one free stretch this long (minutes). */
+  /** Rule 1: keep at least one free stretch this long (minutes), on `focusDays`. */
   minFocusMin: number
+  /**
+   * The days rule 1 applies to, 0 = Sunday … 6 = Saturday ("two hours in a row on Tuesdays and Thursdays").
+   * Omitted: every day. On another day the rule is not held against a slot and no focus is counted as lost.
+   */
+  focusDays?: number[]
   /** Rule 2: no meetings inside these windows. */
   noMeetingWindows: Array<{ start: string; end: string }>
   /** Rule 3: meetings with less than `runGapMin` between them count as one run; a run may not exceed this many minutes of meeting. */
@@ -81,6 +86,8 @@ export interface RuleResult {
   /** The person's own limit this was measured against: minutes (focus: at least, run: at most); 0 for windows. */
   limit: number
   detail?: string[]
+  /** The rule does not apply on this day (the person chose other days for it): it never counts as caused or lost. */
+  off?: boolean
 }
 
 export interface Overlap {
@@ -245,7 +252,7 @@ function windowsHit(events: CalendarEvent[], rules: WhatIfRules): string[] {
   return hit
 }
 
-function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: WhatIfRules) {
+function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: WhatIfRules, focusOn: boolean) {
   const stretchesBefore = freeStretches(day, rules)
   const stretchesAfter = freeStretches(dayWith, rules)
   const longest = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0)
@@ -262,10 +269,11 @@ function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: Wha
   const results: RuleResult[] = [
     {
       rule: 'focus',
-      caused: focusAfter < rules.minFocusMin && focusAfter < focusBefore,
+      caused: focusOn && focusAfter < rules.minFocusMin && focusAfter < focusBefore,
       before: focusBefore,
       after: focusAfter,
       limit: rules.minFocusMin,
+      ...(focusOn ? {} : { off: true }),
     },
     {
       rule: 'window',
@@ -340,7 +348,9 @@ function dayImpact(
 ) {
   const dayBefore = events.filter(e => e.date === slot.date)
   const dayAfter = withSlot.filter(e => e.date === slot.date)
-  const { results, focusStretches } = measureRules(dayBefore, dayAfter, rules)
+  const weekday = new Date(`${slot.date}T00:00:00Z`).getUTCDay()
+  const focusOn = rules.focusDays === undefined || rules.focusDays.includes(weekday)
+  const { results, focusStretches } = measureRules(dayBefore, dayAfter, rules, focusOn)
 
   const immovable = new Set(baseline.immovableIds)
   const start = toMinutes(slot.startTime)
@@ -432,7 +442,7 @@ function impactOf(
     .filter(c => (seen.has(c.id) ? false : (seen.add(c.id), true)))
   const loss = (d: (typeof days)[number]) => {
     const f = d.results.find(r => r.rule === 'focus')!
-    return Math.max(0, f.before - f.after)
+    return f.off ? 0 : Math.max(0, f.before - f.after)
   }
   const focusStretches = days.reduce((a, d) => (loss(d) > loss(a) ? d : a)).focusStretches
 
