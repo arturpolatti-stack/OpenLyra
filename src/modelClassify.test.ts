@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   askModelClasses,
+  MAX_MODEL_EXAMPLES,
   modelClassItems,
+  pickExamples,
   parseModelClasses,
   classifyEndpointFromBackendUrl,
 } from './modelClassify'
@@ -141,5 +143,42 @@ describe('model classification (opt-in)', () => {
     expect(classifyEndpointFromBackendUrl('https://x.test/api/classify')).toBe('https://x.test/api/classify')
     expect(parseModelClasses({ classes: ['travel', null] }, 2)).toEqual(['travel', null])
     expect(parseModelClasses({ classes: ['travel'] }, 2)).toBeNull()
+  })
+
+  describe("the person's own corrections as examples", () => {
+    const ask = async (options = {}) => {
+      setConfig({ useModelNormalization: true, classifyWithModel: true })
+      const fetchMock = reply(['social'])
+      vi.stubGlobal('fetch', fetchMock)
+      await askModelClasses([silent], options)
+      return JSON.parse(fetchMock.mock.calls[0][1].body) as {
+        items: unknown[]
+        examples?: { title: string; class: string }[]
+      }
+    }
+
+    it('sends none when the person has corrected nothing', async () => {
+      expect(Object.keys(await ask())).toEqual(['items'])
+    })
+
+    it('sends title and class only, the ones sharing a word first, never more than the cap', async () => {
+      for (let i = 0; i < 12; i++) saveCorrection(`e${i}`, `Other thing ${i}`, 'travel')
+      saveCorrection('x', 'Zorbing weekend', 'social')
+      const body = await ask()
+      expect(body.examples).toHaveLength(MAX_MODEL_EXAMPLES)
+      expect(body.examples![0]).toEqual({ title: 'zorbing weekend', class: 'social' })
+      for (const e of body.examples!) expect(Object.keys(e).sort()).toEqual(['class', 'title'])
+    })
+
+    it('can be turned off, and leaves out the title being asked about', async () => {
+      saveCorrection('x', 'Zorbing weekend', 'social')
+      expect(Object.keys(await ask({ examples: false }))).toEqual(['items'])
+      expect(
+        pickExamples(
+          [{ title: 'Zorbing weekend', attendeeCount: 0, durationMin: 60, hour: 10, hasLink: false }],
+          [{ title: 'zorbing weekend', class: 'social' }],
+        ),
+      ).toEqual([])
+    })
   })
 })

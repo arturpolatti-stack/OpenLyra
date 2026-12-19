@@ -104,7 +104,10 @@ blank. Sent only when `useModelNormalization` **and** `classifyWithModel` are on
 }
 ```
 
-At most 20 items, one per distinct title. `attendeeCount` is how many people are
+At most 20 items, one per distinct title. The request may also carry `"examples": [{ "title": "padel with ana", "class": "social" }]`:
+up to 8 of the person's own corrected titles (lower-cased) with the class they gave, so the model can learn their
+vocabulary. The backend uses them as hints in its prompt and caps them at 10. A host can switch them off with
+`askModelClasses(events, { examples: false })`; they are the only titles that are not from the week being read. `attendeeCount` is how many people are
 invited, `hour` the start hour (0-23), `hasLink` only whether a video-call link is
 present. Emails, location, description and the link itself are never sent. The
 title is personal data: the backend must not log or retain it beyond serving the
