@@ -74,6 +74,15 @@ sends anything.
   a day off, on top of an unanswered invite or inside a multi-day event, and
   `blocked` on an absence; a slot may run past midnight (`endDate`). Pending
   invites are not part of the week for the rules.
+- `focusDays` (a what-if rule): the days the free-stretch rule applies to, e.g.
+  two hours in a row on Tuesdays and Thursdays only (`setPersonRules({ focusDays:
+  [2, 4] })`; an empty list goes back to every day). On other days the rule is
+  never held against a time and no focus counts as lost.
+- `suggestSlots(week, { dates, durationMin })`: the times on those days that fit
+  the person's rules (`clean`), best first and not overlapping, at most three; an
+  empty list is a valid answer. Pass the week merged from every calendar the
+  person uses, so a commitment in another calendar is respected. It proposes; it
+  never books.
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for

@@ -45,6 +45,13 @@ function clean(input: unknown): Partial<WhatIfRules> {
   ) {
     out.workDays = [...new Set(r.workDays as number[])].sort((a, b) => a - b)
   }
+  if (
+    Array.isArray(r.focusDays) &&
+    r.focusDays.length > 0 &&
+    r.focusDays.every(d => Number.isInteger(d) && d >= 0 && d <= 6)
+  ) {
+    out.focusDays = [...new Set(r.focusDays as number[])].sort((a, b) => a - b)
+  }
   if (Array.isArray(r.noMeetingWindows) && r.noMeetingWindows.every(isWindow)) {
     out.noMeetingWindows = r.noMeetingWindows.map(w => ({ start: w.start, end: w.end }))
   }
@@ -100,9 +107,14 @@ export function setPersonRules(
   const accepted = clean(patch)
   const before = getPersonRuleOverrides()
   const after: Partial<WhatIfRules> = { ...before, ...accepted }
-  const changes = (Object.keys(accepted) as Array<keyof WhatIfRules>)
+  // An empty `focusDays` is the person going back to "every day".
+  const clearFocusDays =
+    Array.isArray(patch.focusDays) && patch.focusDays.length === 0 && before.focusDays !== undefined
+  if (clearFocusDays) delete after.focusDays
+  const changes: RuleChange[] = (Object.keys(accepted) as Array<keyof WhatIfRules>)
     .filter(f => JSON.stringify(before[f]) !== JSON.stringify(accepted[f]))
     .map(field => ({ ts: now, field, from: before[field] ?? null, to: accepted[field], via }))
+  if (clearFocusDays) changes.push({ ts: now, field: 'focusDays', from: before.focusDays, to: null, via })
   try {
     getStorage().setItem(RULES_KEY, JSON.stringify(after))
     if (changes.length > 0) {

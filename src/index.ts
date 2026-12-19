@@ -70,6 +70,7 @@ export {
   type RuleResult,
   type Overlap,
 } from './whatIf'
+export { suggestSlots, DEFAULT_SUGGESTIONS, type SuggestRequest } from './suggestSlots'
 export {
   toShareable,
   toShareableSlot,
