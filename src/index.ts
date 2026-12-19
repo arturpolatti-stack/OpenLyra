@@ -60,6 +60,7 @@ export { getSuggestion, getInvitePrompt, type EventSuggestion, type InvitePrompt
 // "What happens to the day if a meeting goes here?" (read-only; never books or moves anything)
 export {
   whatIf,
+  focusWindow,
   compareSlots,
   DEFAULT_WHAT_IF_RULES,
   type Slot,
@@ -69,6 +70,7 @@ export {
   type WhatIfOptions,
   type RuleResult,
   type Overlap,
+  type FocusWindow,
 } from './whatIf'
 export { suggestSlots, DEFAULT_SUGGESTIONS, type SuggestRequest } from './suggestSlots'
 export {

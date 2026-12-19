@@ -29,6 +29,7 @@ describe('public API', () => {
       'describeImpact',
       'dismissRevisit',
       'exceptionFor',
+      'focusWindow',
       'forgetDecision',
       'getConfig',
       'getDecisions',

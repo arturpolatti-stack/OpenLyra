@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { compareSlots, whatIf } from './whatIf'
+import { compareSlots, focusWindow, whatIf } from './whatIf'
 import { analyzeWeek } from './rulesEngine'
 import { confirmImmovable } from './meetingImmovability'
 import { getStorage } from './storage'
@@ -177,5 +177,33 @@ describe('whatIf is read-only', () => {
     const a = JSON.stringify(analyzeWeek(wk))
     whatIf(wk, { date: WED, startTime: '11:00', endTime: '11:30' })
     expect(JSON.stringify(analyzeWeek(wk))).toBe(a)
+  })
+})
+
+describe('focusWindow: is the continuous window still there?', () => {
+  it('keeps a day whose longest stretch meets the wanted minutes', () => {
+    const out = focusWindow(week(), WED, { rules: { minFocusMin: 120 } })
+    expect(out).toMatchObject({ longestMin: 120, wantedMin: 120, applies: true, kept: true })
+  })
+
+  it('loses the window when a meeting lands inside it', () => {
+    const split = [...week(), ev('x', 'Review', WED, '11:00', '11:30', 3)]
+    const out = focusWindow(split, WED, { rules: { minFocusMin: 120 } })
+    expect(out.kept).toBe(false)
+    expect(out.longestMin).toBeLessThan(120)
+  })
+
+  it('does not judge a weekday the rule does not cover', () => {
+    const wedIsDay3 = focusWindow(week(), WED, { rules: { minFocusMin: 120, focusDays: [2, 4] } })
+    expect(wedIsDay3).toMatchObject({ applies: false, kept: false })
+  })
+
+  it('does not count a pending invite as busy', () => {
+    const pending: CalendarEvent = {
+      ...ev('p', 'Invite', WED, '10:00', '12:00', 3),
+      selfResponseStatus: 'needsAction',
+    }
+    const out = focusWindow([...week(), pending], WED, { rules: { minFocusMin: 120 } })
+    expect(out.kept).toBe(true)
   })
 })
