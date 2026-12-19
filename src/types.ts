@@ -89,6 +89,14 @@ export interface CalendarEvent {
    */
   eventType?: 'default' | 'outOfOffice' | 'focusTime' | 'workingLocation' | 'birthday' | 'fromGmail'
   nature?: EventNature
+  /**
+   * The event's global identity (iCalendar UID; EventKit's `calendarItemExternalIdentifier`, Google's
+   * `iCalUID`), when the host has it. Two events with the same `uid` on the same day and times are one
+   * event seen in two calendars, and count once.
+   */
+  uid?: string
+  /** The calendar the event comes from (any stable id the host uses). Lets two copies in different calendars be told apart from two events. */
+  calendarId?: string
 
   // ── Structural reschedulability signals (optional; mapped from Google Calendar) ──
   isOrganizer?: boolean // the user organized this event
