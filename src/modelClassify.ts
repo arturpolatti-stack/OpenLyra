@@ -4,14 +4,15 @@
  * Off unless the person agreed that an AI model reads titles (`useModelNormalization`) AND
  * `classifyWithModel` is on. What leaves the device, per distinct unclassified title: the title,
  * the number of people invited, the length in minutes, the start hour, and whether there is a
- * video link (yes/no). No emails, no location, no description, no link. Answers are cached on
+ * video link (yes/no), plus, unless the host turns it off, up to eight of the person's own corrected
+ * titles with the class they gave (so the model learns their vocabulary). No emails, no location, no description, no link. Answers are cached on
  * the device (`modelClassStore.ts`) and only ever fill a blank; they never overrule a title,
  * a learned word or a correction, and are never saved as a correction.
  */
 
 import { classifyEvent } from './eventInference'
 import { loadCorrections, correctionTitleKey } from './corrections'
-import { loadLearnedWords } from './learnedWords'
+import { correctedExamples, loadLearnedWords, titleWords } from './learnedWords'
 import { answeredModelTitles, modelClassificationOn, saveModelClasses } from './modelClassStore'
 import { buildHeaders, fetchWithTimeout } from './network'
 import { durationMinutes } from './time'
@@ -31,7 +32,21 @@ export interface ModelClassItem {
   hasLink: boolean
 }
 
+/** Most of the person's own past labels sent along as examples. */
+export const MAX_MODEL_EXAMPLES = 8
+
+/** One of the person's own corrections: a title they labelled and the class they gave it. */
+export interface ModelExample {
+  title: string
+  class: EventClass
+}
+
 export interface ModelClassifyOptions {
+  /**
+   * Send up to `MAX_MODEL_EXAMPLES` of the person's own corrected titles (title and class only) so the
+   * model learns their vocabulary ("padel" is social for them). Default true; `false` sends none.
+   */
+  examples?: boolean
   backendUrl?: string
   authToken?: string
   /** Overrides the stored `useModelNormalization` consent for this call. */
@@ -64,6 +79,25 @@ export const toModelClassItem = (event: CalendarEvent): ModelClassItem => ({
   hour: Number.parseInt(event.startTime.slice(0, 2), 10) || 0,
   hasLink: VIDEO_LINK_PATTERN.test(`${event.location ?? ''} ${event.description ?? ''}`),
 })
+
+/**
+ * The person's corrections that best explain the titles being asked about: the ones sharing a word
+ * with them first, then the newest. Titles in the batch itself are left out.
+ */
+export function pickExamples(
+  items: readonly ModelClassItem[],
+  corrected: readonly ModelExample[] = correctedExamples(),
+  max = MAX_MODEL_EXAMPLES,
+): ModelExample[] {
+  const asked = new Set(items.map(i => correctionTitleKey(i.title)))
+  const words = new Set(items.flatMap(i => titleWords(i.title)))
+  return corrected
+    .map((e, order) => ({ e, order, shared: titleWords(e.title).filter(w => words.has(w)).length }))
+    .filter(({ e }) => !asked.has(e.title))
+    .sort((a, b) => b.shared - a.shared || b.order - a.order)
+    .slice(0, max)
+    .map(({ e }) => ({ title: e.title.slice(0, MAX_TITLE_LENGTH), class: e.class }))
+}
 
 /** The week's events carrying the title as the pre-scan read it, the way the classifier sees them. */
 export const withReadTitles = (events: CalendarEvent[], preScan: WeekPreScan): CalendarEvent[] => {
@@ -102,12 +136,13 @@ export async function askModelClasses(
   if (!modelClassificationOn(options.useModelNormalization)) return 0
   const items = modelClassItems(events)
   if (items.length === 0) return 0
+  const examples = options.examples === false ? [] : pickExamples(items)
   const endpoint = classifyEndpointFromBackendUrl(options.backendUrl) ?? '/api/classify'
   try {
     const res = await fetchWithTimeout(endpoint, {
       method: 'POST',
       headers: buildHeaders(endpoint, options.authToken),
-      body: JSON.stringify({ items }),
+      body: JSON.stringify(examples.length > 0 ? { items, examples } : { items }),
     })
     if (!res.ok) return 0
     const classes = parseModelClasses(await res.json(), items.length)

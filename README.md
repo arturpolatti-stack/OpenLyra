@@ -251,8 +251,10 @@ The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
   (default `false`, and it needs the first), lets a model also say what kind of
   event a title is when the built-in classifier cannot (`POST /api/classify`).
   Per distinct title it sends the title, the number of people invited, the length
-  in minutes, the start hour and a yes/no for a video link: no emails, location,
-  description or link. Answers are cached on the device, only fill a blank, count
+  in minutes, the start hour and a yes/no for a video link, plus up to eight of
+  the person's own corrected titles with their class so the model learns their
+  vocabulary (`examples: false` sends none): no emails, location, description
+  or link. Answers are cached on the device, only fill a blank, count
   as assumptions, never beat a title or a correction, and are never saved as one;
   `resetModelClasses()` forgets them. Whether it stays on is decided by a bar set
   before it is measured (`src/eval/README.md`, "Model classification: the bar").

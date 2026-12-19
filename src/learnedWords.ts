@@ -99,6 +99,11 @@ function correctedTitles(): Map<string, EventClass> {
   return titles
 }
 
+/** The person's corrected titles with the class they gave, oldest first (lower-cased titles). */
+export function correctedExamples(): { title: string; class: EventClass }[] {
+  return [...correctedTitles()].map(([title, cls]) => ({ title, class: cls }))
+}
+
 /**
  * Words that exactly one corrected title has taught so far (`MIN_WORD_SUPPORT` is two): one more
  * answer on a title with the same word makes the word count. Lets Lyra ask the right next question.

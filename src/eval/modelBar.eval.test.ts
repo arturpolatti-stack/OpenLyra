@@ -4,6 +4,10 @@ import { batch5RoleRows } from './llmBatch5'
 import {
   BATCH,
   askModel,
+  assertNoLeak,
+  parseExamples,
+  systemPromptWith,
+  SYSTEM_PROMPT,
   backendFromEnv,
   builtInAnswer,
   formatReport,
@@ -65,6 +69,20 @@ describe('model bar runner (offline parts)', () => {
     expect(parseAnswer('["banana"]', 1)).toEqual([null])
   })
 
+  it("adds the person's own labels to the prompt only when there are some, and refuses a leak", async () => {
+    expect(systemPromptWith([])).toBe(SYSTEM_PROMPT)
+    const ex = parseExamples([{ title: 'padel with ana', class: 'social' }])
+    expect(systemPromptWith(ex)).toContain('"padel with ana" -> social')
+    expect(() => parseExamples([{ title: 'x', class: 'banana' }])).toThrow(/example 1/)
+    expect(() => assertNoLeak(rows, [{ title: ' board MEETING ', class: 'social' }])).toThrow(
+      /also in the lot/,
+    )
+    expect(() => assertNoLeak(rows, ex)).not.toThrow()
+    let system = ''
+    await askModel(async s => ((system = s), '[null]'), [rows[0]], ex)
+    expect(system).toContain('padel with ana')
+  })
+
   it('batches by 20, counts failed batches as unanswered and never throws', async () => {
     const many = Array.from({ length: 45 }, (_, i) => ({ ...rows[1], id: String(i) }))
     let call = 0
@@ -108,6 +126,7 @@ describe('model bar runner (offline parts)', () => {
 // Live run (the lot, the key and the titles stay on the machine running this):
 //   BAR_BACKEND=anthropic BAR_MODEL=<model id> ANTHROPIC_API_KEY=... BAR_LOT=lot6.json npm run eval:model
 //   BAR_BACKEND=openai BAR_MODEL=llama3.1:8b [BAR_BASE_URL=http://localhost:11434/v1] BAR_LOT=lot6.json npm run eval:model
+//   Add BAR_EXAMPLES=labels.json (the person's own `{title, class}` corrections, none of them in the lot) to compare with and without them.
 // Without BAR_LOT it runs the 50 mapped titles of batch 5, which is spent: a smoke test, not a result.
 describe.skipIf(!backendFromEnv())('live: model against the bar', () => {
   it('prints the report', async () => {
