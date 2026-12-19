@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- `focusWindow(week, date, options)`: is the person's continuous window still on that day? Returns the longest free stretch, the wanted minutes, whether the focus rule covers the weekday and `kept`. Read-only; pending invites do not count as busy. It lets an app measure whether a protected window was kept or lost without redoing the free-stretch maths.
+
 ### Changed
 - A high-stakes title word no longer counts on its own for an event with nobody else that starts outside 9:00-17:59, in the classifier and in the rules' own check (`isStakesEvent`). `"Bring a board game"` at 19:00 used to be listed as a third high-stakes event in a stacked-stakes alert. Corrections and learned words are untouched. No change on the corpus, hold-out batches 1-4 or the week benchmark; batch 5 has no times, so it cannot show it.
 - ui: the playground's fonts are bundled (`@fontsource`, Latin subset) instead of loaded from Google Fonts: no third-party request when it opens.

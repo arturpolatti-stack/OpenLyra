@@ -491,6 +491,39 @@ function prepare(week: CalendarEvent[], options: WhatIfOptions) {
   return { copy, events, pendingEvents, rules: resolveRules(options.rules), baseline: analyze(events, copy) }
 }
 
+export interface FocusWindow {
+  date: string
+  /** The longest free stretch of the day, in minutes (0 when there is none). */
+  longestMin: number
+  /** The stretch the person asked to keep, in minutes. */
+  wantedMin: number
+  /** Whether the focus rule covers this weekday. */
+  applies: boolean
+  /** True when the rule covers the day and the longest free stretch is at least `wantedMin`. */
+  kept: boolean
+}
+
+/** Is the person's continuous window still there on this day? Pending invites do not count as busy. */
+export function focusWindow(week: CalendarEvent[], date: string, options: WhatIfOptions = {}): FocusWindow {
+  const { events, rules } = prepare(week, options)
+  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
+  const applies = rules.focusDays === undefined || rules.focusDays.includes(weekday)
+  const longestMin = Math.max(
+    0,
+    ...freeStretches(
+      events.filter(e => e.date === date),
+      rules,
+    ),
+  )
+  return {
+    date,
+    longestMin,
+    wantedMin: rules.minFocusMin,
+    applies,
+    kept: applies && longestMin >= rules.minFocusMin,
+  }
+}
+
 /** What the day looks like with this slot, compared with without it. */
 export function whatIf(week: CalendarEvent[], slot: Slot, options: WhatIfOptions = {}): Impact {
   const { copy, events, pendingEvents, rules, baseline } = prepare(week, options)
