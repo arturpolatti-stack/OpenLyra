@@ -73,7 +73,8 @@ sends anything.
   clears and the events it overlaps. A slot is `costly` outside working hours or on
   a day off, on top of an unanswered invite or inside a multi-day event, and
   `blocked` on an absence; a slot may run past midnight (`endDate`). Pending
-  invites are not part of the week for the rules.
+  invites are not part of the week for the rules. The same event in two calendars
+  counts once (send `uid` and `calendarId` when the host has them).
 - `focusDays` (a what-if rule): the days the free-stretch rule applies to, e.g.
   two hours in a row on Tuesdays and Thursdays only (`setPersonRules({ focusDays:
   [2, 4] })`; an empty list goes back to every day). On other days the rule is

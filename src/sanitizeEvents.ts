@@ -130,6 +130,71 @@ function splitAtMidnight(e: CalendarEvent): CalendarEvent[] {
   return pieces
 }
 
+const normTitle = (t: string): string => t.toLowerCase().replace(/\s+/g, ' ').trim()
+const emailSet = (e: CalendarEvent): Set<string> =>
+  new Set(e.attendees.map(a => a.toLowerCase().trim()).filter(Boolean))
+
+/** Two copies of one event: same title, day and times, and the same global id, or from two calendars, or sharing at least two people. */
+function sameEvent(a: CalendarEvent, b: CalendarEvent): boolean {
+  if (a.uid && b.uid) return a.uid === b.uid // a global id decides, either way
+  if (a.calendarId && b.calendarId && a.calendarId !== b.calendarId) return true
+  const mine = emailSet(a)
+  let shared = 0
+  for (const x of emailSet(b)) if (mine.has(x)) shared++
+  return shared >= 2
+}
+
+const definite = (s: CalendarEvent['selfResponseStatus']): boolean => s === 'accepted' || s === 'tentative'
+
+/** One event out of two copies: the one that knows more, with what the other knows filled in. */
+function mergeCopies(a: CalendarEvent, b: CalendarEvent): CalendarEvent {
+  const [keep, other] = b.attendees.length > a.attendees.length ? [b, a] : [a, b]
+  const merged: CalendarEvent = { ...keep }
+  if (!definite(keep.selfResponseStatus) && definite(other.selfResponseStatus)) {
+    merged.selfResponseStatus = other.selfResponseStatus
+    delete merged.isPending
+  }
+  if (!merged.attendeeDetails && other.attendeeDetails) merged.attendeeDetails = other.attendeeDetails
+  if (merged.location === null && other.location !== null) merged.location = other.location
+  if (merged.description === undefined && other.description !== undefined)
+    merged.description = other.description
+  if (other.isOrganizer && merged.isOrganizer === undefined) merged.isOrganizer = true
+  return merged
+}
+
+/**
+ * The same event present in two calendars (an Outlook invite that also shows in iCloud, a work event
+ * mirrored to a personal calendar) counts once; two copies would double the meeting time and invent
+ * overlaps. Copies need the same title, day and times; then a shared `uid`, calendars that differ, or
+ * two people in common say they are one. Two events with different `uid`s are never merged.
+ */
+function mergeMirrored(events: CalendarEvent[]): CalendarEvent[] {
+  const buckets = new Map<string, CalendarEvent[]>()
+  const result: CalendarEvent[] = []
+  for (const e of events) {
+    const key = [
+      normTitle(e.title),
+      e.date,
+      e.endDate ?? '',
+      e.startTime,
+      e.endTime,
+      e.isAllDay ? 'allday' : '',
+    ].join('|')
+    const bucket = buckets.get(key) ?? []
+    const at = bucket.findIndex(other => sameEvent(other, e))
+    if (at === -1) {
+      bucket.push(e)
+      buckets.set(key, bucket)
+      result.push(e)
+      continue
+    }
+    const merged = mergeCopies(bucket[at], e)
+    result[result.indexOf(bucket[at])] = merged
+    bucket[at] = merged
+  }
+  return result
+}
+
 export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
   const out: CalendarEvent[] = []
   for (const e of events) {
@@ -159,5 +224,5 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
     out.push(base)
   }
   // Ids are made unique first, so continuations inherit unique ids too.
-  return disambiguateIds(out).flatMap(splitAtMidnight)
+  return disambiguateIds(mergeMirrored(out)).flatMap(splitAtMidnight)
 }
