@@ -27,11 +27,20 @@ for (const mode of MODES) {
   test.describe(`${mode}`, () => {
     test.beforeEach(async ({ page }) => open(page, mode))
 
-    test('every tab passes WCAG 2.2 A and AA', async ({ page }) => {
-      expect(await scan(page), 'Today').toEqual([])
-      for (const tab of ['Week', 'Availability'] as const) {
-        await openTab(page, tab)
-        expect(await scan(page), tab).toEqual([])
+    // Every sample week, because states such as an empty day only show up in some of them.
+    test('every week passes WCAG 2.2 A and AA on every tab', async ({ page }) => {
+      const weeks = page.getByRole('group', { name: 'Pick a week' }).getByRole('radio')
+      const count = await weeks.count()
+      expect(count).toBeGreaterThan(1)
+      for (let i = 0; i < count; i++) {
+        await weeks.nth(i).check({ force: true })
+        const week =
+          (await weeks.nth(i).evaluate(el => el.closest('label')?.querySelector('b')?.textContent)) ??
+          `week ${i + 1}`
+        for (const tab of ['Today', 'Week', 'Availability'] as const) {
+          await openTab(page, tab)
+          expect(await scan(page), `${week}, ${tab}`).toEqual([])
+        }
       }
     })
 
