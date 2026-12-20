@@ -1,0 +1,52 @@
+/* Layout: stacks, the card surface and the dot list that evidence uses. */
+
+.ly-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ly-stack--tight {
+  gap: 2px;
+}
+.ly-card {
+  position: relative;
+  background: var(--bg-surface);
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--hair);
+}
+.ly-card[data-sunk] {
+  background: var(--bg-sunken);
+  box-shadow: none;
+}
+.ly-dots {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ly-dots li {
+  display: flex;
+  gap: 9px;
+  font: 400 13px/18px var(--font-u);
+  color: var(--tx);
+}
+.ly-dots li::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  flex: none;
+  margin: 7px 0 0 2px;
+  border-radius: 50%;
+  background: var(--tx3);
+}
+.ly-dots[data-tone='risk'] li::before {
+  background: var(--risk);
+}
+.ly-dots[data-tone='safe'] li {
+  color: var(--safe);
+}
+.ly-dots[data-tone='safe'] li::before {
+  background: var(--safe);
+}

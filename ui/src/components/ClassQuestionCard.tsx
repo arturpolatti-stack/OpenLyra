@@ -1,6 +1,7 @@
 import type { EventClass } from '@engine/types'
 import type { ClassQuestionText } from '@engine/classQuestions'
-import { Button } from './Button'
+import { Button } from '../primitives'
+import './ClassQuestionCard.css'
 
 export interface ClassQuestionCardProps {
   /** The question in words: `describeClassQuestion(question, copy)`. */
@@ -18,17 +19,17 @@ export interface ClassQuestionCardProps {
 export function ClassQuestionCard({ text, onAnswer, onSkip }: ClassQuestionCardProps) {
   return (
     <div className="ly-card ly-classq" role="group" aria-label={text.prompt}>
-      <p className="ly-classq__prompt">{text.prompt}</p>
-      <p className="ly-logic ly-classq__context">{text.context}</p>
-      {text.hint && <p className="ly-logic ly-classq__context">{text.hint}</p>}
+      <p className="ly-quote">{text.prompt}</p>
+      <p className="ly-fn ly-c2">{text.context}</p>
+      {text.hint && <p className="ly-fn ly-c3">{text.hint}</p>}
       <div className="ly-classq__options">
         {text.options.map(o => (
-          <Button key={o.class} kind="ghost" onClick={() => onAnswer(o.class)}>
+          <Button key={o.class} kind="secondary" size="s" onClick={() => onAnswer(o.class)}>
             {o.label}
           </Button>
         ))}
       </div>
-      <Button kind="link" onClick={onSkip}>
+      <Button kind="link" size="s" onClick={onSkip}>
         {text.skipLabel}
       </Button>
     </div>

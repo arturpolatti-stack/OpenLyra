@@ -1,26 +1,31 @@
-import { useEffect, useState } from 'react'
-import { Button } from './Button'
-import { RULES } from '../lib/rules'
+import { useEffect, useState, type CSSProperties } from 'react'
+import { Button } from '../primitives'
+import { RULES, ruleLabel } from '../lib/rules'
 import { haptic } from '../lib/haptics'
 import { stagger } from '../lib/stagger'
 import { motionScale } from '../tokens/tokens'
+import './QuietState.css'
 
 export interface QuietStateProps {
+  /** A day ("Friday") when one day is quiet; leave it out for the whole week. */
   day?: string
+  /** Start with the checks open, as the Checks screen does. */
+  open?: boolean
 }
 
 /**
  * Saying nothing is a feature. When no risk survives triage, Lyra says so,
- * and can show the eleven checks it ran, ticking in one by one.
+ * and can show the eleven checks it ran, in the order it runs them, each one
+ * ticking in.
  */
-export function QuietState({ day = 'This week' }: QuietStateProps) {
-  const [open, setOpen] = useState(false)
+export function QuietState({ day, open: startOpen = false }: QuietStateProps) {
+  const [open, setOpen] = useState(startOpen)
   const [ticked, setTicked] = useState(0)
 
+  // The checks only ever open, never close, so the count starts at 0 and only climbs.
   useEffect(() => {
     if (!open) return
-    setTicked(0)
-    const step = 70 * motionScale()
+    const step = 90 * motionScale()
     let n = 0
     let timer = 0
     const next = () => {
@@ -29,30 +34,32 @@ export function QuietState({ day = 'This week' }: QuietStateProps) {
       if (n < RULES.length) timer = window.setTimeout(next, step)
       else haptic('confirm')
     }
-    timer = window.setTimeout(next, 400 * motionScale())
+    timer = window.setTimeout(next, 420 * motionScale())
     return () => window.clearTimeout(timer)
   }, [open])
 
   return (
-    <section className="ly-quiet" aria-label="Quiet week">
-      <p className="ly-eyebrow" data-tone="ok" {...stagger(0)}>
-        {day} · All clear
+    <section className="ly-quiet" aria-label={day ? `${day}: all clear` : 'Quiet week'}>
+      <p className="ly-dateline" data-tone="safe" {...stagger(0)}>
+        {day ? `${day} · all clear` : 'This week · all clear'}
       </p>
-      <h2 className="ly-hero" {...stagger(1)}>
-        Nothing to fix. Go live it.
+      <h2 className="ly-title" {...stagger(1)}>
+        {day ? `${day} passed every check.` : 'Nothing needs you this week.'}
       </h2>
-      <p className="ly-lead" {...stagger(2)}>
-        Lyra ran all 11 structural rules. No risks. Silence is the feature: you will hear from it only when it
-        matters.
+      <p className="ly-callout" {...stagger(2)}>
+        Lyra checks these in order, and the first one that fires is the one you hear about. None fired, so it
+        stays quiet until one does.
       </p>
       {open ? (
-        <ol className="ly-card ly-checks" aria-label="The 11 checks">
+        <ol className="ly-card ly-checks" aria-label={`The ${RULES.length} checks`}>
           {RULES.map((r, i) => (
-            <li key={r} data-done={i < ticked || undefined}>
-              <span className="ly-data ly-dim">{String(i + 1).padStart(2, '0')}</span>
-              <span className="ly-data">{r}</span>
-              <span className="ly-mark" aria-hidden="true">
-                <Check />
+            <li key={r} data-done={i < ticked || undefined} style={{ '--k': i } as CSSProperties}>
+              <span className="ly-checks__n">{String(i + 1).padStart(2, '0')}</span>
+              <span className="ly-checks__l">{ruleLabel(r)}</span>
+              <span className="ly-checks__ck" aria-hidden="true">
+                <svg viewBox="0 0 10.5 8.5">
+                  <path d="M1 4.5l3 3L9.5 1" />
+                </svg>
               </span>
               <span className="ly-visually-hidden">{i < ticked ? 'passed' : 'pending'}</span>
             </li>
@@ -60,22 +67,11 @@ export function QuietState({ day = 'This week' }: QuietStateProps) {
         </ol>
       ) : (
         <div {...stagger(3)}>
-          <Button kind="ghost" arrow onClick={() => setOpen(true)}>
-            Show the 11 checks
+          <Button kind="secondary" block onClick={() => setOpen(true)}>
+            Show the {RULES.length} checks
           </Button>
         </div>
       )}
-      <p className="ly-logic" {...stagger(4)}>
-        11 rules · 0 flags
-      </p>
     </section>
-  )
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 24 24">
-      <path pathLength={1} d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
   )
 }

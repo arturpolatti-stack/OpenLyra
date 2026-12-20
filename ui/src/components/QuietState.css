@@ -1,0 +1,72 @@
+/* Quiet state and the checks list */
+
+.ly-quiet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ly-quiet .ly-callout {
+  margin: 4px 0 16px;
+}
+.ly-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.ly-checks li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: 46px;
+  padding: 0 16px;
+  font: 400 15px/20px var(--font-u);
+}
+.ly-checks li + li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  height: 1px;
+  background: var(--hair);
+}
+.ly-checks__n {
+  width: 22px;
+  flex: none;
+  font: 500 13px/18px var(--font-u);
+  color: var(--tx3);
+  font-variant-numeric: tabular-nums;
+}
+.ly-checks__l {
+  flex: 1;
+  min-width: 0;
+}
+.ly-checks__ck {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--safe-t);
+  transform: scale(0.4);
+  opacity: 0;
+  transition:
+    transform calc(var(--d-slow) * var(--ms)) var(--e-spring),
+    opacity calc(var(--d-fast) * var(--ms)) linear;
+}
+.ly-checks__ck svg {
+  width: 10px;
+  height: 8px;
+  fill: none;
+  stroke: var(--safe);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ly-checks li[data-done] .ly-checks__ck {
+  transform: none;
+  opacity: 1;
+}

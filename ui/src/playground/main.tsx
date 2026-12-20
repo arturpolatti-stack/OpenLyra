@@ -1,17 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 // Fonts ship with the bundle: no request to Google Fonts, so nobody's IP leaves for a typeface.
-import '@fontsource/inter/latin-400.css'
-import '@fontsource/inter/latin-500.css'
-import '@fontsource/inter/latin-600.css'
-import '@fontsource/jetbrains-mono/latin-400.css'
-import '@fontsource/jetbrains-mono/latin-500.css'
-import '@fontsource/space-grotesk/latin-500.css'
-import '@fontsource/space-grotesk/latin-700.css'
+import '@fontsource/newsreader/latin-400.css'
+import '@fontsource/newsreader/latin-500-italic.css'
+import '@fontsource/schibsted-grotesk/latin-400.css'
+import '@fontsource/schibsted-grotesk/latin-500.css'
+import '@fontsource/schibsted-grotesk/latin-600.css'
+// Order matters: tokens, then the shared styles, then the components (each brings its own
+// stylesheet through App), and the playground's own layout last so it can place them.
 import '../tokens/tokens.css'
-import '../components/components.css'
-import './playground.css'
+import '../styles/index.css'
 import { App } from './App'
+import './playground.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

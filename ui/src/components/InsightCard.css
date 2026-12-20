@@ -1,0 +1,18 @@
+/* Insight card */
+
+.ly-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.ly-insight__head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ly-insight__head .ly-callout {
+  margin-top: 4px;
+}
+.ly-insight__foot {
+  text-align: center;
+}

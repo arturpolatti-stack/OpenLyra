@@ -1,38 +1,20 @@
 /*
- * Lyra design tokens, v7.
- * They mirror the prototype at polatti.me/prototipos/lyra and the Figma
- * "Color" collection. Components read only these variables.
+ * Lyra design tokens, v9.
+ * They mirror the prototype at polatti.me/prototipos/lyra-v9 and the Figma
+ * "v8 / Color" collection. Paper is the reference mode and Night the dark
+ * one; set data-mode="paper", "night" or "auto" on <html>. Components read
+ * only these variables.
  */
 :root {
-  /* Colour */
-  --bg-app: #14171a;
-  --bg-surface: #1b2026;
-  --bg-raised: #23282d;
-  --line: #262b30;
-  --pressed: #2e343a;
-  --text: #e9edf1;
-  --muted: #878e97;
-  --muted-raised: #8c939c;
-  --on-accent: #0e2230;
-
-  --icy: #a4d8ff;
-  --warn: #d9a94a;
-  --ok: #5dbe8a;
-  --err: #e07a6a;
-  --s-icy: #18222b;
-  --s-warn: #231f15;
-  --s-ok: #16211b;
-  --s-err: #241a18;
-
-  /* Type */
-  --font-d: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
-  --font-b: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-m: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Type: Newsreader is Lyra's voice, Schibsted Grotesk the interface. */
+  --font-v: 'Newsreader', ui-serif, Georgia, serif;
+  --font-u: 'Schibsted Grotesk', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Radius */
-  --r-btn: 15px;
-  --r-card: 18px;
-  --r-row: 14px;
+  --r-btn: 14px;
+  --r-card: 16px;
+  --r-ev: 8px;
+  --r-sheet: 28px;
 
   /*
    * Motion. Every duration is multiplied by --ms, so one variable gives
@@ -47,6 +29,90 @@
   --e-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
   --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
   --e-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Paper */
+:root,
+:root[data-mode='paper'] {
+  color-scheme: light;
+  --bg-app: #f6f5f2;
+  --bg-surface: #ffffff;
+  --bg-sunken: #edece8;
+  --ev: #e8e6e1;
+  --hair: #e2e0db;
+  --strong: #cbc8c1;
+  --tx: #17181b;
+  --tx2: #5a5c62;
+  --tx3: #8e9096;
+  --inv: #f6f5f2;
+  --fill: #a4d8ff;
+  --link: #1e6ba8;
+  --on-fill: #0f1b24;
+  --risk: #b5381f;
+  --risk-t: #f8e2db;
+  --safe: #2e6b4e;
+  --safe-t: #dfede4;
+  --note: #45474d;
+  --evid: #45474d;
+  --axis: #8e9096;
+  --toast-act: #a4d8ff;
+  --lift: 0 12px 28px rgba(40, 34, 24, 0.16);
+}
+
+/* Night */
+:root[data-mode='night'] {
+  color-scheme: dark;
+  --bg-app: #0e0f11;
+  --bg-surface: #18191c;
+  --bg-sunken: #141518;
+  --ev: #232428;
+  --hair: #24252a;
+  --strong: #3a3b40;
+  --tx: #eeedea;
+  --tx2: #a5a39e;
+  --tx3: #6e6d69;
+  --inv: #0e0f11;
+  --fill: #a4d8ff;
+  --link: #a4d8ff;
+  --on-fill: #0f1b24;
+  --risk: #ff9378;
+  --risk-t: #2b1915;
+  --safe: #88c49d;
+  --safe-t: #15241b;
+  --note: #d6d4ce;
+  --evid: #e2e0da;
+  --axis: #a3a19c;
+  --toast-act: #1e6ba8;
+  --lift: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* Auto follows the system. */
+@media (prefers-color-scheme: dark) {
+  :root[data-mode='auto'] {
+    color-scheme: dark;
+    --bg-app: #0e0f11;
+    --bg-surface: #18191c;
+    --bg-sunken: #141518;
+    --ev: #232428;
+    --hair: #24252a;
+    --strong: #3a3b40;
+    --tx: #eeedea;
+    --tx2: #a5a39e;
+    --tx3: #6e6d69;
+    --inv: #0e0f11;
+    --fill: #a4d8ff;
+    --link: #a4d8ff;
+    --on-fill: #0f1b24;
+    --risk: #ff9378;
+    --risk-t: #2b1915;
+    --safe: #88c49d;
+    --safe-t: #15241b;
+    --note: #d6d4ce;
+    --evid: #e2e0da;
+    --axis: #a3a19c;
+    --toast-act: #1e6ba8;
+    --lift: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
 }
 
 /* A real spring where the browser can express one. */

@@ -1,0 +1,108 @@
+/* Button: press scales and springs back. No highlight sweeps across. */
+
+.ly-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 54px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: none;
+  color: var(--tx);
+  font: 600 17px/22px var(--font-u);
+  letter-spacing: -0.2px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform calc(var(--d-base) * var(--ms)) var(--e-spring),
+    opacity calc(var(--d-base) * var(--ms)) linear,
+    background-color calc(var(--d-base) * var(--ms)) linear,
+    color calc(var(--d-base) * var(--ms)) linear,
+    box-shadow calc(var(--d-base) * var(--ms)) linear;
+}
+.ly-btn[data-block] {
+  display: flex;
+  width: 100%;
+}
+.ly-btn:active {
+  transform: scale(0.972);
+  transition-duration: calc(var(--d-fast) * var(--ms));
+  transition-timing-function: var(--e-out);
+}
+.ly-btn--primary {
+  background: var(--fill);
+  color: var(--on-fill);
+}
+.ly-btn--secondary {
+  background: var(--bg-surface);
+  box-shadow: inset 0 0 0 1px var(--strong);
+}
+.ly-btn--secondary:active {
+  background: var(--bg-sunken);
+}
+.ly-btn--secondary[aria-pressed='true'] {
+  background: var(--fill);
+  color: var(--on-fill);
+  box-shadow: inset 0 0 0 1px var(--link);
+}
+.ly-btn--text,
+.ly-btn--link {
+  height: 44px;
+  padding: 0 12px;
+  font-size: 15px;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+.ly-btn--link {
+  color: var(--link);
+}
+.ly-btn--text:active,
+.ly-btn--link:active {
+  background: var(--bg-sunken);
+}
+.ly-btn[data-size='s'] {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0;
+}
+.ly-btn--link[data-size='s'],
+.ly-btn--text[data-size='s'] {
+  padding: 0 6px;
+  margin-left: -6px;
+  align-self: flex-start;
+}
+.ly-btn[disabled] {
+  opacity: 0.38;
+  pointer-events: none;
+}
+.ly-btn.is-busy {
+  pointer-events: none;
+}
+.ly-btn__spin {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: ly-spin calc(800ms * var(--ms)) linear infinite;
+}
+@media (hover: hover) {
+  .ly-btn--primary:hover {
+    background: color-mix(in srgb, var(--fill) 88%, var(--link));
+  }
+  .ly-btn--secondary:hover {
+    box-shadow: inset 0 0 0 1px var(--tx3);
+  }
+  .ly-btn--text:hover,
+  .ly-btn--link:hover {
+    background: var(--bg-sunken);
+  }
+}

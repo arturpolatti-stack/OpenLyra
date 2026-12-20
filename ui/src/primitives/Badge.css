@@ -1,0 +1,23 @@
+/* Badge: a tinted label for an outcome or a state. */
+
+.ly-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font: 500 12px/20px var(--font-u);
+  letter-spacing: 0.1px;
+  background: var(--ev);
+  color: var(--tx2);
+  white-space: nowrap;
+}
+.ly-badge[data-tone='safe'] {
+  background: var(--safe-t);
+  color: var(--safe);
+}
+.ly-badge[data-tone='risk'] {
+  background: var(--risk-t);
+  color: var(--risk);
+}

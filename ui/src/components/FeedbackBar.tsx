@@ -1,5 +1,6 @@
 import type { InsightVerdict } from '@engine/calibration'
-import { Button } from './Button'
+import { Button } from '../primitives'
+import './FeedbackBar.css'
 
 export interface FeedbackBarProps {
   /** Called with the person's answer. The component keeps no state of its own. */
@@ -9,20 +10,24 @@ export interface FeedbackBarProps {
 }
 
 /**
- * "Was this useful?" Two quiet buttons under the insight. The answers calibrate
+ * "Was this useful?" Two small buttons under the insight. The answers calibrate
  * the rules for this person only: they stay on the device.
  */
 export function FeedbackBar({ onVerdict, note }: FeedbackBarProps) {
   return (
     <div className="ly-feedback" role="group" aria-label="Was this insight useful?">
-      <span className="ly-feedback__q">Was this useful?</span>
-      <Button kind="ghost" onClick={() => onVerdict('useful')}>
-        Useful
-      </Button>
-      <Button kind="ghost" onClick={() => onVerdict('not_useful')}>
-        Not useful
-      </Button>
-      <p className="ly-logic ly-feedback__note" role="status" aria-live="polite">
+      <div className="ly-feedback__row">
+        <span className="ly-fn-s ly-c2">Was this useful?</span>
+        <span className="ly-feedback__btns">
+          <Button kind="secondary" size="s" onClick={() => onVerdict('useful')}>
+            Useful
+          </Button>
+          <Button kind="secondary" size="s" onClick={() => onVerdict('not_useful')}>
+            Not useful
+          </Button>
+        </span>
+      </div>
+      <p className="ly-note ly-feedback__note" role="status" aria-live="polite">
         {note ?? ''}
       </p>
     </div>

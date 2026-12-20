@@ -1,0 +1,39 @@
+/* Status: a line with a dot, a ring or a spinner. */
+
+.ly-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 600 13px/18px var(--font-u);
+  color: var(--tx2);
+}
+.ly-status[data-tone='risk'] {
+  color: var(--risk);
+}
+.ly-status[data-tone='safe'] {
+  color: var(--safe);
+}
+.ly-status__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: currentColor;
+  animation: ly-pop calc(var(--d-slow) * var(--ms)) var(--e-spring) calc(380ms * var(--ms)) backwards;
+}
+.ly-status__dot[data-ring] {
+  animation:
+    ly-pop calc(var(--d-slow) * var(--ms)) var(--e-spring) calc(380ms * var(--ms)) backwards,
+    ly-ring calc(2200ms * var(--ms)) var(--e-out) calc(900ms * var(--ms)) 3;
+}
+.ly-status__spin {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  animation: ly-spin calc(1000ms * var(--ms)) linear infinite;
+}

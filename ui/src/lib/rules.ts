@@ -1,5 +1,6 @@
-import type { RuleId, Severity } from '@engine/rulesEngine'
+import type { RuleId } from '@engine/rulesEngine'
 
+/** The 11 checks, in the order the engine runs them. The first one that fires is the one you hear about. */
 export const RULES: RuleId[] = [
   'deceptive_safety',
   'meeting_saturation',
@@ -14,46 +15,46 @@ export const RULES: RuleId[] = [
   'bad_week_shape',
 ]
 
-/** Tones from the v7 palette. Warn is a day at risk; err is reserved for failures. */
-export type Tone = 'icy' | 'warn' | 'ok' | 'err'
+/**
+ * Tones from the v9 palette. Risk is a day that needs you, safe is a day
+ * that holds or a change that worked, neutral is everything else.
+ */
+export type Tone = 'risk' | 'safe' | 'neutral'
 
-export function severityTone(severity: Severity): Tone {
-  return severity === 'critical' ? 'warn' : 'icy'
-}
-
+/** What each check looks for, in plain words, as the Checks screen lists them. */
 const LABEL: Record<RuleId, string> = {
-  deceptive_safety: 'Deceptive safety',
-  protected_work_collapse: 'Focus collapse',
-  impossible_transition: 'Impossible transition',
-  meeting_saturation: 'Meeting saturation',
-  stacked_stakes: 'Stacked stakes',
-  insufficient_recovery: 'No recovery',
-  bad_week_shape: 'Week shape',
-  overcommitment: 'Overcommitment',
-  fragmentation: 'Fragmentation',
-  late_day_spill: 'Late spill',
-  false_slack: 'False slack',
+  deceptive_safety: 'Looks calm but isn’t',
+  meeting_saturation: 'Too many meetings',
+  protected_work_collapse: 'Focus time squeezed out',
+  stacked_stakes: 'High stakes back to back',
+  impossible_transition: 'No time to get there',
+  overcommitment: 'More than a day can hold',
+  insufficient_recovery: 'No time to recover',
+  late_day_spill: 'Work spilling into the evening',
+  fragmentation: 'A day broken into pieces',
+  false_slack: 'Free time you can’t use',
+  bad_week_shape: 'A week with no shape',
 }
 
-/** The short chip on a flagged event, in the prototype's voice ("No prep"). */
-const CHIP: Record<RuleId, string> = {
+/** The short reason under a flagged event in the timeline ("Too tight · 11:05"). */
+const REASON: Record<RuleId, string> = {
   deceptive_safety: 'No margin',
-  protected_work_collapse: 'At risk',
+  protected_work_collapse: 'Focus at risk',
   impossible_transition: 'Too tight',
-  meeting_saturation: 'No room',
+  meeting_saturation: 'No room left',
   stacked_stakes: 'Stacked',
   insufficient_recovery: 'No break',
   bad_week_shape: 'Heavy',
-  overcommitment: 'Over',
-  fragmentation: 'Fragmented',
+  overcommitment: 'Over capacity',
+  fragmentation: 'Broken up',
   late_day_spill: 'Late',
-  false_slack: 'Not free',
+  false_slack: 'Not really free',
 }
 
 export function ruleLabel(ruleId: RuleId): string {
   return LABEL[ruleId]
 }
 
-export function ruleChip(ruleId: RuleId): string {
-  return CHIP[ruleId]
+export function ruleReason(ruleId: RuleId): string {
+  return REASON[ruleId]
 }

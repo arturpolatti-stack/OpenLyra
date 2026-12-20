@@ -1,0 +1,56 @@
+/* Tab bar: three tabs, no chat field */
+
+.ly-tabbar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-items: start;
+  padding: 1px 0 max(env(safe-area-inset-bottom, 0px), 12px);
+  background: color-mix(in srgb, var(--bg-app) 92%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  backdrop-filter: blur(24px) saturate(1.3);
+  box-shadow: inset 0 1px 0 var(--hair);
+}
+.ly-tabbar button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  height: 49px;
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  font: 500 10.5px/12px var(--font-u);
+  letter-spacing: 0.1px;
+  color: var(--axis);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color calc(var(--d-base) * var(--ms)) linear;
+}
+.ly-tabbar svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  overflow: visible;
+  transition: transform calc(var(--d-fast) * var(--ms)) var(--e-out);
+}
+.ly-tabbar svg .f {
+  fill: currentColor;
+  stroke: none;
+}
+.ly-tabbar button[aria-current='page'] {
+  color: var(--tx);
+  font-weight: 600;
+}
+.ly-tabbar button[aria-current='page'] svg {
+  animation: ly-tab-pop calc(380ms * var(--ms)) var(--e-spring);
+}
+.ly-tabbar button:active svg {
+  transform: scale(0.88);
+}
+@keyframes ly-tab-pop {
+  from {
+    transform: scale(0.8);
+  }
+}
