@@ -41,7 +41,8 @@
     "test:ui": "npm test --workspace ui",
     "typecheck:ui": "npm run typecheck --workspace ui",
     "build:ui": "npm run build --workspace ui",
-    "size:ui": "node scripts/check-bundle-size.mjs"
+    "size:ui": "node scripts/check-bundle-size.mjs",
+    "e2e:ui": "npm run e2e --workspace ui"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

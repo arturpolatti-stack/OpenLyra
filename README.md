@@ -19,6 +19,7 @@ npm run check         # format, lint, typecheck, tests with coverage, build, smo
 npm run build         # dist/index.js (ESM) + dist/types
 npm run dev           # UI playground, running the real engine in the browser
 npm run test:ui       # UI component tests
+npm run e2e:ui        # UI screenshots and accessibility scan, in Chromium
 ```
 
 Requires Node 20 or newer. The engine has one runtime dependency
@@ -221,7 +222,9 @@ does, it stays quiet.
 Learned state goes through the injectable store, so tests run in plain Node
 with a fresh in-memory store per test (`src/test/setup.ts`). `npm run
 test:coverage` enforces minimum coverage thresholds in CI, on Node 20 and 22.
-The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22.
+The `ui` workspace has its own tests (`npm run test:ui`), run in CI on Node 22,
+and browser tests (`npm run e2e:ui`: screenshots and an axe scan), run in CI
+in their own job.
 
 ## Known limits
 

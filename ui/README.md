@@ -12,9 +12,37 @@ browser and the phone renders what it decided.
 npm install
 npm run dev        # playground at http://localhost:5173
 npm run test:ui    # component tests
+npm run e2e:ui     # screenshots and accessibility, in Chromium
 ```
 
 Add `?mode=night` to the playground's address to open it in Night.
+
+## Structure
+
+```text
+src/
+  tokens/      colour, type and motion for Paper and Night, as CSS custom properties
+  styles/      what every part shares: base, motion keyframes, type styles, layout
+  primitives/  Button, Badge, Status, Segmented, ConfidenceMeter, DoneMark, glyphs
+  components/  the product's parts, each built from primitives
+  lib/         formatting, rule names, haptics, the entrance stagger
+  playground/  the page that drives the components with the engine
+  test/        component tests (Vitest and Testing Library)
+e2e/           browser tests (Playwright and axe)
+```
+
+Each primitive and component imports its own stylesheet, next to it
+(`Button.tsx` imports `Button.css`), so using a part brings its styles and
+nothing else. What they share is imported once, in this order:
+
+```ts
+import './tokens/tokens.css' // the values
+import './styles/index.css' // base, motion, type, layout
+// then the components, which bring their own stylesheets
+```
+
+Components never define their own colours or durations: every value is a
+token, so Paper, Night and slow motion reach all of them.
 
 ## Playground
 
@@ -56,6 +84,7 @@ One bench, in three columns, then the parts on their own:
 | `InsightHistory` | Every insight since the first, grouped by month, filtered by what the person did with it (acted, dismissed, wrong). |
 | `TabBar` | Today, Week and Availability, with their own glyphs. |
 | `Button`, `Badge`, `Status`, `Segmented`, `ConfidenceMeter`, `DoneMark` | The primitives the rest are made of. |
+| `Lock`, `Chevron`, `ChoiceMark` | Glyphs drawn for Lyra and shared by several components. |
 
 ## Tokens
 
@@ -83,6 +112,26 @@ All of it comes from `tokens/tokens.css`:
   across them: the press is the feedback.
 - Confirmation draws its tick, the sheet slides up, and the undo toast springs
   in with a bar that counts down the window.
+
+## Tests
+
+- **Components.** Vitest and Testing Library in `src/test`: the fix state
+  machine and its review, confirm and undo flow (focus included), the tabs,
+  the week overview, trust levels, the history, calibration, the What-if panel
+  and the playground wired to the engine.
+- **Lint.** ESLint with `react-hooks` (including the React Compiler's checks)
+  and `jsx-a11y` in strict mode, on every file in `src`.
+- **Screenshots.** Playwright compares the bench on each tab, in Paper and
+  Night, at 1440 and 390 px, and the screens beyond the week, the components
+  and the tokens at 1440, with the images in `e2e/`. They are made on Linux,
+  as CI runs; to update them after a deliberate change, run
+  `npm run e2e:update --workspace ui` in a Linux container, or take them from
+  the failed CI run's report.
+- **Accessibility.** axe scans every tab and screen against WCAG 2.2 A and AA,
+  in both appearances. One known issue is let through on purpose: the
+  tertiary text colour, `--tx3`, is under AA for small text (2.9:1 on Paper,
+  3.7:1 on Night). Any other failure fails the build.
+- **Size.** The playground's bundle has a budget (`scripts/check-bundle-size.mjs`).
 
 ## Decisions
 
