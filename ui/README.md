@@ -124,9 +124,10 @@ All of it comes from `tokens/tokens.css`:
 - **Screenshots.** Playwright compares the bench on each tab, in Paper and
   Night, at 1440 and 390 px, and the screens beyond the week, the components
   and the tokens at 1440, with the images in `e2e/`. They are made on Linux,
-  as CI runs; to update them after a deliberate change, run
-  `npm run e2e:update --workspace ui` in a Linux container, or take them from
-  the failed CI run's report.
+  as CI runs, and text is rasterised with `e2e/fonts.conf` rather than the
+  machine's own font setup, so two Linux machines render it alike. To update
+  them after a deliberate change, run `npm run e2e:update --workspace ui` in
+  a Linux container, or take them from the failed CI run's report.
 - **Accessibility.** axe scans every tab and screen against WCAG 2.2 A and AA,
   in both appearances. One known issue is let through on purpose: the
   tertiary text colour, `--tx3`, is under AA for small text (2.9:1 on Paper,
