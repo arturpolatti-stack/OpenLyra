@@ -27,7 +27,7 @@ import {
   type TabId,
   type TrustLevel,
 } from '../components'
-import { addDays, longDate, mondayOf, weekday } from '../lib/format'
+import { addDays, mondayOf, weekday, weekdayShort } from '../lib/format'
 import { isQuietWeek } from '../lib/quiet'
 import { RULES, ruleLabel } from '../lib/rules'
 import { haptic } from '../lib/haptics'
@@ -38,25 +38,47 @@ import {
   suggestFresh,
   type ClassAnswer,
   type FeedbackEntry,
+  type SlotComparisonResult,
 } from './analyze'
 import { SAMPLE_HISTORY } from './history'
 import { sampleWeeks } from './weeks'
 import { WhatIfPanel } from './WhatIfPanel'
 import { ClassQuestionsPanel } from './ClassQuestionsPanel'
+import { Block, Inspector, TRUST_LABEL, type Sub, type View } from './Inspector'
+import { WeekPicker, type WeekChoice } from './WeekPicker'
 
 type Speed = '1' | '4'
 type Mode = 'paper' | 'night'
-type Sub = { kind: 'history' } | { kind: 'trust' } | { kind: 'checks'; date: string } | undefined
 
-const TRUST_LABEL: Record<TrustLevel, string> = {
-  suggest: 'Suggest only',
-  tap: 'One tap',
-  auto: 'On its own',
-}
+const SECTIONS = [
+  { id: 'explore', label: 'Explore' },
+  { id: 'components', label: 'Components' },
+  { id: 'tokens', label: 'Tokens' },
+] as const
 
 function startMode(): Mode {
   if (typeof location === 'undefined') return 'paper'
   return new URLSearchParams(location.search).get('mode') === 'night' ? 'night' : 'paper'
+}
+
+/** Which section is in the middle of the screen, for the bar at the top. */
+function useCurrentSection(): string {
+  const [current, setCurrent] = useState<string>(SECTIONS[0].id)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(
+      entries => {
+        for (const e of entries) if (e.isIntersecting) setCurrent(e.target.id)
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    )
+    for (const s of SECTIONS) {
+      const el = document.getElementById(s.id)
+      if (el) io.observe(el)
+    }
+    return () => io.disconnect()
+  }, [])
+  return current
 }
 
 export function App() {
@@ -64,6 +86,8 @@ export function App() {
   const [speed, setSpeed] = useState<Speed>('1')
   const [mode, setMode] = useState<Mode>(startMode)
   const [replay, setReplay] = useState(0)
+  // Where the phone is. The page keeps it, so the panel beside the phone can follow it.
+  const [view, setView] = useState<View>({ tab: 'today' })
   const week = sampleWeeks.find(w => w.id === weekId) ?? sampleWeeks[0]
   // What this person has answered so far. It lives in this page only: nothing is stored or sent.
   const [feedback, setFeedback] = useState<FeedbackEntry[]>([])
@@ -72,6 +96,7 @@ export function App() {
   // What happened to each insight, on top of a few sample weeks. Also in this page only.
   const [history, setHistory] = useState<HistoryEntry[]>(SAMPLE_HISTORY)
   const [trust, setTrust] = useState<TrustLevel>('tap')
+  const section = useCurrentSection()
   const { analysis, quieted } = useMemo(
     () => analyzeCalibrated(week.events, feedback, classAnswers),
     [week, feedback, classAnswers],
@@ -96,6 +121,41 @@ export function App() {
   const fired = firedRules(analysis)
   const accepted = history.filter(h => h.outcome === 'acted').length
   const insightKey = `${week.id}:${insight.ruleId}:${insight.affectedDate}`
+  const monday = mondayOf(analysis.days[0]?.date ?? insight.affectedDate)
+  const slots = useMemo(
+    () =>
+      suggestFresh(
+        week.events,
+        Array.from({ length: 5 }, (_, i) => addDays(monday, i)),
+        30,
+      ),
+    [week.events, monday],
+  )
+  // What each week raises before anyone has answered anything.
+  const fresh = useMemo(() => new Map(sampleWeeks.map(w => [w.id, analyzeFresh(w.events)])), [])
+  // Every week with what the engine finds in it, re-read when an answer quiets a check.
+  const choices = useMemo<WeekChoice[]>(
+    () =>
+      sampleWeeks.map(w => {
+        const a = w.id === week.id ? analysis : analyzeCalibrated(w.events, feedback, []).analysis
+        const before = fresh.get(w.id)!
+        if (isQuietWeek(a) && !isQuietWeek(before) && quieted.includes(before.insight.ruleId))
+          return {
+            id: w.id,
+            label: w.label,
+            fires: `You quieted ${ruleLabel(before.insight.ruleId).toLowerCase()}`,
+            tone: 'muted',
+          }
+        if (isQuietWeek(a)) return { id: w.id, label: w.label, fires: 'Nothing fires', tone: 'calm' }
+        return {
+          id: w.id,
+          label: w.label,
+          fires: `${ruleLabel(a.insight.ruleId)} · ${weekdayShort(a.insight.affectedDate)}`,
+          tone: a.insight.severity === 'critical' ? 'risk' : 'warn',
+        }
+      }),
+    [week.id, analysis, feedback, fresh, quieted],
+  )
 
   const answer = (verdict: InsightVerdict) => {
     haptic('select')
@@ -143,12 +203,13 @@ export function App() {
       ?.setAttribute('content', mode === 'night' ? '#0e0f11' : '#f6f5f2')
   }, [mode])
 
-  // Remount the phone so the entrance sequence plays again.
+  // A new week remounts the phone, so its entrance plays. The tab stays where it was,
+  // so two weeks can be compared on the same screen.
   const choose = (id: string) => {
     haptic('select')
     setWeekId(id)
     setClassAnswers([])
-    setReplay(r => r + 1)
+    setView(v => ({ tab: v.tab }))
   }
 
   return (
@@ -156,121 +217,110 @@ export function App() {
       <a className="pg-skip" href="#stage">
         Skip to the phone
       </a>
-      <header className="pg-header">
-        <p className="ly-fn-s ly-c3" {...stagger(0)}>
-          Lyra UI · v9
-        </p>
-        <h1 className="ly-title pg-hero" {...stagger(1)}>
-          Lyra’s components, running on the real rules engine.
-        </h1>
-        <p className="ly-callout pg-lede" {...stagger(2)}>
-          Pick a week. The engine runs in this tab, and every screen in the phone is drawn from what it
-          returns: the insight, the week, the checks, and what happens after you say yes. Nothing is stored or
-          sent.
-        </p>
-        <div className="pg-controls" {...stagger(3)}>
-          <Segmented<Mode>
-            label="Appearance"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'paper', label: 'Paper' },
-              { value: 'night', label: 'Night' },
-            ]}
-          />
-          <Segmented<Speed>
-            label="Motion"
-            value={speed}
-            onChange={setSpeed}
-            options={[
-              { value: '1', label: 'Real time' },
-              { value: '4', label: 'Slow ×4' },
-            ]}
-          />
-          <Button kind="secondary" size="s" onClick={() => setReplay(r => r + 1)}>
-            Replay
-          </Button>
+      <header className="pg-bar">
+        <div className="pg-bar__in">
+          <a className="pg-brand" href="#top">
+            Lyra UI <span>v9</span>
+          </a>
+          <nav className="pg-sections" aria-label="Sections">
+            {SECTIONS.map(s => (
+              <a key={s.id} href={`#${s.id}`} aria-current={section === s.id ? 'true' : undefined}>
+                {s.label}
+              </a>
+            ))}
+          </nav>
+          <div className="pg-bar__controls">
+            <Segmented<Mode>
+              label="Appearance"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'paper', label: 'Paper' },
+                { value: 'night', label: 'Night' },
+              ]}
+            />
+            <Segmented<Speed>
+              label="Motion"
+              value={speed}
+              onChange={setSpeed}
+              options={[
+                { value: '1', label: 'Real time' },
+                { value: '4', label: 'Slow ×4' },
+              ]}
+            />
+          </div>
         </div>
       </header>
 
-      <main className="pg-main">
-        <section aria-labelledby="live-title" className="pg-live">
-          <h2 id="live-title" className="ly-visually-hidden">
-            Live engine
-          </h2>
-          <fieldset className="pg-weeks">
-            <legend className="ly-fn-s ly-c2">Sample week</legend>
-            {sampleWeeks.map(w => (
-              <label key={w.id} className="pg-week" data-on={w.id === weekId || undefined}>
-                <input
-                  type="radio"
-                  className="ly-visually-hidden"
-                  name="week"
-                  value={w.id}
-                  checked={w.id === weekId}
-                  onChange={() => choose(w.id)}
-                />
-                <b>{w.label}</b>
-                <span>{w.persona}</span>
-              </label>
-            ))}
-          </fieldset>
+      <div className="pg-intro" id="top">
+        <h1 className="ly-title pg-hero" {...stagger(0)}>
+          Lyra’s components, running on the real rules engine.
+        </h1>
+        <p className="ly-callout pg-lede" {...stagger(1)}>
+          Pick a week. The rules engine runs in your browser, the phone draws what it returns, and Under the
+          hood says why. Nothing is stored or sent.
+        </p>
+      </div>
 
-          <div className="pg-stage" id="stage">
-            <Phone
-              key={`${week.id}-${replay}`}
+      <main className="pg-main">
+        <section id="explore" aria-labelledby="explore-title" className="pg-explore">
+          <h2 id="explore-title" className="ly-visually-hidden">
+            Explore
+          </h2>
+          <div className="pg-bench">
+            <WeekPicker weeks={choices} value={week.id} onChange={choose} />
+
+            <div className="pg-stage" id="stage">
+              <Phone
+                key={`${week.id}-${replay}`}
+                view={view}
+                onView={setView}
+                analysis={analysis}
+                quiet={quiet}
+                fired={fired}
+                slots={slots}
+                history={history}
+                accepted={accepted}
+                trust={trust}
+                onTrust={setTrust}
+                onApply={applied}
+                onUndo={undone}
+                onFeedback={answer}
+                feedbackNote={feedbackNote}
+              />
+              <Button kind="text" size="s" onClick={() => setReplay(r => r + 1)}>
+                Play the entrance again
+              </Button>
+            </div>
+
+            <Inspector
+              view={view}
+              onView={setView}
               analysis={analysis}
               quiet={quiet}
+              quietedHere={
+                quiet && !isQuietWeek(fresh.get(week.id)!) ? fresh.get(week.id)!.insight.ruleId : undefined
+              }
               fired={fired}
-              events={week.events}
               history={history}
-              accepted={accepted}
               trust={trust}
-              onTrust={setTrust}
-              onApply={applied}
-              onUndo={undone}
-              onFeedback={answer}
-              feedbackNote={feedbackNote}
+              slots={slots}
+              learned={
+                <Learned quieted={quieted} answers={feedback.length} onReset={() => setFeedback([])} />
+              }
+              questions={
+                <ClassQuestionsPanel
+                  events={week.events}
+                  answers={classAnswers}
+                  onAnswer={(question, cls) => setClassAnswers(a => [...a, { question, cls }])}
+                  onForget={() => setClassAnswers([])}
+                  effect={classEffect}
+                />
+              }
+              assistant={<WhatIfPanel key={week.id} events={week.events} slots={week.whatIf} />}
             />
-
-            <aside className="pg-readout" aria-label="Engine output">
-              <div className="ly-card pg-panel">
-                <p className="ly-fn-s ly-c2">What the engine returned</p>
-                <dl className="pg-facts">
-                  <Fact k="Check">
-                    {quiet ? 'None fired' : ruleLabel(insight.ruleId)}
-                    {!quiet && <code>{insight.ruleId}</code>}
-                  </Fact>
-                  <Fact k="Severity">{quiet ? '—' : insight.severity}</Fact>
-                  <Fact k="Confidence">
-                    {quiet ? '—' : <ConfidenceMeter confidence={insight.confidence} />}
-                  </Fact>
-                  <Fact k="Day">{quiet ? '—' : longDate(insight.affectedDate)}</Fact>
-                  <Fact k="Fired">{fired.size ? [...fired].map(ruleLabel).join(', ') : 'Nothing'}</Fact>
-                  <Fact k="Events">{week.events.length}</Fact>
-                  <Fact k="Next in line">
-                    {analysis.secondaryInsight ? analysis.secondaryInsight.headline : 'Nothing'}
-                  </Fact>
-                </dl>
-              </div>
-              <Learned quieted={quieted} answers={feedback.length} onReset={() => setFeedback([])} />
-              <details className="ly-card pg-panel pg-raw">
-                <summary className="ly-fn-s">Raw insight</summary>
-                <pre>{JSON.stringify(insight, null, 2)}</pre>
-              </details>
-            </aside>
           </div>
         </section>
-
-        <ClassQuestionsPanel
-          events={week.events}
-          answers={classAnswers}
-          onAnswer={(question, cls) => setClassAnswers(a => [...a, { question, cls }])}
-          onForget={() => setClassAnswers([])}
-          effect={classEffect}
-        />
-
-        <WhatIfPanel key={week.id} events={week.events} slots={week.whatIf} />
 
         <Gallery />
         <Tokens />
@@ -286,20 +336,13 @@ function firedRules(analysis: WeekAnalysis): Set<RuleId> {
   ])
 }
 
-function Fact({ k, children }: { k: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{k}</dt>
-      <dd>{children}</dd>
-    </div>
-  )
-}
-
 interface PhoneProps {
+  view: View
+  onView: (view: View) => void
   analysis: WeekAnalysis
   quiet: boolean
   fired: Set<RuleId>
-  events: Parameters<typeof suggestFresh>[0]
+  slots?: SlotComparisonResult
   history: HistoryEntry[]
   accepted: number
   trust: TrustLevel
@@ -316,29 +359,24 @@ interface PhoneProps {
  * has been seen does not draw itself again.
  */
 function Phone(p: PhoneProps) {
-  const [tab, setTab] = useState<TabId>('today')
-  const [sub, setSub] = useState<Sub>()
+  const { tab, sub } = p.view
   // How often each tab has been opened. From the second time on it shows at once, without the entrance.
-  const [visits, setVisits] = useState<Record<TabId, number>>({ today: 1, week: 0, availability: 0 })
+  const [visits, setVisits] = useState<Record<TabId, number>>(() => {
+    const v: Record<TabId, number> = { today: 0, week: 0, availability: 0 }
+    v[tab] = 1
+    return v
+  })
   const bump = (t: TabId) => setVisits(v => ({ ...v, [t]: v[t] + 1 }))
   const again = (t: TabId) => visits[t] > 1 || undefined
   const insight = p.analysis.insight
   const day = p.analysis.days.find(d => d.date === insight.affectedDate)
   const monday = mondayOf(p.analysis.days[0]?.date ?? insight.affectedDate)
-  const slots = useMemo(
-    () =>
-      suggestFresh(
-        p.events,
-        Array.from({ length: 5 }, (_, i) => addDays(monday, i)),
-        30,
-      ),
-    [p.events, monday],
-  )
+  const slots = p.slots
   const go = (t: TabId) => {
-    setSub(undefined)
-    setTab(t)
+    p.onView({ tab: t })
     bump(t)
   }
+  const setSub = (s: Sub) => p.onView({ tab, sub: s })
   const openDay = (date: string) => {
     haptic('select')
     const d = p.analysis.days.find(x => x.date === date)
@@ -351,7 +389,7 @@ function Phone(p: PhoneProps) {
       type="button"
       className="pg-back"
       onClick={() => {
-        setSub(undefined)
+        p.onView({ tab })
         bump(tab)
       }}
       aria-label={`Back to ${label}`}
@@ -529,20 +567,24 @@ export function feedbackMessage(ruleId: RuleId, severity: string, balance: numbe
 
 function Learned({ quieted, answers, onReset }: { quieted: RuleId[]; answers: number; onReset: () => void }) {
   return (
-    <div className="ly-card pg-panel pg-learned">
-      <p className="ly-fn-s ly-c2">What Lyra has learned</p>
-      <p className="ly-fn">
+    <Block title="What Lyra has learned">
+      <p className="ly-callout">
         {quieted.length
           ? `Quiet about: ${quieted.map(r => ruleLabel(r).toLowerCase()).join(', ')}.`
           : answers
             ? `${answers} answer${answers === 1 ? '' : 's'} so far. Nothing quieted yet.`
-            : 'Nothing yet. Answer “Was this useful?” under an insight.'}
+            : 'Nothing yet. Answer “Was this useful?” under the insight on the phone.'}
       </p>
-      <p className="ly-fine">It stays in this tab. Nothing is uploaded.</p>
-      <Button kind="link" size="s" onClick={onReset} disabled={!answers}>
-        Forget what it learned
-      </Button>
-    </div>
+      <p className="ly-fine">
+        {QUIET_AFTER} “Not useful” answers quiet a warning. Critical days always speak. It stays on this page;
+        nothing is uploaded.
+      </p>
+      {answers > 0 && (
+        <Button kind="link" size="s" onClick={onReset}>
+          Forget these answers
+        </Button>
+      )}
+    </Block>
   )
 }
 
@@ -571,11 +613,11 @@ function Gallery() {
   const pendingDay = inviteWeek.events.filter(e => e.date === pending.insight.affectedDate)
 
   return (
-    <section className="pg-gallery" aria-labelledby="gallery-title">
+    <section id="components" className="pg-gallery" aria-labelledby="gallery-title">
       <h2 id="gallery-title" className="pg-h2">
-        States
+        Components
       </h2>
-      <p className="ly-callout pg-lede">Each component on its own, in the states the phone passes through.</p>
+      <p className="ly-callout pg-lede">Each one on its own, in the states the phone passes through.</p>
 
       <div className="pg-grid">
         <Specimen title="Buttons" note="Press springs back from .972. No highlight sweeps across.">
@@ -799,7 +841,7 @@ const MOTION = [
 
 function Tokens() {
   return (
-    <section className="pg-tokens" aria-labelledby="tokens-title">
+    <section id="tokens" className="pg-tokens" aria-labelledby="tokens-title">
       <h2 id="tokens-title" className="pg-h2">
         Tokens
       </h2>

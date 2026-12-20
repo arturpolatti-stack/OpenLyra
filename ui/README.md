@@ -16,6 +16,28 @@ npm run test:ui    # component tests
 
 Add `?mode=night` to the playground's address to open it in Night.
 
+## Playground
+
+One bench, in three columns, then the parts on their own:
+
+- **Pick a week.** Ten sample weeks, each with what the engine finds in it
+  ("No time to get there · Thu", "Nothing fires"). The lines are re-read when
+  an answer quiets a check, so the list says so ("You quieted work spilling
+  into the evening").
+- **The phone.** The three tabs and the screens behind them, drawn from the
+  engine's output. Picking another week keeps the tab, so two weeks can be
+  compared on the same screen.
+- **Under the hood.** Follows the phone. On Today: the check, severity,
+  confidence, what else fired and what is next in line, what Lyra has learned
+  from "Was this useful?", and the titles it is not sure about. On Week: what
+  each row reads, day by day. On Availability: how the three times were picked,
+  and "An assistant asks", where you play an assistant proposing times over
+  MCP and decide on each. On Earlier weeks, Trust & autonomy and a day's
+  checks: where the numbers come from.
+- **Components and Tokens.** Each component in the states the phone passes
+  through, then colour, type and motion. The bar at the top jumps between the
+  sections and switches Paper and Night, and real time and slow motion.
+
 ## Components
 
 | Component | What it does |
@@ -25,7 +47,7 @@ Add `?mode=night` to the playground's address to open it in Night.
 | `DayTimeline` | The day to scale. Flagged events are marked with the short reason ("Too tight") and their times; a line and a note name a gap too short to travel. Pending invites show apart and do not count. |
 | `WhyList` | "Why Lyra flagged it", with how sure Lyra is. Three facts show; the rest open with a grid-rows accordion. |
 | `FixAction` | "Review change" opens a sheet that names the one change and what it touches. "Confirm change" makes it, reads it back ("Checked in Google Calendar") and offers Undo for six seconds. Undo puts the day back and says the risk is still there. |
-| `FeedbackBar` | "Was this useful?" under the insight. Three "not useful" answers quiet that rule's warnings for the person (criticals never go quiet); the playground shows it live and has a "Forget what it learned" button. |
+| `FeedbackBar` | "Was this useful?" under the insight. Three "not useful" answers quiet that rule's warnings for the person (criticals never go quiet); the playground shows it live and has a "Forget these answers" button. |
 | `ClassQuestionCard` | "What kind of event is “Zorbing”?" for a title Lyra cannot tell: one button per class and "None of these". Takes the engine's `describeClassQuestion` text and reports the answer; it keeps no state. |
 | `SlotComparison` | The Availability tab: free slots ranked by what each would cost the week, clean, costly or blocked, with the reason. |
 | `QuietState` | "Nothing needs you this week." The 11 checks tick in one by one, in plain words. |
@@ -93,8 +115,8 @@ maps the same intents to UIKit feedback generators.
 for one person: three more "not useful" than "useful" within 90 days quiet a
 rule's warnings, and a critical is never quieted. In the app the answers stay
 on the device. In the playground they live in the page's state and are
-replayed into a fresh in-memory store on every run, so "Forget what it
-learned" really forgets and nothing is stored or sent.
+replayed into a fresh in-memory store on every run, so "Forget these
+answers" really forgets and nothing is stored or sent.
 
 ## What is not here
 

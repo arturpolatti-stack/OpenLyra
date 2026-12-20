@@ -38,13 +38,15 @@ export function ClassQuestionsPanel({
   const last = answers[answers.length - 1]
 
   return (
-    <section aria-labelledby="classq-title" className="pg-classq">
-      <h2 id="classq-title" className="pg-h2">
-        What kind of event is this?
-      </h2>
-      <p className="ly-callout pg-lede">
+    <section aria-labelledby="classq-title" className="pg-block pg-classq">
+      <h4 id="classq-title" className="pg-h4">
+        {questions.length === 0
+          ? 'Titles Lyra asks about'
+          : `Lyra isn’t sure about ${questions.length} ${questions.length === 1 ? 'title' : 'titles'}`}
+      </h4>
+      <p className="ly-callout">
         Some titles tell Lyra nothing, and it stays quiet about them. Instead of guessing, it asks, at most
-        three questions a week. Your answer stays in this tab.
+        three questions a week. An answer can change the insight, and it stays on this page.
       </p>
       {questions.length === 0 ? (
         <p className="ly-fn ly-c2" role="status">
@@ -65,9 +67,11 @@ export function ClassQuestionsPanel({
       <p className="ly-note pg-classq__note" role="status" aria-live="polite">
         {last ? noteFor(last) : ''} {effect ?? ''}
       </p>
-      <Button kind="link" size="s" onClick={onForget} disabled={answers.length === 0}>
-        Forget what it learned
-      </Button>
+      {answers.length > 0 && (
+        <Button kind="link" size="s" onClick={onForget}>
+          Forget what it learned
+        </Button>
+      )}
     </section>
   )
 }

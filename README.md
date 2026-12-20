@@ -287,7 +287,8 @@ week, the week overview, trust levels and the insight history, with the three
 tabs that replace a chat field. Paper and Night share one set of tokens.
 Motion scales with a single variable for slow motion and reduced motion, and
 focus follows each step. A playground runs the engine on sample weeks so every
-state can be seen with real output. See [ui/README.md](ui/README.md).
+state can be seen with real output, with a panel beside the phone that shows
+the engine output behind each screen. See [ui/README.md](ui/README.md).
 
 ## How it was made
 

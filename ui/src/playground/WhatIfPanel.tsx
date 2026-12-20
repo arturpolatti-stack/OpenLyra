@@ -133,13 +133,15 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
   const keepLunch = rules.noMeetingWindows.length > 0
 
   return (
-    <section aria-labelledby="whatif-title" className="pg-whatif">
-      <h2 id="whatif-title" className="pg-h2">
-        What if the meeting goes here?
-      </h2>
-      <p className="ly-callout pg-lede">
-        Three times an assistant might propose, held against your three rules. Lyra says what each one does to
-        the day, and you decide. It never books or moves anything.
+    <section aria-labelledby="whatif-title" className="pg-block pg-whatif">
+      <h4 id="whatif-title" className="pg-h4">
+        An assistant asks
+      </h4>
+      <p className="ly-quote">“What if the meeting goes here?”</p>
+      <p className="ly-callout">
+        Lyra has no chat box. An assistant you already use asks it over MCP, and Lyra answers with the same
+        checks it runs on your week. Here you play the assistant: move the three times or change your rules,
+        then decide. Lyra never books or moves anything.
       </p>
 
       <fieldset className="pg-rules">
@@ -339,15 +341,12 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
           </ul>
         )}
         <p className="ly-fn ly-c2">
-          Stays in this tab; nothing is uploaded.{' '}
-          <Button
-            kind="link"
-            size="s"
-            onClick={resetAll}
-            disabled={decisions.length === 0 && changes.length === 0}
-          >
-            Forget decisions and rule changes
-          </Button>
+          Stays on this page; nothing is uploaded.{' '}
+          {(decisions.length > 0 || changes.length > 0) && (
+            <Button kind="link" size="s" onClick={resetAll}>
+              Forget decisions and rule changes
+            </Button>
+          )}
         </p>
       </div>
     </section>

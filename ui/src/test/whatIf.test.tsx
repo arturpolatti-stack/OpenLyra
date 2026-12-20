@@ -42,7 +42,8 @@ describe('SlotComparison', () => {
 describe('WhatIfPanel', () => {
   it('renders three times and updates when a rule changes', () => {
     render(<WhatIfPanel events={events} />)
-    expect(screen.getByText('What if the meeting goes here?')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'An assistant asks' })).toBeTruthy()
+    expect(screen.getByText('“What if the meeting goes here?”')).toBeTruthy()
     expect(screen.getAllByLabelText(/Start of time/)).toHaveLength(3)
     fireEvent.change(screen.getByLabelText('Start of time 1'), { target: { value: '12:15' } })
     fireEvent.change(screen.getByLabelText('End of time 1'), { target: { value: '12:45' } })
