@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Tone } from '../lib/rules'
+import './Badge.css'
 
 export interface BadgeProps {
   tone?: Tone

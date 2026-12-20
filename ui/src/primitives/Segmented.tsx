@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react'
 import { haptic } from '../lib/haptics'
+import './Segmented.css'
 
 export interface SegmentedProps<T extends string> {
   label: string

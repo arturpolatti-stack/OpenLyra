@@ -1,0 +1,68 @@
+/*
+ * Entrances. stagger() in lib/stagger.ts sets data-s; every duration is
+ * multiplied by --ms, so slow motion and reduced motion are one variable.
+ */
+
+[data-s] {
+  animation: ly-rise calc(var(--d-slow) * var(--ms)) var(--e-emph) backwards;
+  animation-delay: calc((var(--i, 0) * 55ms + 140ms) * var(--ms));
+}
+@keyframes ly-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes ly-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ly-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes ly-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes ly-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 45%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+@keyframes ly-ev-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes ly-note-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+@keyframes ly-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ly-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}

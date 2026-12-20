@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { Confidence } from '@engine/rulesEngine'
+import './ConfidenceMeter.css'
 
 const LEVEL: Record<Confidence, number> = { low: 1, medium: 2, high: 3 }
 const WORDS: Record<Confidence, string> = {

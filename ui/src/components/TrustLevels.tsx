@@ -1,6 +1,7 @@
 import { useId, type CSSProperties } from 'react'
-import { Lock } from './FixAction'
+import { ChoiceMark, Lock } from '../primitives'
 import { haptic } from '../lib/haptics'
+import './TrustLevels.css'
 
 export type TrustLevel = 'suggest' | 'tap' | 'auto'
 
@@ -80,22 +81,11 @@ export function TrustLevels({ value, onChange, accepted, unlockAt = 10 }: TrustL
                 <Lock />
               </span>
             ) : (
-              <Radio />
+              <ChoiceMark />
             )}
           </label>
         )
       })}
     </div>
-  )
-}
-
-/** The selection mark in every choice list: a ring that fills and ticks. */
-export function Radio() {
-  return (
-    <i className="ly-radio" aria-hidden="true">
-      <svg viewBox="-1 -1 12 9.5">
-        <path d="M0 4l3.5 3.5L10 0" />
-      </svg>
-    </i>
   )
 }

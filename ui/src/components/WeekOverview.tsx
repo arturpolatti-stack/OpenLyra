@@ -3,6 +3,8 @@ import type { CalendarEvent, DayAnalysis, WeekAnalysis } from '@engine/rulesEngi
 import { addDays, countWord, dayOfMonth, mondayOf, toMinutes, weekdayShort } from '../lib/format'
 import { ruleLabel } from '../lib/rules'
 import { stagger } from '../lib/stagger'
+import { Chevron } from '../primitives'
+import './WeekOverview.css'
 
 export interface WeekOverviewProps {
   analysis: WeekAnalysis
@@ -166,13 +168,5 @@ export function WeekOverview({ analysis, today, readAt, onOpenDay }: WeekOvervie
         })}
       </ul>
     </section>
-  )
-}
-
-export function Chevron() {
-  return (
-    <svg className="ly-chev" viewBox="0 0 7 13" aria-hidden="true">
-      <path d="M1 1l5 5.5L1 12" />
-    </svg>
   )
 }

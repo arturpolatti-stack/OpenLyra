@@ -1,6 +1,7 @@
 import type { EventClass } from '@engine/types'
 import type { ClassQuestionText } from '@engine/classQuestions'
-import { Button } from './Button'
+import { Button } from '../primitives'
+import './ClassQuestionCard.css'
 
 export interface ClassQuestionCardProps {
   /** The question in words: `describeClassQuestion(question, copy)`. */

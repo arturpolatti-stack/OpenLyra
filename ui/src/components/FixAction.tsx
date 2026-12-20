@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef, type CSSProperties } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Button } from './Button'
-import { DoneMark } from './DoneMark'
+import { Button, DoneMark, Lock } from '../primitives'
 import { haptic } from '../lib/haptics'
 import { UNDO_WINDOW_MS, duration, ease, motionScale } from '../tokens/tokens'
+import './FixAction.css'
 
 export type FixPhase = 'idle' | 'confirming' | 'applied' | 'settled' | 'reverted'
 type FixEvent = 'review' | 'cancel' | 'confirm' | 'undo' | 'expire'
@@ -230,14 +230,5 @@ export function FixAction({
         {ANNOUNCE[phase]}
       </p>
     </div>
-  )
-}
-
-export function Lock() {
-  return (
-    <svg className="ly-lock" viewBox="0 0 10 13" aria-hidden="true">
-      <path d="M2.5 5.2V3.4C2.5.2 7.5.2 7.5 3.4v1.8" />
-      <rect y="5.5" width="10" height="7.5" rx="2" />
-    </svg>
   )
 }

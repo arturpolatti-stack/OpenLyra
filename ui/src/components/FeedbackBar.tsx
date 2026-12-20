@@ -1,5 +1,6 @@
 import type { InsightVerdict } from '@engine/calibration'
-import { Button } from './Button'
+import { Button } from '../primitives'
+import './FeedbackBar.css'
 
 export interface FeedbackBarProps {
   /** Called with the person's answer. The component keeps no state of its own. */

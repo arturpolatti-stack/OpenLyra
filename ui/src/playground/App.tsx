@@ -3,20 +3,13 @@ import { MotionConfig } from 'framer-motion'
 import type { RuleId, WeekAnalysis } from '@engine/rulesEngine'
 import { QUIET_AFTER, type InsightVerdict } from '@engine/calibration'
 import {
-  Badge,
-  Button,
-  Chevron,
-  ConfidenceMeter,
   DateLine,
   DayTimeline,
-  DoneMark,
   FixAction,
   InsightCard,
   InsightHistory,
   QuietState,
-  Segmented,
   SlotComparison,
-  Status,
   TabBar,
   TrustLevels,
   WeekOverview,
@@ -27,6 +20,7 @@ import {
   type TabId,
   type TrustLevel,
 } from '../components'
+import { Badge, Button, Chevron, ConfidenceMeter, DoneMark, Segmented, Status } from '../primitives'
 import { addDays, mondayOf, weekday, weekdayShort } from '../lib/format'
 import { isQuietWeek } from '../lib/quiet'
 import { RULES, ruleLabel } from '../lib/rules'

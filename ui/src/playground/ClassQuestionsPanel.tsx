@@ -3,7 +3,8 @@ import type { CalendarEvent } from '@engine/rulesEngine'
 import type { EventClass } from '@engine/types'
 import { classQuestions, describeClassQuestion, type ClassQuestion } from '@engine/classQuestions'
 import { EN_COPY } from '@engine/copy'
-import { Button, ClassQuestionCard } from '../components'
+import { ClassQuestionCard } from '../components'
+import { Button } from '../primitives'
 import { withClassAnswers, type ClassAnswer } from './analyze'
 
 export interface ClassQuestionsPanelProps {

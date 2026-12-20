@@ -1,0 +1,24 @@
+/* Done mark: the circle pops in, then the tick draws itself. */
+
+.ly-done-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--safe-t);
+  animation: ly-pop calc(var(--d-slow) * var(--ms)) var(--e-spring) backwards;
+}
+.ly-done-mark svg {
+  width: 10px;
+  height: 8px;
+  fill: none;
+  stroke: var(--safe);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ly-draw calc(var(--d-slow) * var(--ms)) var(--e-out) calc(260ms * var(--ms)) forwards;
+}

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './Status.css'
 
 export interface StatusProps {
   tone: 'risk' | 'safe' | 'wait'

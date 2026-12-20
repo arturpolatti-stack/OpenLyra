@@ -14,7 +14,8 @@ import {
 import { getPersonRuleOverrides, getRuleChanges, resetPersonRules, setPersonRules } from '@engine/personRules'
 import { answerRevisit, proposeRelaxation, type RevisitAnswer } from '@engine/ruleRevisit'
 import { DEFAULT_WHAT_IF_RULES, type Impact, type WhatIfRules } from '@engine/whatIf'
-import { Badge, Button, SlotComparison } from '../components'
+import { SlotComparison } from '../components'
+import { Badge, Button } from '../primitives'
 import { compareKeeping, withStore, type SlotInput } from './analyze'
 import { describeRevisit } from './revisit'
 

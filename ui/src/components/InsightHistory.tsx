@@ -1,8 +1,8 @@
 import { useState, type CSSProperties } from 'react'
-import { Badge } from './Badge'
-import { Segmented } from './Segmented'
+import { Badge, Segmented } from '../primitives'
 import { dayOfMonth, monthName, weekdayShort } from '../lib/format'
 import type { Tone } from '../lib/rules'
+import './InsightHistory.css'
 
 export type Outcome = 'acted' | 'dismissed' | 'wrong'
 

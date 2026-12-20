@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { ComparisonText, ImpactText } from '@engine/whatIfText'
-import { Badge } from './Badge'
+import { Badge } from '../primitives'
 import type { Tone } from '../lib/rules'
+import './SlotComparison.css'
 
 export interface SlotComparisonProps {
   comparison: ComparisonText

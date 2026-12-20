@@ -1,9 +1,10 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Button } from './Button'
+import { Button } from '../primitives'
 import { RULES, ruleLabel } from '../lib/rules'
 import { haptic } from '../lib/haptics'
 import { stagger } from '../lib/stagger'
 import { motionScale } from '../tokens/tokens'
+import './QuietState.css'
 
 export interface QuietStateProps {
   /** A day ("Friday") when one day is quiet; leave it out for the whole week. */

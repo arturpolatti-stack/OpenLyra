@@ -1,0 +1,35 @@
+/* Slots */
+
+.ly-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ly-slots__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ly-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+/* Only the slot the summary names gets the outline; the badge carries the rest. */
+.ly-slot[data-best] {
+  box-shadow: inset 0 0 0 1.5px var(--safe);
+}
+.ly-slot__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ly-slot .ly-dots {
+  margin: 0;
+}

@@ -1,3 +1,4 @@
+import './DoneMark.css'
 /** The confirmation mark: a soft green circle pops in, then the tick draws itself. */
 export function DoneMark() {
   return (

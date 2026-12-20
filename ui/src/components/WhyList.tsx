@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import type { Confidence } from '@engine/rulesEngine'
-import { ConfidenceMeter } from './ConfidenceMeter'
+import { ConfidenceMeter } from '../primitives'
+import './WhyList.css'
 
 export interface WhyListProps {
   evidence: string[]
@@ -32,7 +33,7 @@ export function WhyList({
         </h3>
         {confidence && <ConfidenceMeter confidence={confidence} />}
       </div>
-      <ul>
+      <ul className="ly-dots">
         {head.map(item => (
           <li key={item}>{item}</li>
         ))}
@@ -41,7 +42,7 @@ export function WhyList({
         <>
           <div className="ly-acc" data-open={open || undefined} id={restId}>
             <div>
-              <ul>
+              <ul className="ly-dots">
                 {rest.map(item => (
                   <li key={item}>{item}</li>
                 ))}

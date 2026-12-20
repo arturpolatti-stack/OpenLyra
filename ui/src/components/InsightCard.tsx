@@ -1,6 +1,6 @@
 import type { DayAnalysis, Insight } from '@engine/rulesEngine'
 import type { InsightVerdict } from '@engine/calibration'
-import { Badge } from './Badge'
+import { Badge } from '../primitives'
 import { DateLine } from './DateLine'
 import { DayTimeline } from './DayTimeline'
 import { FeedbackBar } from './FeedbackBar'
@@ -9,6 +9,7 @@ import { WhyList } from './WhyList'
 import { longDate } from '../lib/format'
 import { RULES } from '../lib/rules'
 import { stagger } from '../lib/stagger'
+import './InsightCard.css'
 
 export interface InsightCardProps {
   insight: Insight

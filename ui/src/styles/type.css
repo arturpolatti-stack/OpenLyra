@@ -1,0 +1,76 @@
+/* Type: Newsreader is Lyra's voice, Schibsted Grotesk the interface. */
+
+.ly-title {
+  margin: 0;
+  font: 400 32px/36px var(--font-v);
+  letter-spacing: -0.015em;
+  font-optical-sizing: auto;
+  color: var(--tx);
+  text-wrap: balance;
+}
+.ly-sheet-title {
+  margin: 0;
+  font: 400 24px/30px var(--font-v);
+  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+  color: var(--tx);
+  text-wrap: balance;
+}
+.ly-quote {
+  margin: 0;
+  font: 400 20px/26px var(--font-v);
+  letter-spacing: -0.01em;
+  font-optical-sizing: auto;
+  color: var(--tx);
+}
+.ly-note {
+  margin: 0;
+  font: italic 500 14px/17px var(--font-v);
+  color: var(--note);
+}
+.ly-callout {
+  margin: 0;
+  font: 400 16px/23px var(--font-u);
+  letter-spacing: -0.1px;
+  color: var(--tx2);
+}
+.ly-sub {
+  margin: 0;
+  font: 400 15px/20px var(--font-u);
+}
+.ly-sub-s {
+  margin: 0;
+  font: 600 15px/20px var(--font-u);
+  color: var(--tx);
+}
+.ly-fn {
+  margin: 0;
+  font: 400 13px/18px var(--font-u);
+}
+.ly-fn-s {
+  margin: 0;
+  font: 600 13px/18px var(--font-u);
+}
+.ly-fine {
+  margin: 0;
+  font: 400 12px/16px var(--font-u);
+  letter-spacing: 0.1px;
+  color: var(--tx3);
+}
+.ly-c2 {
+  color: var(--tx2);
+}
+.ly-c3 {
+  color: var(--tx3);
+}
+.ly-dateline {
+  margin: 0;
+  font: 600 13px/18px var(--font-u);
+  color: var(--tx3);
+}
+.ly-dateline[data-tone='safe'] {
+  color: var(--safe);
+}
+.ly-dateline[data-tone='risk'] {
+  color: var(--risk);
+}

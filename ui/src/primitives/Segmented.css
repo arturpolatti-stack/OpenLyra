@@ -1,0 +1,52 @@
+/* Segmented control: a pill slides under the chosen option. */
+
+.ly-seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  height: 36px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-sunken);
+  font-family: var(--font-u);
+}
+.ly-seg__pill {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--n));
+  height: 30px;
+  border-radius: 8px;
+  background: var(--bg-surface);
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.06),
+    0 0 0 0.5px var(--hair);
+  transform: translateX(calc(var(--x, 0) * 100%));
+  transition: transform calc(var(--d-slow) * var(--ms)) var(--e-spring);
+}
+.ly-seg label {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  grid-auto-flow: column;
+  gap: 3px;
+  font: 400 13px/18px var(--font-u);
+  color: var(--tx2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color calc(var(--d-base) * var(--ms)) linear;
+}
+.ly-seg label[data-on] {
+  font-weight: 600;
+  color: var(--tx);
+}
+.ly-seg label:has(:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: -1px;
+  border-radius: 8px;
+}
+.ly-seg__ct {
+  font-weight: 400;
+  color: var(--tx3);
+}

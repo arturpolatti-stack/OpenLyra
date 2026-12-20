@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { haptic } from '../lib/haptics'
+import './TabBar.css'
 
 export type TabId = 'today' | 'week' | 'availability'
 

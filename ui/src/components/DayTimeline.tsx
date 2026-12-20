@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { CalendarEvent, RuleId, Severity } from '@engine/rulesEngine'
 import { ruleReason } from '../lib/rules'
 import { longDate, toMinutes } from '../lib/format'
+import './DayTimeline.css'
 
 export interface DayTimelineProps {
   date: string
