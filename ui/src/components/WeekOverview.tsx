@@ -129,10 +129,11 @@ export function WeekOverview({ analysis, today, readAt, onOpenDay }: WeekOvervie
         {rows.map((r, i) => {
           const body = (
             <>
+              {/* The row's visible text is its accessible name, so voice control can say what it sees. */}
               <span className="ly-day__l">
-                <b>{weekdayShort(r.date)}</b>
-                <span>{dayOfMonth(r.date)}</span>
+                <b>{weekdayShort(r.date)}</b> <span>{dayOfMonth(r.date)}</span>
               </span>
+              <span className="ly-visually-hidden">: </span>
               <span className="ly-day__m">
                 {strip(r, i)}
                 <span className="ly-day__why" data-tone={r.tone}>
@@ -152,11 +153,7 @@ export function WeekOverview({ analysis, today, readAt, onOpenDay }: WeekOvervie
               {...stagger(3 + i)}
             >
               {open ? (
-                <button
-                  type="button"
-                  onClick={() => onOpenDay(r.date)}
-                  aria-label={`${weekdayShort(r.date)} ${dayOfMonth(r.date)}: ${r.why}`}
-                >
+                <button type="button" onClick={() => onOpenDay(r.date)}>
                   {body}
                   <Chevron />
                 </button>
