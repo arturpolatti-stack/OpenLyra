@@ -129,9 +129,9 @@ All of it comes from `tokens/tokens.css`:
   them after a deliberate change, run `npm run e2e:update --workspace ui` in
   a Linux container, or take them from the failed CI run's report.
 - **Accessibility.** axe scans every tab and screen against WCAG 2.2 A and AA,
-  in both appearances. One known issue is let through on purpose: the
-  tertiary text colour, `--tx3`, is under AA for small text (2.9:1 on Paper,
-  3.7:1 on Night). Any other failure fails the build.
+  in both appearances, and any failure fails the build. Nothing is let
+  through: the tertiary text colour, `--tx3`, clears 4.5:1 on every surface
+  it sits on.
 - **Size.** The playground's bundle has a budget (`scripts/check-bundle-size.mjs`).
 
 ## Decisions

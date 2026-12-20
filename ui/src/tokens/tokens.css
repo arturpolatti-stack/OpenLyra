@@ -43,7 +43,8 @@
   --strong: #cbc8c1;
   --tx: #17181b;
   --tx2: #5a5c62;
-  --tx3: #8e9096;
+  /* Tertiary text: at least 4.5:1 on app, surface and sunken. It never sits on --ev. */
+  --tx3: #67696f;
   --inv: #f6f5f2;
   --fill: #a4d8ff;
   --link: #1e6ba8;
@@ -54,7 +55,7 @@
   --safe-t: #dfede4;
   --note: #45474d;
   --evid: #45474d;
-  --axis: #8e9096;
+  --axis: #67696f;
   --toast-act: #a4d8ff;
   --lift: 0 12px 28px rgba(40, 34, 24, 0.16);
 }
@@ -70,7 +71,8 @@
   --strong: #3a3b40;
   --tx: #eeedea;
   --tx2: #a5a39e;
-  --tx3: #6e6d69;
+  /* Tertiary text: at least 4.5:1 on app, surface and sunken. It never sits on --ev. */
+  --tx3: #868581;
   --inv: #0e0f11;
   --fill: #a4d8ff;
   --link: #a4d8ff;
@@ -98,7 +100,7 @@
     --strong: #3a3b40;
     --tx: #eeedea;
     --tx2: #a5a39e;
-    --tx3: #6e6d69;
+    --tx3: #868581;
     --inv: #0e0f11;
     --fill: #a4d8ff;
     --link: #a4d8ff;
