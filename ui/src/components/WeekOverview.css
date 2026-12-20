@@ -79,8 +79,11 @@
 .ly-day[data-hot] .ly-day__l b {
   color: var(--tx);
 }
-.ly-day[data-dim] .ly-day__l,
-.ly-day[data-dim] .ly-day__m {
+/* An empty day recedes by colour, not opacity, so its text still reads at AA. */
+.ly-day[data-dim] .ly-day__l b {
+  color: var(--tx3);
+}
+.ly-day[data-dim] .ly-strip {
   opacity: 0.5;
 }
 .ly-day__m {
