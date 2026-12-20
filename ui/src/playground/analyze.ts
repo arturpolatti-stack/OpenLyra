@@ -6,6 +6,7 @@ import { answerClassQuestion, skipClassQuestion, type ClassQuestion } from '@eng
 import type { EventClass } from '@engine/types'
 import { compareSlots, type Impact, type Slot, type WhatIfRules } from '@engine/whatIf'
 import { describeComparison, type ComparisonText } from '@engine/whatIfText'
+import { suggestSlots } from '@engine/suggestSlots'
 
 /**
  * The engine learns from what it sees (immovable meetings, corrections).
@@ -118,4 +119,26 @@ export function compareFresh(
 export function withStore<T>(store: KeyValueStore, fn: () => T): T {
   setStorage(store)
   return fn()
+}
+
+/**
+ * Times that fit a meeting of `durationMin` on the given days, best first, as the comparison the
+ * Availability tab shows. A fresh in-memory store again: nothing learned, nothing written.
+ */
+export function suggestFresh(
+  events: CalendarEvent[],
+  dates: string[],
+  durationMin = 30,
+): SlotComparisonResult | undefined {
+  setStorage(createMemoryStorage())
+  // Three days to choose from reads better than three slots on one morning:
+  // keep the engine's best slot on each day, in the engine's order.
+  const picks = suggestSlots(events, { dates, durationMin, max: 20 })
+  const seen = new Set<string>()
+  const spread = picks.filter(p => !seen.has(p.slot.date) && seen.add(p.slot.date)).slice(0, 3)
+  if (spread.length === 0) return undefined
+  return compareKeeping(
+    events,
+    spread.map(p => p.slot),
+  )
 }

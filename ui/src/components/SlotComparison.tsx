@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ComparisonText, ImpactText } from '@engine/whatIfText'
-import { Chip } from './Chip'
+import { Badge } from './Badge'
 import type { Tone } from '../lib/rules'
 
 export interface SlotComparisonProps {
@@ -9,7 +9,7 @@ export interface SlotComparisonProps {
   renderActions?: (index: number) => ReactNode
 }
 
-const TONE: Record<ImpactText['verdict'], Tone> = { clean: 'ok', costly: 'icy', blocked: 'warn' }
+const TONE: Record<ImpactText['verdict'], Tone> = { clean: 'safe', costly: 'neutral', blocked: 'risk' }
 
 /**
  * Candidate times side by side, best first, each with what it would do to the day.
@@ -18,26 +18,31 @@ const TONE: Record<ImpactText['verdict'], Tone> = { clean: 'ok', costly: 'icy', 
 export function SlotComparison({ comparison, renderActions }: SlotComparisonProps) {
   return (
     <div className="ly-slots">
-      <p className="ly-slots__summary" role="status">
+      <p className="ly-quote ly-slots__summary" role="status">
         {comparison.summary}
       </p>
       <ol className="ly-slots__list">
         {comparison.slots.map((slot, i) => (
-          <li key={`${slot.slot}-${i}`} className="ly-card ly-slot" data-verdict={slot.verdict}>
+          <li
+            key={`${slot.slot}-${i}`}
+            className="ly-card ly-slot"
+            data-verdict={slot.verdict}
+            data-best={(i === 0 && slot.verdict === 'clean') || undefined}
+          >
             <div className="ly-slot__top">
-              <span className="ly-slot__time">{slot.slot}</span>
-              <Chip tone={TONE[slot.verdict]}>{slot.status}</Chip>
+              <span className="ly-sub-s">{slot.slot}</span>
+              <Badge tone={TONE[slot.verdict]}>{slot.status}</Badge>
             </div>
-            <p className="ly-slot__headline">{slot.headline}</p>
+            <p className="ly-fn ly-c2">{slot.headline}</p>
             {slot.reasons.length > 0 && (
-              <ul className="ly-slot__reasons">
+              <ul className="ly-dots" data-tone="risk">
                 {slot.reasons.map(r => (
                   <li key={r}>{r}</li>
                 ))}
               </ul>
             )}
             {slot.clears.length > 0 && (
-              <ul className="ly-slot__clears">
+              <ul className="ly-dots" data-tone="safe">
                 {slot.clears.map(r => (
                   <li key={r}>{r}</li>
                 ))}

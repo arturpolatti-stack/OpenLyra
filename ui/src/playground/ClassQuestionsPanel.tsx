@@ -39,15 +39,15 @@ export function ClassQuestionsPanel({
 
   return (
     <section aria-labelledby="classq-title" className="pg-classq">
-      <h2 id="classq-title" className="ly-eyebrow" data-tone="muted">
+      <h2 id="classq-title" className="pg-h2">
         What kind of event is this?
       </h2>
-      <p className="ly-lead pg-lede">
+      <p className="ly-callout pg-lede">
         Some titles tell Lyra nothing, and it stays quiet about them. Instead of guessing, it asks, at most
         three questions a week. Your answer stays in this tab.
       </p>
       {questions.length === 0 ? (
-        <p className="ly-logic" role="status">
+        <p className="ly-fn ly-c2" role="status">
           Nothing to ask about this week.
         </p>
       ) : (
@@ -62,10 +62,10 @@ export function ClassQuestionsPanel({
           ))}
         </div>
       )}
-      <p className="ly-logic pg-classq__note" role="status" aria-live="polite">
+      <p className="ly-note pg-classq__note" role="status" aria-live="polite">
         {last ? noteFor(last) : ''} {effect ?? ''}
       </p>
-      <Button kind="link" onClick={onForget} disabled={answers.length === 0}>
+      <Button kind="link" size="s" onClick={onForget} disabled={answers.length === 0}>
         Forget what it learned
       </Button>
     </section>

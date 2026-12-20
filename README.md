@@ -281,12 +281,13 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## UI
 
-[`ui/`](ui) holds Lyra's insight components, built to the v7 prototype: the
-insight card, the day timeline, the receipt of facts, the apply, confirm and
-undo flow, and the quiet week. Motion comes from one set of tokens, scales
-with a single variable for slow motion and reduced motion, and focus follows
-each step. A playground runs the engine on sample weeks so every state can be
-seen with real output. See [ui/README.md](ui/README.md).
+[`ui/`](ui) holds Lyra's components, built to the v9 design: the insight
+card, the day drawn to scale, the review, confirm and undo flow, the quiet
+week, the week overview, trust levels and the insight history, with the three
+tabs that replace a chat field. Paper and Night share one set of tokens.
+Motion scales with a single variable for slow motion and reduced motion, and
+focus follows each step. A playground runs the engine on sample weeks so every
+state can be seen with real output. See [ui/README.md](ui/README.md).
 
 ## How it was made
 

@@ -53,7 +53,7 @@ export interface SampleWeek {
   whatIf?: Array<{ date: string; startTime: string; endTime: string }>
 }
 
-export const sampleWeeks: SampleWeek[] = [
+const goldenSamples: SampleWeek[] = [
   {
     id: 'wall',
     label: 'Meeting wall',
@@ -156,3 +156,41 @@ export const sampleWeeks: SampleWeek[] = [
     ],
   },
 ]
+
+const W1 = '2026-06-15'
+const W2 = '2026-06-16'
+const W3 = '2026-06-17'
+const W4 = '2026-06-18'
+const W5 = '2026-06-19'
+const team = ['a@co.com', 'b@co.com', 'c@co.com', 'd@co.com']
+
+/**
+ * A whole working week, Monday to Friday, so the week view has five days to
+ * draw. Its ids come after the golden samples', so theirs stay as they were.
+ */
+const fullWeek: SampleWeek = {
+  id: 'full',
+  label: 'A full week',
+  persona: 'Product lead',
+  events: [
+    meeting(W1, '09:00', '09:30', { title: 'Standup' }),
+    meeting(W1, '11:00', '12:00', { title: 'Design review' }),
+    ev(W1, '14:00', '16:00', { title: 'Writing' }),
+    meeting(W2, '09:30', '10:00', { title: '1:1 with Sam' }),
+    meeting(W2, '13:00', '14:00', { title: 'Roadmap sync', attendees: team }),
+    ev(W2, '15:00', '17:00', { title: 'Focus block' }),
+    meeting(W3, '10:00', '11:00', { title: 'Hiring sync' }),
+    meeting(W3, '13:00', '14:30', { title: 'Lunch with investor', location: 'Itaim' }),
+    ev(W3, '15:00', '17:00', { title: 'Deep work' }),
+    ev(W4, '08:00', '09:00', { title: 'Gym' }),
+    meeting(W4, '11:00', '11:30', { title: '1:1 with Sam' }),
+    meeting(W4, '12:30', '14:00', { title: 'Partner offsite', location: 'Vila Madalena' }),
+    meeting(W4, '14:00', '15:00', { title: 'Quarterly review', location: 'Office', attendees: team }),
+    ev(W4, '15:00', '16:00', { title: 'Recovery block' }),
+    meeting(W5, '09:30', '09:45', { title: 'Standup' }),
+    meeting(W5, '11:00', '12:00', { title: 'Weekly review' }),
+    ev(W5, '14:00', '15:30', { title: 'Focus block' }),
+  ],
+}
+
+export const sampleWeeks: SampleWeek[] = [fullWeek, ...goldenSamples]

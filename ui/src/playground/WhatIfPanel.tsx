@@ -14,7 +14,7 @@ import {
 import { getPersonRuleOverrides, getRuleChanges, resetPersonRules, setPersonRules } from '@engine/personRules'
 import { answerRevisit, proposeRelaxation, type RevisitAnswer } from '@engine/ruleRevisit'
 import { DEFAULT_WHAT_IF_RULES, type Impact, type WhatIfRules } from '@engine/whatIf'
-import { Button, Chip, SlotComparison } from '../components'
+import { Badge, Button, SlotComparison } from '../components'
 import { compareKeeping, withStore, type SlotInput } from './analyze'
 import { describeRevisit } from './revisit'
 
@@ -134,18 +134,16 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
 
   return (
     <section aria-labelledby="whatif-title" className="pg-whatif">
-      <h2 id="whatif-title" className="ly-eyebrow" data-tone="muted">
+      <h2 id="whatif-title" className="pg-h2">
         What if the meeting goes here?
       </h2>
-      <p className="ly-lead pg-lede">
+      <p className="ly-callout pg-lede">
         Three times an assistant might propose, held against your three rules. Lyra says what each one does to
         the day, and you decide. It never books or moves anything.
       </p>
 
       <fieldset className="pg-rules">
-        <legend className="ly-eyebrow" data-tone="muted">
-          Your rules
-        </legend>
+        <legend className="ly-fn-s ly-c2">Your rules</legend>
         <label>
           Keep a free stretch of at least{' '}
           <select value={rules.minFocusMin} onChange={e => setRule({ minFocusMin: Number(e.target.value) })}>
@@ -211,7 +209,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
       </div>
 
       {result.skipped > 0 && (
-        <p className="ly-logic" role="alert">
+        <p className="ly-fn ly-c2" role="alert">
           {result.skipped === 1 ? 'One time is' : `${result.skipped} times are`} left out: the end has to be
           after the start.
         </p>
@@ -226,19 +224,22 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
             role="group"
             aria-label="Does this rule still hold?"
           >
-            <p className="ly-eyebrow" data-tone="muted">
-              Does this rule still hold?
-            </p>
-            <p>{text.question}</p>
-            {text.suggestion && <p className="ly-logic">{text.suggestion}</p>}
+            <p className="ly-fn-s ly-c2">Does this rule still hold?</p>
+            <p className="ly-sub">{text.question}</p>
+            {text.suggestion && <p className="ly-fn ly-c2">{text.suggestion}</p>}
             <div className="pg-actions">
-              <Button kind="ghost" onClick={() => answer(r.rule, 'keep')}>
+              <Button kind="secondary" size="s" onClick={() => answer(r.rule, 'keep')}>
                 Keep it
               </Button>
-              <Button kind="ghost" disabled={!r.relaxation} onClick={() => answer(r.rule, 'relax')}>
+              <Button
+                kind="secondary"
+                size="s"
+                disabled={!r.relaxation}
+                onClick={() => answer(r.rule, 'relax')}
+              >
                 Relax it
               </Button>
-              <Button kind="ghost" onClick={() => answer(r.rule, 'off')}>
+              <Button kind="secondary" size="s" onClick={() => answer(r.rule, 'off')}>
                 Turn it off
               </Button>
             </div>
@@ -261,7 +262,13 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
               aria-label={`Your decision for ${result.comparison.slots[i].slot}`}
             >
               {choices.map(c => (
-                <Button key={c} kind="ghost" aria-pressed={chosen === c} onClick={() => decide(impact, c)}>
+                <Button
+                  key={c}
+                  kind="secondary"
+                  size="s"
+                  aria-pressed={chosen === c}
+                  onClick={() => decide(impact, c)}
+                >
                   {c === 'accepted' ? 'Accept' : c === 'declined' ? 'Decline' : 'Accept anyway'}
                 </Button>
               ))}
@@ -271,11 +278,9 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
       />
 
       <div className="pg-decisions">
-        <p className="ly-eyebrow" data-tone="muted">
-          Your decisions
-        </p>
+        <p className="ly-fn-s ly-c2">Your decisions</p>
         {decisions.length === 0 ? (
-          <p className="ly-logic">None yet. Pick Accept, Decline or Accept anyway under a time.</p>
+          <p className="ly-fn ly-c2">None yet. Pick Accept, Decline or Accept anyway under a time.</p>
         ) : (
           <ul>
             {decisions.map(d => (
@@ -283,9 +288,13 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
                 <span>
                   {label(d.slot.date)} {d.slot.startTime}–{d.slot.endTime}
                 </span>{' '}
-                <Chip tone={d.choice === 'exception' ? 'warn' : 'icy'}>{CHOICE_LABEL[d.choice]}</Chip>
+                <Badge
+                  tone={d.choice === 'exception' ? 'risk' : d.choice === 'accepted' ? 'safe' : 'neutral'}
+                >
+                  {CHOICE_LABEL[d.choice]}
+                </Badge>
                 {d.corrections.length > 0 && (
-                  <span className="ly-logic">
+                  <span className="ly-fn ly-c2">
                     {' '}
                     changed from {CHOICE_LABEL[d.corrections[0].from].toLowerCase()}
                   </span>
@@ -296,6 +305,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
                     <Button
                       key={c}
                       kind="link"
+                      size="s"
                       aria-label={`Change to ${c} for ${label(d.slot.date)} ${d.slot.startTime}`}
                       onClick={() => {
                         eng(() => correctDecision(d.id, c))
@@ -307,6 +317,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
                   ))}
                 <Button
                   kind="link"
+                  size="s"
                   aria-label={`Forget ${label(d.slot.date)} ${d.slot.startTime}`}
                   onClick={() => forget(d.id)}
                 >
@@ -317,7 +328,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
           </ul>
         )}
         {changes.length > 0 && (
-          <ul className="ly-logic" aria-label="Rules changed">
+          <ul className="ly-fn ly-c2" aria-label="Rules changed">
             {changes.slice(0, 3).map((c, i) => (
               <li key={i}>
                 {FIELD_LABEL[c.field] ?? c.field}: {formatChange(c.field, c.from)} →{' '}
@@ -327,9 +338,14 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
             ))}
           </ul>
         )}
-        <p className="ly-logic">
+        <p className="ly-fn ly-c2">
           Stays in this tab; nothing is uploaded.{' '}
-          <Button kind="link" onClick={resetAll} disabled={decisions.length === 0 && changes.length === 0}>
+          <Button
+            kind="link"
+            size="s"
+            onClick={resetAll}
+            disabled={decisions.length === 0 && changes.length === 0}
+          >
             Forget decisions and rule changes
           </Button>
         </p>
