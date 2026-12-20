@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { CalendarEvent } from '@engine/rulesEngine'
-import { createMemoryStorage } from '@engine/storage'
+import { createMemoryStorage, type KeyValueStore } from '@engine/storage'
 import {
   correctDecision,
   forgetDecision,
@@ -65,6 +65,16 @@ function workWeek(events: CalendarEvent[]): string[] {
   )
 }
 
+/** Everything the panel shows from its store: the person's rules, decisions, rules to revisit and the log. */
+function readStore(store: KeyValueStore) {
+  return withStore(store, () => ({
+    rules: { ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides() } as WhatIfRules,
+    decisions: getDecisions(),
+    revisits: rulesToRevisit().map(r => ({ ...r, relaxation: proposeRelaxation(r.rule) })),
+    changes: getRuleChanges(),
+  }))
+}
+
 function startingSlots(dates: string[]): SlotInput[] {
   return [
     { date: dates[0], startTime: '11:00', endTime: '11:30' },
@@ -83,52 +93,38 @@ function startingSlots(dates: string[]): SlotInput[] {
 export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[]; slots?: SlotInput[] }) {
   const dates = useMemo(() => workWeek(events), [events])
   const [slots, setSlots] = useState<SlotInput[]>(() => initial ?? startingSlots(dates))
-  const store = useRef(createMemoryStorage()).current
-  const [version, setVersion] = useState(0)
-  const bump = () => setVersion(v => v + 1)
-  const eng = <T,>(fn: () => T): T => withStore(store, fn)
-
-  const rules = useMemo<WhatIfRules>(
-    () => eng(() => ({ ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides() })),
-    [version],
+  // The panel's own store, made once. What it holds is read after each change, so render reads plain values.
+  const [store] = useState(createMemoryStorage)
+  const [saved, setSaved] = useState(() => readStore(store))
+  const { rules, decisions, revisits, changes } = saved
+  /** Runs a change against the panel's store, then reads the store again. */
+  const change = (fn: () => void) => {
+    withStore(store, fn)
+    setSaved(readStore(store))
+  }
+  // The comparison reads only the rules, so it takes them as they are now.
+  const result = useMemo(
+    () => withStore(store, () => compareKeeping(events, slots, rules)),
+    [store, events, slots, rules],
   )
-  const result = useMemo(() => eng(() => compareKeeping(events, slots)), [events, slots, version])
-  const decisions = useMemo(() => eng(getDecisions), [version])
-  const revisits = useMemo(
-    () => eng(() => rulesToRevisit().map(r => ({ ...r, relaxation: proposeRelaxation(r.rule) }))),
-    [version],
-  )
-  const changes = useMemo(() => eng(getRuleChanges), [version])
 
   const set = (i: number, patch: Partial<SlotInput>) =>
     setSlots(all => all.map((s, k) => (k === i ? { ...s, ...patch } : s)))
-  const setRule = (patch: Partial<WhatIfRules>) => {
-    eng(() => setPersonRules(patch, 'person'))
-    bump()
-  }
-  const decide = (impact: Impact, choice: DecisionChoice) => {
-    eng(() => {
+  const setRule = (patch: Partial<WhatIfRules>) => change(() => setPersonRules(patch, 'person'))
+  const decide = (impact: Impact, choice: DecisionChoice) =>
+    change(() => {
       const existing = getDecisions().find(d => sameSlot(d.slot, impact.slot))
       if (existing) correctDecision(existing.id, choice)
       else recordDecision(impact, choice)
     })
-    bump()
-  }
-  const answer = (rule: Parameters<typeof answerRevisit>[0], a: RevisitAnswer) => {
-    eng(() => answerRevisit(rule, a))
-    bump()
-  }
-  const forget = (id: string) => {
-    eng(() => forgetDecision(id))
-    bump()
-  }
-  const resetAll = () => {
-    eng(() => {
+  const answer = (rule: Parameters<typeof answerRevisit>[0], a: RevisitAnswer) =>
+    change(() => answerRevisit(rule, a))
+  const forget = (id: string) => change(() => forgetDecision(id))
+  const resetAll = () =>
+    change(() => {
       resetDecisions()
       resetPersonRules()
     })
-    bump()
-  }
 
   const decisionFor = (slot: SlotInput) => decisions.find(d => sameSlot(d.slot, slot))
   const keepLunch = rules.noMeetingWindows.length > 0
@@ -311,8 +307,7 @@ export function WhatIfPanel({ events, slots: initial }: { events: CalendarEvent[
                       size="s"
                       aria-label={`Change to ${c} for ${label(d.slot.date)} ${d.slot.startTime}`}
                       onClick={() => {
-                        eng(() => correctDecision(d.id, c))
-                        bump()
+                        change(() => correctDecision(d.id, c))
                       }}
                     >
                       {c}

@@ -22,9 +22,9 @@ export function QuietState({ day, open: startOpen = false }: QuietStateProps) {
   const [open, setOpen] = useState(startOpen)
   const [ticked, setTicked] = useState(0)
 
+  // The checks only ever open, never close, so the count starts at 0 and only climbs.
   useEffect(() => {
     if (!open) return
-    setTicked(0)
     const step = 90 * motionScale()
     let n = 0
     let timer = 0
