@@ -7,6 +7,11 @@ import type { EventClass } from '@engine/types'
 import { compareSlots, type Impact, type Slot, type WhatIfRules } from '@engine/whatIf'
 import { describeComparison, type ComparisonText } from '@engine/whatIfText'
 import { suggestSlots } from '@engine/suggestSlots'
+import { weekdayShort } from '../lib/format'
+import { isQuietWeek } from '../lib/quiet'
+import { ruleLabel } from '../lib/rules'
+import type { WeekChoice } from './WeekPicker'
+import type { SampleWeek } from './weeks'
 
 /**
  * The engine learns from what it sees (immovable meetings, corrections).
@@ -141,4 +146,44 @@ export function suggestFresh(
     events,
     spread.map(p => p.slot),
   )
+}
+
+/** Every check that fired somewhere in the week, on a day or across it. */
+export function firedRules(analysis: WeekAnalysis): Set<RuleId> {
+  return new Set<RuleId>([
+    ...analysis.days.flatMap(d => d.flags.map(f => f.ruleId)),
+    ...analysis.flags.map(f => f.ruleId),
+  ])
+}
+
+/**
+ * Every sample week with what the engine finds in it, for the picker. The open
+ * week shows its live analysis; the others are re-read with the answers so far,
+ * so a check quieted on one week reads as quieted on the rest.
+ */
+export function weekChoices(
+  weeks: readonly SampleWeek[],
+  open: { id: string; analysis: WeekAnalysis },
+  feedback: readonly FeedbackEntry[],
+  fresh: ReadonlyMap<string, WeekAnalysis>,
+  quieted: readonly RuleId[],
+): WeekChoice[] {
+  return weeks.map(w => {
+    const a = w.id === open.id ? open.analysis : analyzeCalibrated(w.events, feedback, []).analysis
+    const before = fresh.get(w.id)!
+    if (isQuietWeek(a) && !isQuietWeek(before) && quieted.includes(before.insight.ruleId))
+      return {
+        id: w.id,
+        label: w.label,
+        fires: `You quieted ${ruleLabel(before.insight.ruleId).toLowerCase()}`,
+        tone: 'muted',
+      }
+    if (isQuietWeek(a)) return { id: w.id, label: w.label, fires: 'Nothing fires', tone: 'calm' }
+    return {
+      id: w.id,
+      label: w.label,
+      fires: `${ruleLabel(a.insight.ruleId)} · ${weekdayShort(a.insight.affectedDate)}`,
+      tone: a.insight.severity === 'critical' ? 'risk' : 'warn',
+    }
+  })
 }

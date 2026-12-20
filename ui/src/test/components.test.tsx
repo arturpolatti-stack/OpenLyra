@@ -16,7 +16,7 @@ import {
 import { RULES, ruleLabel, ruleReason } from '../lib/rules'
 import { isQuietWeek } from '../lib/quiet'
 import { analyzeCalibrated, analyzeFresh } from '../playground/analyze'
-import { feedbackMessage } from '../playground/App'
+import { feedbackMessage } from '../playground/Learned'
 import { sampleWeeks } from '../playground/weeks'
 
 const week = (id: string) => analyzeFresh(sampleWeeks.find(w => w.id === id)!.events)
