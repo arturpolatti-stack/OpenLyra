@@ -41,7 +41,7 @@ describe('describeImpact', () => {
   it('names the window, the overlap and whether the overlapped event can move', () => {
     const t = describeImpact(whatIf(week(), { date: WED, startTime: '12:15', endTime: '15:00' }))
     expect(t.reasons).toContain('Lands in 12:00-13:00, which you keep free of meetings.')
-    expect(t.reasons).toContain('Overlaps "Planning session" (14:30–18:00). You could move that one.')
+    expect(t.reasons).toContain('Overlaps “Planning session” (14:30–18:00). You could move that one.')
   })
 
   it('has no reasons for a slot that fits', () => {

@@ -121,6 +121,24 @@ describe.each([
     expect([...seenRules].sort()).toEqual(ALL_RULES)
   })
 
+  // Titles come from the calendar, so they are taken out before the words are judged.
+  it('speaks plainly: no jargon, no dashes for drama, one space before "min"', () => {
+    const JARGON =
+      /—|async|assíncron|synchronous|síncron|cognitiv|decompress|collaps|colaps|threshold|\dmin\b/i
+    for (const events of WEEKS) {
+      setStorage(createMemoryStorage())
+      const a = analyzeWeek(events, { copy })
+      const insights = [a.insight, a.secondaryInsight].filter(x => x !== undefined)
+      const sentences = [
+        ...[...a.days.flatMap(d => d.flags), ...a.flags].map(f => f.detail),
+        ...insights.flatMap(i => [i.headline, i.body, i.fix]),
+      ]
+      for (const s of sentences) expect(s.replace(/“[^”]*”/g, '')).not.toMatch(JARGON)
+    }
+    for (const s of [...Object.values(copy.fixes), ...Object.values(copy.immovableFixes)])
+      expect(s).not.toMatch(JARGON)
+  })
+
   it('reports its locale', () => {
     expect(copy.locale).toBeTruthy()
   })
@@ -164,13 +182,23 @@ describe('pt-BR catalog', () => {
 describe('user-facing sentences', () => {
   it('uses the real number of heavy days instead of a fixed "three"', () => {
     expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed', 'Thu'] })).toContain(
-      'Four hard days',
+      'Four heavy days',
     )
-    expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed'] })).toContain('Three hard days')
+    expect(EN_COPY.flags.badWeekShape.critical({ days: ['Mon', 'Tue', 'Wed'] })).toContain('Three heavy days')
   })
 
   it('never leaks the "no neighbouring event" sentinel as minutes', () => {
     expect(EN_COPY.flags.deceptiveSafety.evidence.marginBefore('Deep work', null)).not.toContain('999')
     expect(PT_BR_COPY.flags.deceptiveSafety.evidence.marginBefore('Foco', null)).not.toContain('999')
+  })
+
+  it('does not say "0 min" when there is no time at all', () => {
+    for (const copy of [EN_COPY, PT_BR_COPY]) {
+      const { insufficientRecovery, impossibleTransition } = copy.flags
+      const places = { day: 'D', fromTitle: 'A', fromLocation: 'X', toTitle: 'B', toLocation: 'Y' }
+      expect(insufficientRecovery.critical({ day: 'D', gapMin: 0 })).not.toMatch(/\d/)
+      expect(impossibleTransition.critical({ ...places, gapMin: 0 })).not.toMatch(/\d/)
+      expect(impossibleTransition.warning({ ...places, gapMin: -10 })).not.toMatch(/\d/)
+    }
   })
 })
