@@ -90,6 +90,11 @@ sends anything.
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for
   titles Lyra cannot classify. Only the person answers; the answer is stored on
   the device.
+- `exportLearnedState()` and `eraseLearnedState()`: everything the engine keeps on the device,
+  as the person's own copy, and one call that removes all of it (the separate `reset…` functions
+  each clear one part). `migrateStorage()` stamps the stored data with a version so a later shape
+  change can upgrade old data. A test fails if the engine starts writing a key that is not listed
+  in `LEARNED_KEYS`.
 - A log of the person's decisions, rules they can change, and a prompt to revisit
   a rule that stopped holding (`decisions.ts`, `personRules.ts`, `ruleRevisit.ts`).
 
