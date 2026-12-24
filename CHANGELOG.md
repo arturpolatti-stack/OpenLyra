@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- `src/eval/confidence.ts` and its test: how often each kind of classifier answer (what it was based on, and how sure it said it was) is right. Measures only; on the read hold-outs a title-based "high" is right 78% of the time (97% on the tuned corpus) and a guest-count "medium" 52%. Floors guard against regression; the README says what the numbers do and do not justify.
+
+### Added
 - `exportLearnedState()`, `eraseLearnedState()`, `migrateStorage()`, `LEARNED_KEYS` and `STORAGE_VERSION`: one place for everything the engine stores. Erase clears parts that had no reset of their own (the learned immovable meetings, the history of rule changes). Data gets a version stamp so a later shape change can upgrade old data. A test reads the source and fails if a `lyra_*` key is used that is not listed.
 
 ### Security

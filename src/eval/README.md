@@ -191,6 +191,36 @@ when it should speak), `wrong_rule`, `wrong_day`. The report also scores the
 speak/silent decision alone against a simple load rule (more than 6 hours booked,
 more than 5 events, or an overlap in a day).
 
+## Is the stated confidence honest? (`confidence.ts`)
+
+When the classifier answers it also says how sure it is (`high`, or `medium`, which marks an
+assumption to show the person). This measures how often each kind of answer was right
+(`EVAL_REPORT=1 npx vitest run src/eval/confidence.eval.test.ts --reporter=verbose`). It changes
+nothing in the classifier.
+
+| Set | Based on | Said | Answered | Right |
+| --- | --- | --- | --- | --- |
+| Corpus (tuned on: optimistic) | title | high | 112 | 109 (97%) |
+| Corpus | guest count | medium | 5 | 5 |
+| Hold-outs 1 to 4 (333 titles, 101 left unclassified) | title | high | 125 | 97 (78%) |
+| Hold-outs 1 to 4 | guest count | medium | 96 | 50 (52%) |
+| Hold-outs 1 to 4 | title | medium | 10 | 3 |
+
+How to read it:
+
+- The order is right: "high" beats "medium" on both sets, and silence is never wrong.
+- "High" is not a 97% promise. On titles nobody tuned for it is right about three times in four.
+  The wrong ones are mostly two pairs: high-stakes read as collaborative (7) and recovery read as
+  social (7).
+- A guess from the guest count (`medium`) is close to a coin flip. It is the biggest group of
+  answers on unfamiliar titles, and it is labelled as an assumption for that reason.
+- The hold-outs have been read, so these are regression numbers. The tests hold floors a little
+  under what was measured (high on title 70%, guest count 45%).
+
+What this does not justify: re-labelling confidences to match these rates. Doing that on sets that
+have been read would be tuning on them. The honest next step is the same as for the model: a batch
+nobody has read (batch 6) decides it.
+
 ## Model classification: the bar (set before it is measured)
 
 `classifyWithModel` (a model names the class of a title the classifier leaves blank) stays
