@@ -108,7 +108,7 @@ export function Gallery() {
 
         <Specimen
           title="Pending invite"
-          note="An invite you have not accepted is not real yet. It shows dashed, without counting."
+          note="Pending invitations appear with a dashed outline. Lyra leaves them out of your schedule until you accept."
         >
           <DayTimeline
             date={pending.insight.affectedDate}

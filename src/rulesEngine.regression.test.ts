@@ -699,7 +699,7 @@ describe('structural fix targeting', () => {
     // the user controls, not the cross-company one.
     expect(result.insight.ruleId).toBe('impossible_transition')
     expect(result.insight.fix).toContain('Roadmap sync')
-    expect(result.insight.fix).toMatch(/organize/i)
+    expect(result.insight.fix).toMatch(/organi[sz]e/i)
   })
 
   it('recommends declining when the user is optional on an involved event', () => {

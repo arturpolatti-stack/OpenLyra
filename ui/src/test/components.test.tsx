@@ -82,7 +82,7 @@ describe('FixAction', () => {
     await waitFor(() => expect(document.activeElement).toBe(undo))
     expect(screen.getByText('Checked in Google Calendar')).toBeTruthy()
 
-    expect(await screen.findByText(/It stays in your history/)).toBeTruthy()
+    expect(await screen.findByText(/You can see what changed in your history/)).toBeTruthy()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull())
   })
 

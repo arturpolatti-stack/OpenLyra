@@ -33,7 +33,7 @@ export const EN_COPY: Copy = {
         criticalThreshold: limit => `Critical threshold: >${limit} scheduled work`,
         warningThreshold: limit => `Warning threshold: >${limit} scheduled work`,
         overlap: overlap => `${overlap} double-booked`,
-        overlapThreshold: minutes => `Double-booking threshold: >=${minutes}min overlap`,
+        overlapThreshold: minutes => `Double-booking threshold: >=${minutes} min overlap`,
       },
     },
     fragmentation: {
@@ -59,9 +59,9 @@ export const EN_COPY: Copy = {
       warning: ({ day, gapMin }) =>
         `The longest break on ${day} is ${gapMin} min, not enough to switch off between events.`,
       evidence: {
-        longestGap: min => `Longest inter-event gap: ${min}min`,
-        criticalThreshold: limit => `Critical threshold: <${limit}min recovery gap`,
-        warningThreshold: limit => `Warning threshold: <${limit}min recovery gap`,
+        longestGap: min => `Longest inter-event gap: ${min} min`,
+        criticalThreshold: limit => `Critical threshold: <${limit} min recovery gap`,
+        warningThreshold: limit => `Warning threshold: <${limit} min recovery gap`,
         tailExcluded: 'Tail after the last event excluded',
       },
     },
@@ -77,11 +77,11 @@ export const EN_COPY: Copy = {
           ? `“${fromTitle}” and “${toTitle}” overlap on ${day}.`
           : `${day} leaves ${gapMin === 0 ? 'no time' : `only ${gapMin} min`} between “${fromTitle}” and “${toTitle}”.`,
       evidence: {
-        gap: min => `Transition gap: ${min}min`,
+        gap: min => `Time between events: ${min} min`,
         differentLocations: (from, to) => `Different physical locations: ${from} -> ${to}`,
-        criticalThreshold: limit => `Critical threshold: <${limit}min between physical locations`,
+        criticalThreshold: limit => `Critical threshold: <${limit} min between physical locations`,
         physicalLocation: 'At least one event has a physical location',
-        warningThreshold: limit => `Warning threshold: <${limit}min between substantial events`,
+        warningThreshold: limit => `Warning threshold: <${limit} min between substantial events`,
       },
     },
     meetingSaturation: {
@@ -127,8 +127,8 @@ export const EN_COPY: Copy = {
         `${day} has ${free} free, but in pieces: ${shortGaps} of the gaps are under ${shortGapMin} min, too short to use.`,
       evidence: {
         totalFree: free => `${free} total apparent free time`,
-        shortGaps: (count, shortGapMin) => `${count} gaps under ${shortGapMin}min`,
-        usableGaps: (count, usableGapMin) => `${count} usable gaps of at least ${usableGapMin}min`,
+        shortGaps: (count, shortGapMin) => `${count} gaps under ${shortGapMin} min`,
+        usableGaps: (count, usableGapMin) => `${count} usable gaps of at least ${usableGapMin} min`,
       },
     },
     protectedWorkCollapse: {
@@ -145,11 +145,11 @@ export const EN_COPY: Copy = {
         block: (title, start) => `Focus block: "${title}" at ${start}`,
         meetingsBefore: meetings => `${meetings} of meetings before focus block`,
         criticalThreshold: limit => `Critical threshold: >=${limit} meetings before focus block`,
-        duration: min => `Focus block duration: ${min}min`,
-        shortThreshold: limit => `Warning threshold: <${limit}min focus block`,
-        marginBefore: min => `Margin before: ${min}min`,
-        marginAfter: min => `Margin after: ${min}min`,
-        squeezedThreshold: limit => `Warning threshold: both margins <${limit}min`,
+        duration: min => `Focus block duration: ${min} min`,
+        shortThreshold: limit => `Warning threshold: <${limit} min focus block`,
+        marginBefore: min => `Margin before: ${min} min`,
+        marginAfter: min => `Margin after: ${min} min`,
+        squeezedThreshold: limit => `Warning threshold: both margins <${limit} min`,
       },
     },
     deceptiveSafety: {
@@ -160,9 +160,9 @@ export const EN_COPY: Copy = {
         meetingTime: meetings => `${meetings} total meeting time`,
         focusBlocks: count => `${count} focus block(s) detected`,
         marginBefore: (title, margin) =>
-          `"${title}" margin before: ${margin === null ? 'no neighbouring event' : `${margin}min`}`,
+          `"${title}" margin before: ${margin === null ? 'no neighbouring event' : `${margin} min`}`,
         marginAfter: (title, margin) =>
-          `"${title}" margin after: ${margin === null ? 'no neighbouring event' : `${margin}min`}`,
+          `"${title}" margin after: ${margin === null ? 'no neighbouring event' : `${margin} min`}`,
       },
     },
     badWeekShape: {
@@ -188,8 +188,8 @@ export const EN_COPY: Copy = {
         criticalThreshold: limit => `Critical threshold: >=${limit} heavy days`,
         consecutive: (first, second) => `Consecutive heavy days: ${first}, ${second}`,
         consecutiveThreshold: 'Warning threshold: 2 heavy days back-to-back',
-        analyzedDays: count => `${count} analyzed days`,
-        everyDayAbove: limit => `Every analyzed day has >${limit} scheduled work`,
+        analyzedDays: count => `${count} analysed days`,
+        everyDayAbove: limit => `Every analysed day has >${limit} scheduled work`,
         noSlackThreshold: 'Warning threshold: no meaningful half-load day',
       },
     },
@@ -271,7 +271,7 @@ export const EN_COPY: Copy = {
 
   structural: {
     optional: title => `You’re optional for “${title}”, so you can decline it.`,
-    organizer: title => `You organize “${title}”, so you can move it to a better time.`,
+    organizer: title => `You organise “${title}”, so you can move it to a better time.`,
     fixedMandatory: title =>
       `“${title}” is fixed and you’re expected there. Ask whether the time can change.`,
   },
@@ -281,7 +281,7 @@ export const EN_COPY: Copy = {
 
   pending: {
     headline: (day, title) => `${day} breaks if you accept “${title}”.`,
-    body: (title, hypotheticalBody) => `You haven’t accepted “${title}” yet. If you do: ${hypotheticalBody}`,
+    body: (title, hypotheticalBody) => `What if you accept “${title}”? ${hypotheticalBody}`,
     evidenceNotAccepted: title => `"${title}" — invite not yet accepted`,
     evidenceOptional: 'You are marked optional on this invite',
     fixOptional: (title, day) => `You’re optional. Decline “${title}” and ${day} holds.`,
