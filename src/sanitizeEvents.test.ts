@@ -1,5 +1,5 @@
 import { analyzeWeek, type CalendarEvent } from './rulesEngine'
-import { sanitizeEvents } from './sanitizeEvents'
+import { MAX_ATTENDEES, MAX_DESCRIPTION, MAX_EVENTS, MAX_TEXT, sanitizeEvents } from './sanitizeEvents'
 import { preScanWeek } from './calendarPreScan'
 
 const ev = (o: Partial<CalendarEvent> = {}): CalendarEvent => ({
@@ -289,5 +289,50 @@ describe('sanitizeEvents: malformed optional fields (found by the fuzz test)', (
   it('leaves valid all-day times alone', () => {
     const [out] = sanitizeEvents([ev({ isAllDay: true, startTime: '09:00', endTime: '17:00' })])
     expect([out.startTime, out.endTime]).toEqual(['09:00', '17:00'])
+  })
+})
+
+describe('sanitizeEvents: size limits (invites come from other people)', () => {
+  it('cuts long text, keeps the rest of the event as it was', () => {
+    const huge = 'x'.repeat(200_000)
+    const [out] = sanitizeEvents([
+      ev({ title: huge, location: huge, description: huge, uid: huge, id: huge, attendees: [huge, 'ana'] }),
+    ])
+    expect(out.title).toHaveLength(MAX_TEXT)
+    expect(out.location).toHaveLength(MAX_TEXT)
+    expect(out.description).toHaveLength(MAX_DESCRIPTION)
+    expect(out.uid).toHaveLength(MAX_TEXT)
+    expect(out.attendees[0]).toHaveLength(MAX_TEXT)
+    expect(out.attendees[1]).toBe('ana')
+    expect([out.date, out.startTime, out.endTime]).toEqual(['2026-12-07', '09:00', '10:00'])
+  })
+
+  it('caps a guest list but a huge meeting still counts as a large one', () => {
+    const people = Array.from({ length: 50_000 }, (_, i) => `p${i}@example.com`)
+    const [out] = sanitizeEvents([ev({ attendees: people })])
+    expect(out.attendees).toHaveLength(MAX_ATTENDEES)
+    expect(out.attendees.length).toBeGreaterThan(50)
+  })
+
+  it('reads at most MAX_EVENTS events, the first ones, and stays fast', () => {
+    const many = Array.from({ length: MAX_EVENTS + 500 }, (_, i) => ev({ id: `e${i}`, title: `Sync ${i}` }))
+    const started = performance.now()
+    const out = sanitizeEvents(many)
+    expect(out.length).toBeLessThanOrEqual(MAX_EVENTS)
+    expect(out.some(e => e.title === 'Sync 0')).toBe(true)
+    expect(out.some(e => e.title === `Sync ${MAX_EVENTS + 100}`)).toBe(false)
+    expect(performance.now() - started).toBeLessThan(2000)
+  })
+
+  it('an enormous title no longer stalls a whole analysis', () => {
+    const started = performance.now()
+    analyzeWeek([ev({ title: 'ab '.repeat(100_000) })])
+    expect(performance.now() - started).toBeLessThan(500)
+  })
+
+  it('drops wrongly typed optional fields instead of passing them on', () => {
+    const [out] = sanitizeEvents([ev({ description: 5 as unknown as string, uid: {} as unknown as string })])
+    expect(out.description).toBeUndefined()
+    expect(out.uid).toBeUndefined()
   })
 })
