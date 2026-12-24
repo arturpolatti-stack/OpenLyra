@@ -12,7 +12,7 @@ export interface Outcome {
   language: Language | 'unknown'
 }
 
-function toEvent(row: CorpusRow, index: number): CalendarEvent {
+export function toEvent(row: CorpusRow, index: number): CalendarEvent {
   const [title, attendees, time] = row
   const [startTime, endTime] = time.split('-')
   return {
