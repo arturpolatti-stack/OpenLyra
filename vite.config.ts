@@ -1,11 +1,15 @@
 import { defineConfig } from 'vitest/config'
 
-// Library build: one ESM file, tinyld left external (it is a dependency).
+// Library build: the package (index.js) and the MCP server (mcp.js), tinyld left external (it is a dependency).
 // Declarations are emitted separately by tsconfig.build.json.
 export default defineConfig({
   build: {
-    lib: { entry: 'src/index.ts', formats: ['es'], fileName: () => 'index.js' },
-    rollupOptions: { external: ['tinyld'] },
+    lib: {
+      entry: { index: 'src/index.ts', mcp: 'src/mcp/main.ts' },
+      formats: ['es'],
+      fileName: (_format, name) => `${name}.js`,
+    },
+    rollupOptions: { external: ['tinyld', /^node:/] },
     target: 'es2022',
     sourcemap: true,
     emptyOutDir: true,
@@ -24,6 +28,7 @@ export default defineConfig({
         'src/test/**',
         'src/eval/**',
         'src/index.ts',
+        'src/mcp/main.ts', // stdio wiring, covered by scripts/smoke-mcp.mjs
         'src/types.ts',
         'src/copy/types.ts',
       ],

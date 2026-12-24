@@ -33,7 +33,7 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run build && npm run smoke && npm run typecheck:ui && npm run test:ui && npm run build:ui && npm run size:ui",
     "build": "vite build && tsc -p tsconfig.build.json",
     "eval:model": "vitest run src/eval/modelBar.eval.test.ts",
-    "smoke": "node scripts/smoke.mjs",
+    "smoke": "node scripts/smoke.mjs && node scripts/smoke-mcp.mjs",
     "prepack": "npm run build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -68,6 +68,7 @@
   "main": "./dist/index.js",
   "files": [
     "dist",
+    "scripts/lyra-mcp.mjs",
     "LICENSE",
     "README.md"
   ],
@@ -75,5 +76,8 @@
     "eslint-plugin-jsx-a11y": {
       "eslint": "$eslint"
     }
+  },
+  "bin": {
+    "lyra-mcp": "./scripts/lyra-mcp.mjs"
   }
 }

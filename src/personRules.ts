@@ -29,6 +29,10 @@ const isWindow = (v: unknown): v is { start: string; end: string } =>
   (v as { start: string }).start < (v as { end: string }).end
 
 /** Keeps only well-formed fields of untrusted stored or supplied JSON. */
+export function cleanPersonRules(input: unknown): Partial<WhatIfRules> {
+  return clean(input)
+}
+
 function clean(input: unknown): Partial<WhatIfRules> {
   if (typeof input !== 'object' || input === null) return {}
   const r = input as Record<string, unknown>
