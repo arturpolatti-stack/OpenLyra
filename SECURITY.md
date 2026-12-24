@@ -22,6 +22,7 @@ Calendar titles, attendee lists and locations are personal data. The engine:
   | Learned patterns (`syncImmovabilityToBackend`) | `syncConsent` | The learned meeting patterns. |
 
   Answers from the model are cached on the device (`lyra_model_classes`, at most 500 titles);
+- the MCP server (`lyra-mcp`) opens no network connection, has no tool that writes, reads only the two files it is pointed at (and treats them as untrusted), and builds every answer from an allow-list of fields: a status word, minutes and times. An internal error is reported as a bare "Internal error", never with text from the calendar;
 - sends a bearer token only over `https`, to a relative path or to loopback;
 - treats everything read from storage as untrusted and validates it;
 - applies a timeout to every request;

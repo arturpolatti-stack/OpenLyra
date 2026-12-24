@@ -95,8 +95,45 @@ sends anything.
   each clear one part). `migrateStorage()` stamps the stored data with a version so a later shape
   change can upgrade old data. A test fails if the engine starts writing a key that is not listed
   in `LEARNED_KEYS`.
+- `lyra-mcp`: a read-only [MCP](https://modelcontextprotocol.io) server over stdio, so any assistant
+  that speaks MCP can ask whether a time costs the person something (`check_slots`,
+  `suggest_slots`, `focus_window`) and gets only `free`/`costs`/`blocked` and minutes, never a
+  title or a name. It has no write tool and every answer says `mayBook: false`. It reads the week
+  from a JSON file you point it at and opens no network connection. See [MCP server](#mcp-server).
 - A log of the person's decisions, rules they can change, and a prompt to revisit
   a rule that stopped holding (`decisions.ts`, `personRules.ts`, `ruleRevisit.ts`).
+
+## MCP server
+
+```bash
+npm run build
+LYRA_WEEK_FILE=week.json LYRA_RULES_FILE=rules.json npx lyra-mcp
+```
+
+`week.json` is an array of calendar events (the same shape `analyzeWeek` takes); `rules.json`
+is optional and holds the person's what-if rules (`minFocusMin`, `workDays`, `focusDays`,
+`noMeetingWindows`, ...). Both are read again on every call, and a malformed field in the rules
+file is ignored, like anywhere else the engine reads input it did not write. A client config looks
+like this:
+
+```json
+{ "mcpServers": { "lyra": { "command": "npx", "args": ["lyra-mcp"], "env": { "LYRA_WEEK_FILE": "/path/week.json" } } } }
+```
+
+| Tool | Asks | Answer |
+| --- | --- | --- |
+| `check_slots` | Does each proposed time (up to 5) cost anything? | Ranked slots, each `free`, `costs` (and `focusLostMin`) or `blocked`; the first free one as `best`. |
+| `suggest_slots` | Which times on these days fit? | Up to three clean, non-overlapping times; an empty list is a valid answer. |
+| `focus_window` | Is the focus window intact on this day? | Longest free stretch, wanted length, whether the rule applies, whether it is kept. |
+
+What it does not do: book, move, accept, decline or write anything; reveal a title, guest, place,
+id or the reason a time is blocked (answers are built from an allow-list, and a test searches every
+answer for the calendar's text); or look at anything beyond the files you give it. A host that
+already has a person's calendar in memory can use `handleLine` from `src/mcp/server.ts` directly
+instead of files.
+
+Not verified: that a given assistant uses the answers well. The server was exercised over stdio by
+`scripts/smoke-mcp.mjs` and by 26 unit tests, not with a live MCP client.
 
 ## The pipeline
 
