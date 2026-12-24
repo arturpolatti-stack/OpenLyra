@@ -7,6 +7,11 @@ three-tab navigation (Today, Week, Availability) that makes a chat field
 unnecessary. Pick a sample week in the playground; the engine runs in the
 browser and the phone renders what it decided.
 
+> **Status.** The components and the playground still wear the v7 look (dark, mono eyebrows).
+> The Lyra app has since moved to v8/v9, a light "Paper" design with a Night mode, and the
+> screens for protecting a focus window and reviewing a change are not in this package yet.
+> The engine behind them is: see `focusWindow`, `suggestSlots` and `whatIf` in the root README.
+
 ```bash
 # from the repository root
 npm install
