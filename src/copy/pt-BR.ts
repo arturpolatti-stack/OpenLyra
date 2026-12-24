@@ -8,6 +8,11 @@ const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n)
 
 const capitalize = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 
+const join = (parts: string[]): string =>
+  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
+
+const list = (titles: string[]): string => join(titles.map(t => `“${t}”`))
+
 export const PT_BR_COPY: Copy = {
   locale: 'pt-BR',
   whatIf: PT_BR_WHAT_IF_COPY,
@@ -20,10 +25,12 @@ export const PT_BR_COPY: Copy = {
   flags: {
     overcommitment: {
       title: 'Excesso de compromissos',
-      critical: ({ day, work }) => `${day} tem ${work} de trabalho agendado — provavelmente irreal.`,
-      warning: ({ day, work }) => `${day} tem ${work} de trabalho agendado — dia pesado.`,
+      critical: ({ day, work }) =>
+        `${day} tem ${work} de trabalho agendado, mais do que cabe na maioria dos dias.`,
+      warning: ({ day, work }) =>
+        `${day} tem ${work} de trabalho agendado e pouco espaço para outras coisas.`,
       overlapCritical: ({ day, overlap }) =>
-        `${day} tem ${overlap} de trabalho marcado em cima de outro — não dá para estar nos dois.`,
+        `${day} tem ${overlap} de trabalho marcado em cima de outro. Não dá para estar nos dois.`,
       overlapWarning: ({ day, overlap }) => `${day} tem ${overlap} de trabalho marcado em cima de outro.`,
       evidence: {
         work: work => `${work} de trabalho agendado`,
@@ -35,8 +42,10 @@ export const PT_BR_COPY: Copy = {
     },
     fragmentation: {
       title: 'Fragmentação',
-      critical: ({ day, count }) => `${day} tem ${count} eventos separados — muito fragmentado.`,
-      warning: ({ day, count }) => `${day} tem ${count} eventos separados — risco de fragmentação cognitiva.`,
+      critical: ({ day, count }) =>
+        `${day} tem ${count} eventos separados, então vai ser difícil se concentrar.`,
+      warning: ({ day, count }) =>
+        `${day} tem ${count} eventos separados, então sua atenção vai mudar o tempo todo.`,
       evidence: {
         count: count => `${count} eventos separados`,
         criticalThreshold: limit => `Limite crítico: ${limit} ou mais eventos`,
@@ -48,8 +57,11 @@ export const PT_BR_COPY: Copy = {
       criticalTitle: 'Sem recuperação',
       warningTitle: 'Recuperação insuficiente',
       critical: ({ day, gapMin }) =>
-        `${day} não tem intervalo maior que ${gapMin}min no expediente — crítico.`,
-      warning: ({ day, gapMin }) => `${day} não tem intervalo maior que ${gapMin}min — pouco para respirar.`,
+        gapMin === 0
+          ? `${day} não tem nenhuma pausa entre os eventos.`
+          : `${day} tem no máximo ${gapMin} min de pausa, pouco para descansar.`,
+      warning: ({ day, gapMin }) =>
+        `${day} tem no máximo ${gapMin} min de pausa, pouco para desligar entre os eventos.`,
       evidence: {
         longestGap: min => `Maior intervalo entre eventos: ${min}min`,
         criticalThreshold: limit => `Limite crítico: intervalo de recuperação menor que ${limit}min`,
@@ -61,9 +73,13 @@ export const PT_BR_COPY: Copy = {
       criticalTitle: 'Transição impossível',
       warningTitle: 'Transição arriscada',
       critical: ({ day, gapMin, fromTitle, fromLocation, toTitle, toLocation }) =>
-        `${gapMin <= 0 ? 'Sobreposição' : `Só ${gapMin}min`} entre "${fromTitle}" (${fromLocation}) e "${toTitle}" (${toLocation}) em ${day}.`,
+        gapMin < 0
+          ? `${day}: “${fromTitle}” (${fromLocation}) e “${toTitle}” (${toLocation}) se sobrepõem, em lugares diferentes.`
+          : `${day} ${gapMin === 0 ? 'não deixa tempo' : `deixa só ${gapMin} min`} para ir de “${fromTitle}” (${fromLocation}) a “${toTitle}” (${toLocation}).`,
       warning: ({ day, gapMin, fromTitle, toTitle }) =>
-        `Só ${gapMin}min entre "${fromTitle}" e "${toTitle}" em ${day} — sem folga.`,
+        gapMin < 0
+          ? `${day}: “${fromTitle}” e “${toTitle}” se sobrepõem.`
+          : `${day} ${gapMin === 0 ? 'não deixa tempo' : `deixa só ${gapMin} min`} entre “${fromTitle}” e “${toTitle}”.`,
       evidence: {
         gap: min => `Intervalo da transição: ${min}min`,
         differentLocations: (from, to) => `Locais físicos diferentes: ${from} -> ${to}`,
@@ -75,8 +91,9 @@ export const PT_BR_COPY: Copy = {
     meetingSaturation: {
       title: 'Saturação de reuniões',
       critical: ({ day, meetings }) =>
-        `${meetings} de reuniões em ${day} — não sobra capacidade para trabalhar.`,
-      warning: ({ day, meetings }) => `${meetings} de reuniões em ${day} — carga síncrona pesada.`,
+        `${day} tem ${meetings} de reuniões e quase nenhum tempo para outros trabalhos.`,
+      warning: ({ day, meetings }) =>
+        `${day} tem ${meetings} de reuniões e pouco tempo para outros trabalhos.`,
       evidence: {
         total: meetings => `${meetings} de tempo total em reuniões`,
         criticalThreshold: limit => `Limite crítico: mais de ${limit} de reuniões`,
@@ -85,9 +102,9 @@ export const PT_BR_COPY: Copy = {
     },
     lateDaySpill: {
       title: 'Dia que invade a noite',
-      critical: ({ day, eventTitle, endTime }) => `"${eventTitle}" termina às ${endTime} em ${day}.`,
+      critical: ({ day, eventTitle, endTime }) => `${day}: “${eventTitle}” termina às ${endTime}.`,
       warning: ({ day, eventTitle, startTime, work }) =>
-        `"${eventTitle}" começa às ${startTime} em ${day}, depois de ${work} já agendadas.`,
+        `${day} tem ${work} de trabalho, e “${eventTitle}” só começa às ${startTime}.`,
       evidence: {
         latestEnd: time => `O último evento tardio termina às ${time}`,
         criticalThreshold: clock => `Limite crítico: evento termina depois das ${clock}`,
@@ -99,10 +116,8 @@ export const PT_BR_COPY: Copy = {
     },
     stackedStakes: {
       title: 'Compromissos decisivos empilhados',
-      critical: ({ day, count, titles }) =>
-        `${count} eventos decisivos em ${day}: ${titles.map(t => `"${t}"`).join(', ')}.`,
-      warning: ({ day, count, titles }) =>
-        `${count} eventos decisivos em ${day}: ${titles.map(t => `"${t}"`).join(' + ')}.`,
+      critical: ({ day, count, titles }) => `${day} tem ${count} eventos decisivos: ${list(titles)}.`,
+      warning: ({ day, count, titles }) => `${day} tem ${count} eventos decisivos: ${list(titles)}.`,
       evidence: {
         detected: count => `${count} eventos decisivos detectados`,
         criticalThreshold: limit => `Limite crítico: ${limit} ou mais eventos decisivos`,
@@ -114,7 +129,7 @@ export const PT_BR_COPY: Copy = {
     falseSlack: {
       title: 'Folga falsa',
       detail: ({ day, free, shortGaps, shortGapMin }) =>
-        `${day} parece ter ${free} livres, mas ${shortGaps} intervalos têm menos de ${shortGapMin}min — inutilizáveis.`,
+        `${day} tem ${free} livres, mas em pedaços: ${shortGaps} dos intervalos têm menos de ${shortGapMin} min, pouco para usar.`,
       evidence: {
         totalFree: free => `${free} de tempo livre aparente`,
         shortGaps: (count, shortGapMin) => `${count} intervalos com menos de ${shortGapMin}min`,
@@ -127,11 +142,11 @@ export const PT_BR_COPY: Copy = {
       tooShortTitle: 'Bloco de foco curto demais',
       squeezedTitle: 'Bloco de foco espremido',
       collapse: ({ day, title, start, meetings }) =>
-        `"${title}" às ${start} em ${day} vem depois de ${meetings} de reuniões — não vai sobreviver.`,
+        `${day}: “${title}”, às ${start}, vem depois de ${meetings} de reuniões e corre o risco de não acontecer.`,
       tooShort: ({ day, title, start, minutes }) =>
-        `"${title}" às ${start} em ${day} tem só ${minutes}min — pouco para trabalho profundo.`,
+        `${day}: “${title}”, às ${start}, tem só ${minutes} min, pouco para trabalho profundo.`,
       squeezed: ({ day, title, before, after }) =>
-        `"${title}" em ${day} tem só ${before}min antes e ${after}min depois — sem margem.`,
+        `${day}: “${title}” tem ${Math.max(0, before)} min antes e ${Math.max(0, after)} min depois, então qualquer atraso corta o foco.`,
       evidence: {
         block: (title, start) => `Bloco de foco: "${title}" às ${start}`,
         meetingsBefore: meetings => `${meetings} de reuniões antes do bloco de foco`,
@@ -146,7 +161,7 @@ export const PT_BR_COPY: Copy = {
     deceptiveSafety: {
       title: 'Segurança enganosa',
       detail: ({ day, title, start }) =>
-        `${day} parece o seu melhor dia — poucas reuniões, blocos de foco — mas "${title}" às ${start} não tem margem. Um atraso e tudo desmorona.`,
+        `${day} tem poucas reuniões e tempo de foco, mas quase nada separa “${title}”, às ${start}, do que vem em volta. Um atraso já corta o foco.`,
       evidence: {
         meetingTime: meetings => `${meetings} de tempo total em reuniões`,
         focusBlocks: count => `${count} bloco(s) de foco detectado(s)`,
@@ -162,14 +177,12 @@ export const PT_BR_COPY: Copy = {
       noSlackTitle: 'Nenhum dia de folga',
       weekendTitle: 'Trabalho no fim de semana',
       eveningsTitle: 'Noites de trabalho',
-      critical: ({ days }) =>
-        `${days.join(', ')} são todos pesados. ${countWord(days.length)} dias difíceis não parecem ${countWord(days.length).toLowerCase()} dias difíceis — parecem um colapso.`,
-      consecutive: ({ first, second }) => `${first} e ${second} são pesados e vêm um atrás do outro.`,
-      noSlack: 'Nenhum dia desta semana tem meio período de respiro de verdade.',
+      critical: ({ days }) => `${countWord(days.length)} dias pesados nesta semana: ${join(days)}.`,
+      consecutive: ({ first, second }) => `${first} e ${second} são dias pesados, um logo depois do outro.`,
+      noSlack: 'Nenhum dia desta semana tem meio período livre.',
       weekend: ({ days, work }) =>
-        `${work} de trabalho marcado em ${days.join(' e ')} — a semana não tem fim de semana de verdade.`,
-      evenings: ({ days }) =>
-        `O trabalho entra pela noite em ${days.join(', ')} — isso já é hábito, não exceção.`,
+        `${work} de trabalho no fim de semana (${join(days)}), então a semana não tem descanso de verdade.`,
+      evenings: ({ days }) => `O trabalho entra pela noite em vários dias: ${join(days)}.`,
       evidence: {
         weekendWork: work => `${work} de trabalho marcado no fim de semana`,
         weekendThreshold: limit => `Limite de alerta: mais de ${limit} de trabalho no fim de semana`,
@@ -201,88 +214,86 @@ export const PT_BR_COPY: Copy = {
 
   suggestions: {
     genericTitle:
-      'Este evento tem um título genérico — um nome específico ajuda o Lyra a ler seu dia com mais precisão.',
+      'Este evento tem um título genérico. Um nome específico ajuda o Lyra a ler seu dia com mais precisão.',
     buffer: (minutesBefore, suggestedMin) =>
-      `Só ${minutesBefore}min antes deste — parece decisivo. Quer adicionar ${suggestedMin}min de folga?`,
+      `Só ${minutesBefore} min antes deste, que parece decisivo. Adicionar ${suggestedMin} min de folga?`,
     highStakesDescription:
       'Este evento parece decisivo. Uma breve descrição ajuda o Lyra a dar mais contexto antes dele.',
     focusTooShort: (minutes, suggestedMin) =>
-      `Este bloco de foco tem só ${minutes}min — pouco para uma concentração real. Vale estender para ${suggestedMin}min?`,
+      `Este bloco de foco tem só ${minutes} min, pouco para trabalho profundo. Estender para ${suggestedMin} min?`,
     collaborativeNoAttendees:
-      'Parece um evento de equipe, mas não tem participantes — incluí-los ajuda o Lyra a medir sua carga de colaboração.',
+      'Parece um evento de equipe, mas não tem participantes. Incluí-los ajuda o Lyra a ver quanto da sua semana é trabalho em grupo.',
     invitePrompt: 'Mais alguém deveria estar neste evento?',
   },
 
   headlines: {
-    overcommitment: day => `${day} parece que vai quebrar.`,
-    fragmentation: day => `${day} está disperso demais para render.`,
+    overcommitment: day => `${day} tem coisa demais.`,
+    fragmentation: day => `${day} tem pedaços demais.`,
     insufficient_recovery: day => `${day} não tem espaço para respirar.`,
-    impossible_transition: day => `${day} tem uma transição que não vai funcionar.`,
-    meeting_saturation: day => `${day} é só reunião — não sobra dia.`,
-    late_day_spill: day => `${day} avança demais pela noite.`,
-    stacked_stakes: day => `${day} empilha compromissos decisivos demais.`,
-    false_slack: day => `${day} parece livre. Não é.`,
-    protected_work_collapse: day => `O bloco de foco de ${day} provavelmente não vai sobreviver.`,
-    deceptive_safety: day => `${day} parece o seu melhor dia. Não é.`,
-    bad_week_shape: () => 'Esta semana foi desenhada para colapsar.',
+    impossible_transition: day => `${day} deixa pouco tempo entre dois eventos.`,
+    meeting_saturation: day => `${day} é quase só reunião.`,
+    late_day_spill: day => `${day} vai até tarde demais.`,
+    stacked_stakes: day => `${day} pede o seu melhor mais de uma vez.`,
+    false_slack: day => `${day} parece livre, mas só em intervalos curtos.`,
+    protected_work_collapse: day => `${day}: seu bloco de foco está em risco.`,
+    deceptive_safety: day => `${day} parece um dia fácil, mas um atraso desfaz o dia.`,
+    bad_week_shape: () => 'Esta semana deixa pouco espaço para descansar.',
   },
 
   fixes: {
-    overcommitment: 'Mova um evento não essencial para a próxima semana ou corte de vez.',
-    fragmentation: 'Agrupe os eventos menores em um bloco de 30min ou adie-os.',
-    insufficient_recovery:
-      'Proteja um intervalo de 45min no meio do dia — bloqueie agora, antes que algo ocupe.',
-    impossible_transition: 'Reserve 30min de deslocamento ou mova o segundo evento.',
-    meeting_saturation: 'Limite as reuniões de amanhã a 3h — passe o resto para assíncrono.',
-    late_day_spill: 'Encerre o dia às 20:00. Mova ou cancele o evento tardio.',
-    stacked_stakes: 'Distribua os eventos decisivos ao longo da semana — mova pelo menos um.',
-    false_slack: 'Una os intervalos curtos em um único bloco protegido de 90min.',
+    overcommitment: 'Passe um evento que pode esperar para a próxima semana, ou cancele.',
+    fragmentation: 'Agrupe os eventos menores em um bloco de 30 min ou mude alguns de dia.',
+    insufficient_recovery: 'Reserve uma pausa de 45 min no meio do dia, antes que algo ocupe.',
+    impossible_transition: 'Reserve 30 min de deslocamento ou mova o segundo evento.',
+    meeting_saturation: 'Reduza o dia a 3h de reuniões. Mova o resto ou resolva por mensagem.',
+    late_day_spill: 'Mova ou cancele o evento tardio, para o dia terminar até as 20:00.',
+    stacked_stakes: 'Passe pelo menos um desses eventos para outro dia.',
+    false_slack: 'Junte os intervalos curtos em um bloco de 90 min e proteja esse tempo.',
     protected_work_collapse: 'Mova o bloco de foco para um dia com menos reuniões antes dele.',
-    deceptive_safety: 'Deixe pelo menos 15min de folga antes e depois de cada bloco de foco.',
-    bad_week_shape: 'Escolha um dia para reduzir à meia carga — até 4h já ajudam.',
+    deceptive_safety: 'Deixe pelo menos 15 min livres antes e depois de cada bloco de foco.',
+    bad_week_shape: 'Escolha um dia e reduza para cerca de 4h de trabalho.',
   },
 
   immovableFixes: {
     overcommitment: 'Esses eventos são fixos. Tire outra coisa do dia para abrir espaço.',
-    fragmentation: 'Esses blocos não mudam. Agrupe as outras tarefas flexíveis ao redor deles.',
+    fragmentation: 'Esses eventos são fixos. Agrupe as tarefas flexíveis ao redor deles.',
     insufficient_recovery:
-      'Este bloco é fixo. Proteja um intervalo de 30min em outro ponto — bloqueie agora, antes que encha.',
+      'Este evento é fixo. Reserve uma pausa de 30 min em outro ponto do dia, antes que encha.',
     impossible_transition:
-      'Os dois eventos estão travados. Comece o primeiro 15min mais cedo para criar a folga necessária.',
-    meeting_saturation:
-      'Essas reuniões não mudam. Passe todo o resto para assíncrono e limite respostas a 30min.',
-    late_day_spill: 'Este evento é fixo. Antecipe o trabalho anterior para o dia terminar no horário.',
-    stacked_stakes: 'Todos estão travados. Reserve blocos de preparação antes de cada um — agende agora.',
-    false_slack: 'A agenda é fixa. Una os intervalos aparentes em um bloco protegido e deliberado de 90min.',
-    protected_work_collapse: 'As reuniões ao redor são imóveis. Mova o bloco de foco para um dia mais leve.',
-    deceptive_safety: 'Esses eventos não mudam. Deixe 15min de folga antes e depois de cada bloco de foco.',
-    bad_week_shape: 'A maioria é fixa. Corte um evento opcional — até um só dá fôlego à semana.',
+      'Os dois eventos são fixos. Peça para sair mais cedo do primeiro ou chegar mais tarde ao segundo.',
+    meeting_saturation: 'Essas reuniões são fixas. Resolva todo o resto do dia por mensagem.',
+    late_day_spill: 'Este evento é fixo. Comece mais tarde ou faça uma pausa maior durante o dia.',
+    stacked_stakes: 'Esses eventos são fixos. Reserve um tempo de preparação antes de cada um.',
+    false_slack: 'Os eventos são fixos. Junte as suas tarefas em um bloco de 90 min e proteja esse tempo.',
+    protected_work_collapse: 'As reuniões em volta são fixas. Mova o bloco de foco para um dia mais leve.',
+    deceptive_safety: 'Esses eventos são fixos. Deixe 15 min livres antes e depois de cada bloco de foco.',
+    bad_week_shape: 'A maioria desses eventos é fixa. Cancele um opcional para dar espaço à semana.',
   },
 
   allClear: {
     headline: 'Sua semana parece tranquila.',
-    body: 'Nenhum problema crítico detectado.',
+    body: 'O Lyra não encontrou nada que precise da sua atenção.',
     evidence: 'Nenhum risco de agenda relevante detectado',
     fix: 'Mantenha um bloco de foco protegido por dia.',
   },
 
   structural: {
-    optional: title => `Você está como opcional em "${title}" — recuse ou pule.`,
-    organizer: title => `Você organiza "${title}" — mova para um horário que não quebre o dia.`,
-    fixedMandatory: title => `"${title}" é fixo e obrigatório — negocie o horário em vez de absorver.`,
+    optional: title => `Você é opcional em “${title}”, então pode recusar.`,
+    organizer: title => `Você organiza “${title}”, então pode mudar para um horário melhor.`,
+    fixedMandatory: title => `“${title}” é fixo e contam com você. Pergunte se o horário pode mudar.`,
   },
 
-  immovableButOptional: title => `"${title}" não pode mudar, mas você é opcional — recuse ou pule.`,
+  immovableButOptional: title => `“${title}” não pode mudar, mas você é opcional e pode recusar.`,
   unknownRule: { headline: day => `${day} tem um problema.`, fix: 'Revise e ajuste.' },
 
   pending: {
-    headline: (day, title) => `${day} quebra se você aceitar "${title}".`,
-    body: (title, hypotheticalBody) => `Você ainda não aceitou "${title}". Se aceitar: ${hypotheticalBody}`,
+    headline: (day, title) => `${day} quebra se você aceitar “${title}”.`,
+    body: (title, hypotheticalBody) => `Você ainda não aceitou “${title}”. Se aceitar: ${hypotheticalBody}`,
     evidenceNotAccepted: title => `"${title}" — convite ainda não aceito`,
     evidenceOptional: 'Você está como opcional neste convite',
-    fixOptional: (title, day) => `Você está como opcional — recuse "${title}" e ${day} se sustenta.`,
-    fixProposeNewTime: title => `Proponha um novo horário para "${title}" antes de aceitar.`,
+    fixOptional: (title, day) => `Você é opcional. Recuse “${title}” e ${day} se sustenta.`,
+    fixProposeNewTime: title => `Proponha um novo horário para “${title}” antes de aceitar.`,
     fixNegotiate: (title, day) =>
-      `Negocie o horário antes de aceitar "${title}" — do jeito que veio, ele quebra ${day}.`,
+      `Peça outro horário antes de aceitar “${title}”. Neste horário, ${day} quebra.`,
   },
 }

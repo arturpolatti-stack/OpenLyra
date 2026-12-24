@@ -130,10 +130,10 @@ describe('what is said about it', () => {
 
   it('says the day is marked away, in English and Portuguese', () => {
     expect(describeImpact(whatIf(week, at(TUE)), EN_COPY).reasons).toEqual([
-      '"Out of office" marks the whole day as away.',
+      '“Out of office” marks the whole day as away.',
     ])
     expect(describeImpact(whatIf(week, at(TUE)), PT_BR_COPY).reasons).toEqual([
-      '"Out of office" marca o dia inteiro como ausência.',
+      '“Out of office” marca o dia inteiro como ausência.',
     ])
     expect(describeComparison(compareSlots(week, [at(TUE)]), EN_COPY).slots[0].headline).toContain(
       'runs into something you treat as fixed',
@@ -146,7 +146,7 @@ describe('what is said about it', () => {
       whatIf: { ...PT_BR_COPY.whatIf!, reasons: { ...PT_BR_COPY.whatIf!.reasons, awayDay: undefined } },
     }
     expect(describeImpact(whatIf(week, at(TUE)), old).reasons).toEqual([
-      '"Out of office" marks the whole day as away.',
+      '“Out of office” marks the whole day as away.',
     ])
   })
 

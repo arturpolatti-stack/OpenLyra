@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Changed
+- Warnings, headlines, fixes and suggestions reworded in English and Portuguese, in plain words. No rule, threshold, title or evidence line changed. Sentences no longer say more than the rule knows: a warning at 4h of meetings does not claim "there's no day left", the meeting fix does not assume the day is tomorrow, and late work in one week is not called a habit. Zero minutes reads as "no time" or "no break", overlaps read as overlaps, and event titles use curly quotes. **Hosts that compare these strings need to update them.**
+
 ### Added
 - A portable rules file (`lyra-rules`, version 1): `exportRulesFile`, `importRulesFile`, `parseRulesFile`, `RULES_FILE_SCHEMA`. Import is all or nothing and logged as `via: 'import'`. `lyra-mcp` reads the same file, and now refuses to answer when it cannot use it (it used to skip the bad fields and fall back to the defaults).
 - `focusDays: []` passed to `whatIf`, `compareSlots`, `suggestSlots` or `focusWindow` now means every day, as it already did in `setPersonRules`. It used to switch the focus rule off.

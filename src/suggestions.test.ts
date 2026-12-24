@@ -38,7 +38,7 @@ describe('getSuggestion', () => {
     const prev = ev({ id: 'p', title: 'Standup', startTime: '09:00', endTime: '09:55' })
     const s = getSuggestion(ev({ startTime: '10:00' }), nature('high-stakes'), [prev])
     expect(s).toMatchObject({ type: 'buffer', action: { type: 'add_buffer', minutes: 30 } })
-    expect(s?.message).toContain('5min')
+    expect(s?.message).toContain('5 min')
   })
 
   it('asks for a description on a high-stakes event that has none', () => {

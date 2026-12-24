@@ -63,7 +63,7 @@ describe('double booking is not a recovery problem', () => {
     expect(has(overlapping, 'insufficient_recovery')).toBe(false)
     const flag = flagsOf(overlapping).find(f => f.ruleId === 'overcommitment')
     expect(flag?.severity).toBe('critical')
-    expect(flag?.detail).toBe("Tuesday has 30m of work booked on top of other work — you can't be in both.")
+    expect(flag?.detail).toBe('Tuesday has 30m of work booked on top of other work. You can’t be in both.')
     expect(flag?.detail).toContain('on top of other work')
   })
 
