@@ -2,7 +2,7 @@
  * Runs the Lyra MCP server over stdio: `node dist/mcp.js`.
  *
  *   LYRA_WEEK_FILE   path to a JSON file with the week: an array of calendar events (required)
- *   LYRA_RULES_FILE  path to a JSON file with the person's what-if rules (optional)
+ *   LYRA_RULES_FILE  path to a rules file, as `exportRulesFile()` writes it (optional)
  *
  * Both files are read again on every call. Nothing is written, nothing leaves the machine: the only
  * output is the answers on stdout; diagnostics go to stderr and never include event text.
@@ -42,7 +42,16 @@ async function main(): Promise<void> {
         throw new Error('week unavailable')
       }
     },
-    loadRules: rulesFile ? () => read(rulesFile) : undefined,
+    loadRules: rulesFile
+      ? () => {
+          try {
+            return fs.readFileSync(rulesFile, 'utf8')
+          } catch {
+            process.stderr.write('lyra-mcp: could not open the rules file.\n')
+            return null // refused by the server, never replaced by the defaults
+          }
+        }
+      : undefined,
   }
 
   let pending = ''

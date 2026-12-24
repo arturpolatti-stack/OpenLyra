@@ -12,7 +12,7 @@
 
 import { focusWindow, compareSlots, type Slot, type WhatIfOptions } from '../whatIf'
 import { suggestSlots } from '../suggestSlots'
-import { cleanPersonRules } from '../personRules'
+import { parseRulesFile } from '../rulesFile'
 import { toShareable, toShareableSlot } from '../whatIfShare'
 import type { CalendarEvent } from '../types'
 
@@ -28,7 +28,7 @@ const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 export interface ServerContext {
   /** Read on every call, so the host can refresh the week without restarting the server. */
   loadWeek: () => CalendarEvent[]
-  /** The person's own values for the what-if rules, read on every call. */
+  /** The person's rules file (its text or parsed JSON, see `rulesFile.ts`), read on every call. */
   loadRules?: () => unknown
 }
 
@@ -133,11 +133,27 @@ function slotFrom(raw: unknown, at: string): Slot {
   return slot
 }
 
+/**
+ * A rules file that cannot be read stops the answer. Falling back to the defaults could call a time
+ * "free" that the person protects. The message names rules, never their values.
+ */
+function rulesFrom(ctx: ServerContext): WhatIfOptions['rules'] {
+  if (!ctx.loadRules) return undefined
+  const file = parseRulesFile(ctx.loadRules())
+  if (!file.ok) {
+    const fields = file.fields.length > 0 ? `: ${file.fields.join(', ')}` : ''
+    throw new ToolError(
+      `The person's rules file cannot be used (${file.problem}${fields}), so no time can be checked. ` +
+        'Do not treat any time as free; ask the person to fix the file.',
+    )
+  }
+  return file.rules
+}
+
 function runTool(name: string, args: unknown, ctx: ServerContext): Json {
   const input = isObject(args) ? args : {}
   const week = ctx.loadWeek()
-  // A rules file is untrusted input like any other: only well-formed fields get through.
-  const options: WhatIfOptions = { rules: cleanPersonRules(ctx.loadRules?.()) }
+  const options: WhatIfOptions = { rules: rulesFrom(ctx) }
 
   if (name === 'check_slots') {
     const list = input.slots

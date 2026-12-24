@@ -149,15 +149,35 @@ describe('the tools', () => {
     ).toBe(false)
   })
 
-  it("uses the person's rules file, and ignores what is malformed in it", () => {
-    const strict = call(
-      'focus_window',
-      { date: '2026-06-04' },
-      ctx(week(), { minFocusMin: 180, workDays: 'always', dayStart: 7 }),
-    )
-    expect(strict.result.structuredContent).toMatchObject({ wantedMin: 180, kept: false })
-    const junk = call('focus_window', { date: '2026-06-04' }, ctx(week(), 'not an object'))
-    expect(junk.result.isError).toBe(false)
+  it("uses the person's rules file, with or without its envelope", () => {
+    const rules = { minFocusMin: 180 }
+    for (const file of [rules, { format: 'lyra-rules', version: 1, rules }, JSON.stringify(rules)]) {
+      const r = call('focus_window', { date: '2026-06-04' }, ctx(week(), file))
+      expect(r.result.structuredContent).toMatchObject({ wantedMin: 180, kept: false })
+    }
+  })
+
+  it('reads an empty focusDays as every day', () => {
+    const r = call('focus_window', { date: '2026-06-04' }, ctx(week(), { focusDays: [] }))
+    expect(r.result.structuredContent.applies).toBe(true)
+  })
+
+  it('refuses to answer from a rules file it cannot use, and names the rule but not its value', () => {
+    const slots = [{ date: '2026-06-05', startTime: '10:00', endTime: '11:00' }]
+    const bad = [
+      { minFocusMin: 180, workDays: 'SECRET-value' },
+      { format: 'lyra-rules', version: 99, rules: {} },
+      'not json',
+      null,
+    ]
+    for (const file of bad) {
+      const r = call('check_slots', { slots }, ctx(week(), file))
+      expect(r.result.isError).toBe(true)
+      expect(r.result.structuredContent).toBeUndefined()
+      expect(JSON.stringify(r)).not.toContain('SECRET')
+    }
+    const named = call('check_slots', { slots }, ctx(week(), bad[0]))
+    expect(named.result.content[0].text).toContain('workDays')
   })
 
   it('reads the week again on every call', () => {

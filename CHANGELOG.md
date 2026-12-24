@@ -7,6 +7,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- A portable rules file (`lyra-rules`, version 1): `exportRulesFile`, `importRulesFile`, `parseRulesFile`, `RULES_FILE_SCHEMA`. Import is all or nothing and logged as `via: 'import'`. `lyra-mcp` reads the same file, and now refuses to answer when it cannot use it (it used to skip the bad fields and fall back to the defaults).
+- `focusDays: []` passed to `whatIf`, `compareSlots`, `suggestSlots` or `focusWindow` now means every day, as it already did in `setPersonRules`. It used to switch the focus rule off.
 - `lyra-mcp`: a read-only MCP server (`check_slots`, `suggest_slots`, `focus_window`) over stdio. Answers carry only `free`/`costs`/`blocked`, minutes and times, never titles or names, and `mayBook: false`. Build now emits `dist/mcp.js` too; `npm run smoke` starts it as a client would.
 - `src/eval/confidence.ts` and its test: how often each kind of classifier answer (what it was based on, and how sure it said it was) is right. Measures only; on the read hold-outs a title-based "high" is right 78% of the time (97% on the tuned corpus) and a guest-count "medium" 52%. Floors guard against regression; the README says what the numbers do and do not justify.
 

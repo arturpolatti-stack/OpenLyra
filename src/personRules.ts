@@ -82,8 +82,11 @@ export interface RuleChange {
   /** The value before: `null` when it was the default. */
   from: unknown
   to: unknown
-  /** `person` set it directly; `revisit` is the person's answer to "does this rule still hold?". */
-  via: 'person' | 'revisit'
+  /**
+   * `person` set it directly; `revisit` is the person's answer to "does this rule still hold?";
+   * `import` came from a rules file the person chose.
+   */
+  via: 'person' | 'revisit' | 'import'
 }
 
 /** Every change, newest first. */
