@@ -116,4 +116,15 @@ export {
   getRuleChanges,
   type RuleChange,
 } from './personRules'
+export {
+  exportRulesFile,
+  importRulesFile,
+  parseRulesFile,
+  RULES_FILE_FORMAT,
+  RULES_FILE_SCHEMA,
+  RULES_FILE_VERSION,
+  type RulesFile,
+  type RulesFileProblem,
+  type RulesFileResult,
+} from './rulesFile'
 export { proposeRelaxation, answerRevisit, type Relaxation, type RevisitAnswer } from './ruleRevisit'

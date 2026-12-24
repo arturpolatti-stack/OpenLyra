@@ -37,7 +37,7 @@ export interface WhatIfRules {
   minFocusMin: number
   /**
    * The days rule 1 applies to, 0 = Sunday … 6 = Saturday ("two hours in a row on Tuesdays and Thursdays").
-   * Omitted: every day. On another day the rule is not held against a slot and no focus is counted as lost.
+   * Omitted or empty: every day. On another day the rule is not held against a slot and no focus is counted as lost.
    */
   focusDays?: number[]
   /** Rule 2: no meetings inside these windows. */
@@ -150,6 +150,10 @@ const SLOT_ID = '__lyra_what_if_slot__'
 
 function resolveRules(partial?: Partial<WhatIfRules>): WhatIfRules {
   return { ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides(), ...partial }
+}
+
+function focusRuleCovers(rules: WhatIfRules, weekday: number): boolean {
+  return !rules.focusDays?.length || rules.focusDays.includes(weekday)
 }
 
 function slotEvent(slot: Slot): CalendarEvent {
@@ -349,7 +353,7 @@ function dayImpact(
   const dayBefore = events.filter(e => e.date === slot.date)
   const dayAfter = withSlot.filter(e => e.date === slot.date)
   const weekday = new Date(`${slot.date}T00:00:00Z`).getUTCDay()
-  const focusOn = rules.focusDays === undefined || rules.focusDays.includes(weekday)
+  const focusOn = focusRuleCovers(rules, weekday)
   const { results, focusStretches } = measureRules(dayBefore, dayAfter, rules, focusOn)
 
   const immovable = new Set(baseline.immovableIds)
@@ -507,7 +511,7 @@ export interface FocusWindow {
 export function focusWindow(week: CalendarEvent[], date: string, options: WhatIfOptions = {}): FocusWindow {
   const { events, rules } = prepare(week, options)
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay()
-  const applies = rules.focusDays === undefined || rules.focusDays.includes(weekday)
+  const applies = focusRuleCovers(rules, weekday)
   const longestMin = Math.max(
     0,
     ...freeStretches(

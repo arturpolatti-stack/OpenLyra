@@ -103,6 +103,37 @@ sends anything.
 - A log of the person's decisions, rules they can change, and a prompt to revisit
   a rule that stopped holding (`decisions.ts`, `personRules.ts`, `ruleRevisit.ts`).
 
+## Rules file
+
+The person's rules as one portable JSON file, read the same way by the engine, a host app and the MCP
+server:
+
+```json
+{
+  "format": "lyra-rules",
+  "version": 1,
+  "rules": {
+    "dayStart": "09:00",
+    "dayEnd": "18:00",
+    "minFocusMin": 90,
+    "focusDays": [2, 4],
+    "noMeetingWindows": [{ "start": "12:00", "end": "13:00" }],
+    "maxMeetingRunMin": 180,
+    "runGapMin": 10,
+    "workDays": [1, 2, 3, 4, 5]
+  }
+}
+```
+
+- `exportRulesFile()` states every rule, defaults included, so the file keeps its meaning if the
+  defaults change. Days count from 0 = Sunday; an empty `focusDays` means every day.
+- `importRulesFile(text)` makes a file's rules the person's own; `parseRulesFile(text)` only reads it.
+  Rules a file does not state stay as they are. One unusable value refuses the whole file and names
+  the field; rules this version does not know are skipped and listed; a file from a newer version is
+  refused. Changes land in `getRuleChanges()` with `via: 'import'`.
+- `RULES_FILE_SCHEMA` is a JSON Schema for editors and other tools.
+- The file holds rules only: no titles, people, decisions or learned state.
+
 ## MCP server
 
 ```bash
@@ -111,9 +142,9 @@ LYRA_WEEK_FILE=week.json LYRA_RULES_FILE=rules.json npx lyra-mcp
 ```
 
 `week.json` is an array of calendar events (the same shape `analyzeWeek` takes); `rules.json`
-is optional and holds the person's what-if rules (`minFocusMin`, `workDays`, `focusDays`,
-`noMeetingWindows`, ...). Both are read again on every call, and a malformed field in the rules
-file is ignored, like anywhere else the engine reads input it did not write. A client config looks
+is optional and is a [rules file](#rules-file). Both are read again on every call. If the rules file
+cannot be used, the server refuses to answer and names the rule at fault: falling back to the defaults
+could call a time free that the person protects. A client config looks
 like this:
 
 ```json
