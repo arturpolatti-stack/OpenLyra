@@ -47,7 +47,7 @@ const ANNOUNCE: Record<FixPhase, string> = {
   idle: '',
   confirming: 'Review the change before it is made.',
   applied: 'Change made. You can undo it for a few seconds.',
-  settled: 'Change kept.',
+  settled: 'Change saved.',
   reverted: 'Undone. Your calendar is as it was.',
 }
 
@@ -167,7 +167,7 @@ export function FixAction({
             <p className="ly-fn ly-c2">
               {phase === 'applied'
                 ? 'Guests got the usual update.'
-                : 'Change kept. It stays in your history, with what it did.'}
+                : 'Change saved. You can see what changed in your history.'}
             </p>
           </motion.div>
         )}

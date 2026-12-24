@@ -46,7 +46,7 @@ export function ClassQuestionsPanel({
           : `Lyra isn’t sure about ${questions.length} ${questions.length === 1 ? 'title' : 'titles'}`}
       </h4>
       <p className="ly-callout">
-        Some titles tell Lyra nothing, and it stays quiet about them. Instead of guessing, it asks, at most
+        Some titles tell Lyra nothing, and it stays quiet about them. Instead of guessing, Lyra asks at most
         three questions a week. An answer can change the insight, and it stays on this page.
       </p>
       {questions.length === 0 ? (

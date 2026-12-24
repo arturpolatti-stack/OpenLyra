@@ -163,8 +163,8 @@ export function App() {
           Lyra’s components, running on the real rules engine.
         </h1>
         <p className="ly-callout pg-lede" {...stagger(1)}>
-          Pick a week. The rules engine runs in your browser, the phone draws what it returns, and Under the
-          hood says why. Nothing is stored or sent.
+          Pick a week. The rules engine runs in your browser. The phone shows the result, and the “Under the
+          hood” panel explains it. Nothing is stored or sent.
         </p>
       </div>
 

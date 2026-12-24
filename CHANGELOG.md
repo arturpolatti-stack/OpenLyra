@@ -7,6 +7,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Changed
+- English copy uses British spelling ("analysed days", "You organise") and puts a space between a number and its unit ("15 min"). The evidence line "Transition gap" is now "Time between events", and a pending invite reads "What if you accept …?". The playground's introduction, pending-invite note, class questions and the confirmation after a change ("Change saved.") read more plainly. No rule or threshold changed. **Hosts that compare these strings need to update them.**
 - Warnings, headlines, fixes and suggestions reworded in English and Portuguese, in plain words. No rule, threshold, title or evidence line changed. Sentences no longer say more than the rule knows: a warning at 4h of meetings does not claim "there's no day left", the meeting fix does not assume the day is tomorrow, and late work in one week is not called a habit. Zero minutes reads as "no time" or "no break", overlaps read as overlaps, and event titles use curly quotes. **Hosts that compare these strings need to update them.**
 
 ### Added
