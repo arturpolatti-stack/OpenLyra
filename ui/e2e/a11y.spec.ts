@@ -29,6 +29,8 @@ for (const mode of MODES) {
 
     // Every sample week, because states such as an empty day only show up in some of them.
     test('every week passes WCAG 2.2 A and AA on every tab', async ({ page }) => {
+      // Ten weeks, three tabs each, an axe scan per tab: close to the default 30 s on a slow runner.
+      test.slow()
       const weeks = page.getByRole('group', { name: 'Pick a week' }).getByRole('radio')
       const count = await weeks.count()
       expect(count).toBeGreaterThan(1)
