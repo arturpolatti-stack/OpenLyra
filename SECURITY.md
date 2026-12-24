@@ -41,7 +41,7 @@ Calendar titles, attendee lists and locations are personal data. The engine:
   anything. A title can at worst mislabel events in the same request.
 - **A malicious or broken backend.** Its answers are validated the same way. The engine has no
   write path to a calendar.
-- **The device.** Learned state lives in the host's storage; the engine does not encrypt it.
+- **The device.** Learned state lives in the host's storage; the engine does not encrypt it. `exportLearnedState()` gives the person a copy and `eraseLearnedState()` removes all of it.
 
 Not covered: the backend itself (rate limits, retention and the model provider's terms belong to
 whoever runs it) and the host app's calendar permissions.

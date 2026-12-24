@@ -72,6 +72,15 @@ export {
   type Overlap,
   type FocusWindow,
 } from './whatIf'
+export {
+  eraseLearnedState,
+  exportLearnedState,
+  migrateStorage,
+  LEARNED_KEYS,
+  STORAGE_VERSION,
+  type LearnedKey,
+  type LearnedState,
+} from './learnedState'
 export { suggestSlots, DEFAULT_SUGGESTIONS, type SuggestRequest } from './suggestSlots'
 export {
   toShareable,

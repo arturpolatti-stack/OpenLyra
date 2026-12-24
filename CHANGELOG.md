@@ -6,6 +6,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- `exportLearnedState()`, `eraseLearnedState()`, `migrateStorage()`, `LEARNED_KEYS` and `STORAGE_VERSION`: one place for everything the engine stores. Erase clears parts that had no reset of their own (the learned immovable meetings, the history of rule changes). Data gets a version stamp so a later shape change can upgrade old data. A test reads the source and fails if a `lyra_*` key is used that is not listed.
+
 ### Security
 - `sanitizeEvents` now limits what it reads: at most 2000 events, 500 characters for a title, place, id or guest, 2000 for a description, 500 guests per event. Invites are written by other people; a 200,000-character title used to take about a second to analyse. Wrongly typed `description`, `uid` and `calendarId` are dropped.
 - `SECURITY.md`: the four opt-in network paths and exactly what leaves the device on each (model classification and slot-from-a-sentence were missing), plus a threat model (hostile invites, titles that try to steer a model, a broken backend). New tests for hostile model answers.
