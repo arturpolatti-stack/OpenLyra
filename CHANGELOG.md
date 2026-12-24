@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Security
+- `sanitizeEvents` now limits what it reads: at most 2000 events, 500 characters for a title, place, id or guest, 2000 for a description, 500 guests per event. Invites are written by other people; a 200,000-character title used to take about a second to analyse. Wrongly typed `description`, `uid` and `calendarId` are dropped.
+- `SECURITY.md`: the four opt-in network paths and exactly what leaves the device on each (model classification and slot-from-a-sentence were missing), plus a threat model (hostile invites, titles that try to steer a model, a broken backend). New tests for hostile model answers.
+
 ### Added
 - `focusWindow(week, date, options)`: is the person's continuous window still on that day? Returns the longest free stretch, the wanted minutes, whether the focus rule covers the weekday and `kept`. Read-only; pending invites do not count as busy. It lets an app measure whether a protected window was kept or lost without redoing the free-stretch maths.
 

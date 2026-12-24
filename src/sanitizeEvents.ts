@@ -27,6 +27,12 @@
  *   even that collides. The result does not depend on the order of the input.
  *   Hosts that already send unique ids are unaffected.
  *
+ * - Size limits, because titles, places and guest lists come from other people's invites:
+ *   at most `MAX_EVENTS` events are read (the first ones, in input order), and `title`, `location`, ids
+ *   and each guest are cut to `MAX_TEXT` characters, `description` to `MAX_DESCRIPTION`, and a guest list
+ *   to `MAX_ATTENDEES` entries. A huge invite can then never stall the engine, and a 500-person
+ *   meeting still counts as a large one.
+ *
  * Time model: `date`, `startTime` and `endTime` are the person's local
  * wall-clock values (floating time). The engine never converts time zones
  * and never reads the device clock, so DST changes and travel cannot shift
@@ -34,6 +40,13 @@
  */
 
 import type { CalendarEvent } from './types'
+
+export const MAX_EVENTS = 2000
+export const MAX_TEXT = 500
+export const MAX_DESCRIPTION = 2000
+export const MAX_ATTENDEES = 500
+
+const cut = (s: string, max = MAX_TEXT): string => (s.length > max ? s.slice(0, max) : s)
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const TIME_RE = /^(?:[01]?\d|2[0-3]):[0-5]\d$/
@@ -77,9 +90,10 @@ type AttendeeDetail = NonNullable<CalendarEvent['attendeeDetails']>[number]
 function cleanAttendeeDetails(v: unknown): AttendeeDetail[] | undefined {
   if (!Array.isArray(v)) return undefined
   return v
+    .slice(0, MAX_ATTENDEES)
     .filter((d): d is Record<string, unknown> => typeof d === 'object' && d !== null)
     .map(d => ({
-      name: typeof d.name === 'string' ? d.name : '',
+      name: typeof d.name === 'string' ? cut(d.name) : '',
       optional: d.optional === true,
       responseStatus: RESPONSES.find(r => r === d.responseStatus) ?? 'needsAction',
       isExternal: d.isExternal === true,
@@ -201,11 +215,25 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
     if (!e || typeof e.id !== 'string' || typeof e.title !== 'string') continue
     if (!isValidDate(e.date)) continue
     if (e.selfResponseStatus === 'declined') continue
+    if (out.length >= MAX_EVENTS) break
     const base: CalendarEvent = {
       ...e,
-      attendees: Array.isArray(e.attendees) ? e.attendees.filter(a => typeof a === 'string') : [],
-      location: typeof e.location === 'string' ? e.location : null,
+      id: cut(e.id),
+      title: cut(e.title),
+      attendees: Array.isArray(e.attendees)
+        ? e.attendees
+            .slice(0, MAX_ATTENDEES)
+            .filter(a => typeof a === 'string')
+            .map(a => cut(a))
+        : [],
+      location: typeof e.location === 'string' ? cut(e.location) : null,
     }
+    if (typeof e.description === 'string') base.description = cut(e.description, MAX_DESCRIPTION)
+    else delete base.description
+    if (typeof e.uid === 'string') base.uid = cut(e.uid)
+    else delete base.uid
+    if (typeof e.calendarId === 'string') base.calendarId = cut(e.calendarId)
+    else delete base.calendarId
     const details = cleanAttendeeDetails(e.attendeeDetails)
     if (details) base.attendeeDetails = details
     else delete base.attendeeDetails
