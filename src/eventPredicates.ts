@@ -64,6 +64,14 @@ export function isLifeEvent(event: CalendarEvent): boolean {
   return hasKeyword(t, LIFE_KEYWORDS)
 }
 
+/**
+ * A personal commitment (the dentist, the school run, a haircut), as opposed to a meal or a workout.
+ * Somebody or somewhere is waiting, so getting there takes time and other events give way to it.
+ */
+export function isPersonalCommitment(event: CalendarEvent): boolean {
+  return event.nature?.class === 'personal' && !hasKeyword(event.title.toLowerCase(), LIFE_KEYWORDS)
+}
+
 export function isFreeBlock(event: CalendarEvent): boolean {
   const t = event.title.toLowerCase()
   return hasWholeWord(t, FREE_KEYWORDS)

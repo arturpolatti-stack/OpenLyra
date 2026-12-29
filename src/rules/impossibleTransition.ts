@@ -2,10 +2,19 @@ import type { CalendarEvent, Flag } from '../types'
 import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
 import { timedEvents, gapBetween } from '../time'
-import { isFocusBlock, isLifeEvent, isFreeBlock, isSubstantialEvent } from '../eventPredicates'
+import {
+  isFocusBlock,
+  isLifeEvent,
+  isFreeBlock,
+  isPersonalCommitment,
+  isSubstantialEvent,
+} from '../eventPredicates'
 import { THRESHOLDS } from '../thresholds'
 
 const T = THRESHOLDS
+
+const neighbours = (events: CalendarEvent[]): [CalendarEvent, CalendarEvent][] =>
+  events.slice(1).map((event, i) => [events[i], event])
 
 /** Rule 04 — Impossible Transition */
 export function checkImpossibleTransition(
@@ -14,7 +23,15 @@ export function checkImpossibleTransition(
   { copy }: RuleContext,
 ): Flag | null {
   const day = copy.dayLabel(date)
-  const sorted = timedEvents(events).filter(e => !isFreeBlock(e) && !isLifeEvent(e))
+  const candidates = timedEvents(events).filter(e => !isFreeBlock(e))
+  const work = candidates.filter(e => !isLifeEvent(e))
+  // A meal or a workout bends around the day. The dentist does not, but only its address counts:
+  // without one there is no journey to judge.
+  const withPersonal = candidates.filter(e => !isLifeEvent(e) || (isPersonalCommitment(e) && e.location))
+  const pairs = [
+    ...neighbours(work),
+    ...neighbours(withPersonal).filter(pair => pair.some(isPersonalCommitment)),
+  ]
   let worstFlag: Flag | null = null
   const c = copy.flags.impossibleTransition
 
@@ -22,10 +39,7 @@ export function checkImpossibleTransition(
   const isRemoteOrNull = (e: CalendarEvent) => !e.location || e.location.toLowerCase().includes('online')
   const normalizedLocation = (location: string) => location.trim().toLowerCase()
 
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const a = sorted[i]
-    const b = sorted[i + 1]
-
+  for (const [a, b] of pairs) {
     // Skip: transitioning into a solo focus block requires no physical movement
     if (isFocusBlock(b) && !b.location) continue
 
@@ -63,6 +77,8 @@ export function checkImpossibleTransition(
       )
       if (!worstFlag || worstFlag.severity === 'warning') worstFlag = flag
     } else if (
+      !isPersonalCommitment(a) &&
+      !isPersonalCommitment(b) &&
       isSubstantialEvent(a) &&
       isSubstantialEvent(b) &&
       gap < T.transition.warningGapMin &&

@@ -274,6 +274,7 @@ export const EN_COPY: Copy = {
     organizer: title => `You organise “${title}”, so you can move it to a better time.`,
     fixedMandatory: title =>
       `“${title}” is fixed and you’re expected there. Ask whether the time can change.`,
+    keepPersonal: (personal, other) => `Keep “${personal}” and move “${other}”, so there is time to travel.`,
   },
 
   immovableButOptional: title => `“${title}” can’t move, but you’re optional, so you can decline it.`,

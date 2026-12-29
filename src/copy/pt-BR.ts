@@ -281,6 +281,8 @@ export const PT_BR_COPY: Copy = {
     optional: title => `Você é opcional em “${title}”, então pode recusar.`,
     organizer: title => `Você organiza “${title}”, então pode mudar para um horário melhor.`,
     fixedMandatory: title => `“${title}” é fixo e contam com você. Pergunte se o horário pode mudar.`,
+    keepPersonal: (personal, other) =>
+      `Mantenha “${personal}” e mova “${other}”, para dar tempo de se deslocar.`,
   },
 
   immovableButOptional: title => `“${title}” não pode mudar, mas você é opcional e pode recusar.`,

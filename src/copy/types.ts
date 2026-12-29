@@ -238,6 +238,8 @@ export interface Copy {
     optional(title: string): string
     organizer(title: string): string
     fixedMandatory(title: string): string
+    /** No time to travel to or from a personal commitment: `other` is the one to move. */
+    keepPersonal(personal: string, other: string): string
   }
   immovableButOptional(title: string): string
   unknownRule: { headline(day: string): string; fix: string }

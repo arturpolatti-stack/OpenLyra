@@ -7,6 +7,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Changed
+- `impossible_transition` now covers personal commitments (the dentist, the school run) when both events have an address and there are less than 15 minutes between them. It used to skip them, so a meeting across town that ended when the dentist began raised nothing. Meals, workouts and events without an address stay out, and personal commitments never raise the milder warning. The fix keeps the personal commitment and names the other event as the one to move (`copy.structural.keepPersonal`, required in a custom catalog). **Hosts that suggest moving an affected event themselves should not pick the personal one; the new export `isPersonalCommitment(event)` says which one that is.** The rule still compares addresses as text and does not estimate travel time.
+
+### Changed
 - English copy uses British spelling ("analysed days", "You organise") and puts a space between a number and its unit ("15 min"). The evidence line "Transition gap" is now "Time between events", and a pending invite reads "What if you accept …?". The playground's introduction, pending-invite note, class questions and the confirmation after a change ("Change saved.") read more plainly. No rule or threshold changed. **Hosts that compare these strings need to update them.**
 - Warnings, headlines, fixes and suggestions reworded in English and Portuguese, in plain words. No rule, threshold, title or evidence line changed. Sentences no longer say more than the rule knows: a warning at 4h of meetings does not claim "there's no day left", the meeting fix does not assume the day is tomorrow, and late work in one week is not called a habit. Zero minutes reads as "no time" or "no break", overlaps read as overlaps, and event titles use curly quotes. **Hosts that compare these strings need to update them.**
 
