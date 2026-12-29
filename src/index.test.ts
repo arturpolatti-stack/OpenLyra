@@ -48,6 +48,7 @@ describe('public API', () => {
       'getRuleChanges',
       'getSuggestion',
       'importRulesFile',
+      'isPersonalCommitment',
       'migrateStorage',
       'parseRulesFile',
       'proposeRelaxation',

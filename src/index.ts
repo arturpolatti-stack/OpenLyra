@@ -128,3 +128,6 @@ export {
   type RulesFileResult,
 } from './rulesFile'
 export { proposeRelaxation, answerRevisit, type Relaxation, type RevisitAnswer } from './ruleRevisit'
+
+/** The dentist, the school run: a host that proposes moving an event should leave these where they are. */
+export { isPersonalCommitment } from './eventPredicates'

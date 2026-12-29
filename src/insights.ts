@@ -7,6 +7,7 @@
 import type { CalendarEvent, Flag, Insight } from './types'
 import type { Copy } from './copy'
 import type { ImmovabilityAssessment } from './meetingImmovability'
+import { isPersonalCommitment } from './eventPredicates'
 
 export type AssessImmovability = (event: CalendarEvent) => ImmovabilityAssessment
 
@@ -67,6 +68,27 @@ function structuralFix(involved: CalendarEvent[], copy: Copy, assess: AssessImmo
 }
 
 /**
+ * No time to reach (or leave) a personal commitment: the other event gives way. The person's own
+ * calendar marks them as the organiser of their dentist appointment, so the structural fix alone
+ * would tell them to move it. Null when neither event, or both, are personal.
+ */
+function personalTransitionFix(
+  flag: Flag,
+  involved: CalendarEvent[],
+  copy: Copy,
+  assess: AssessImmovability,
+): string | null {
+  if (flag.ruleId !== 'impossible_transition') return null
+  const personal = involved.find(isPersonalCommitment)
+  const other = involved.find(e => !isPersonalCommitment(e))
+  if (!personal || !other) return null
+  const { isEscapable, isImmovable } = assess(other)
+  if (isEscapable) return copy.structural.optional(other.title)
+  if (isImmovable) return copy.structural.fixedMandatory(other.title)
+  return copy.structural.keepPersonal(personal.title, other.title)
+}
+
+/**
  * Redundancy validator — second reasoning pass before delivering the insight.
  *
  * Takes the top-ranked flag and checks its fix is actionable:
@@ -100,6 +122,9 @@ export function validateAndRefineInsight(
   const involved = flag.eventIds
     .map(id => eventsById.get(id))
     .filter((e): e is CalendarEvent => e !== undefined)
+
+  const personalFix = personalTransitionFix(flag, involved, copy, assess)
+  if (personalFix) return { ...insight, fix: personalFix }
 
   if (flag.eventIds.every(id => immovableEventIds.has(id))) {
     // Even an immovable set can have an escape hatch: the user is optional.
