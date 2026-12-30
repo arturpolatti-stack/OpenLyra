@@ -18,6 +18,8 @@ import { hasKeyword, hasWholeWord } from './textMatch'
 import { THRESHOLDS } from './thresholds'
 
 export function isFocusBlock(event: CalendarEvent): boolean {
+  // Three people or more ("Sprint demo", a research readout) is a meeting whatever its title says.
+  if (event.attendees.length > 2) return false
   if (event.nature?.class === 'deep-work') return true
   const t = event.title.toLowerCase()
   return hasKeyword(t, FOCUS_KEYWORDS)
@@ -43,6 +45,8 @@ export function isStakesEvent(event: CalendarEvent): boolean {
   // Preparing for a high-stakes event is not a second high-stakes event: stacking
   // "Board prep" on top of "Board meeting" would warn about one meeting twice.
   if (isPrepBlock(event)) return false
+  // The dentist is a commitment, not a performance.
+  if (event.nature?.class === 'personal') return false
   if (event.nature?.class === 'high-stakes') return true
   const t = event.title.toLowerCase()
   if (hasKeyword(t, STAKES_KEYWORDS) && !lacksHighStakesContext(event)) return true
@@ -108,7 +112,9 @@ export function isPendingInvite(event: CalendarEvent): boolean {
   return event.isPending === true || event.selfResponseStatus === 'needsAction'
 }
 
+/** People, or a title that says meeting. A meal with the team or a workout with a friend is neither. */
 export function isMeeting(event: CalendarEvent): boolean {
+  if (hasKeyword(event.title.toLowerCase(), LIFE_KEYWORDS) && isLifeEvent(event)) return false
   if (event.attendees.length > 1) return true
   const t = event.title.toLowerCase()
   return hasKeyword(t, MEETING_KEYWORDS)
@@ -125,4 +131,18 @@ export function isWorkEvent(event: CalendarEvent): boolean {
 
 export function isSubstantialEvent(event: CalendarEvent): boolean {
   return durationMinutes(event) >= THRESHOLDS.substantialEventMin && !isFreeBlock(event)
+}
+
+const EVIDENT_WORK = [...MEETING_KEYWORDS, ...STAKES_KEYWORDS]
+
+/**
+ * Work we have a reason to call work: its title, the calendar, or a group of people says so. A solo
+ * block the classifier knows nothing about, or only guessed was deep work from its length
+ * (`assumption`), is not enough to say someone works on a Saturday evening: it may as well be a
+ * match or a book.
+ */
+export function isEvidencedWork(e: CalendarEvent): boolean {
+  if (!isWorkEvent(e)) return false
+  if (e.nature && !e.nature.assumption) return true
+  return e.attendees.length > 2 || hasKeyword(e.title.toLowerCase(), EVIDENT_WORK)
 }

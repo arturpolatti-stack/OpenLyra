@@ -62,10 +62,14 @@ export const PT_BR_COPY: Copy = {
           : `${day} tem no máximo ${gapMin} min de pausa, pouco para descansar.`,
       warning: ({ day, gapMin }) =>
         `${day} tem no máximo ${gapMin} min de pausa, pouco para desligar entre os eventos.`,
+      longRun: ({ day, from, to, run }) =>
+        `${day} vai das ${from} às ${to} sem uma pausa de verdade: ${run} seguidas.`,
       evidence: {
         longestGap: min => `Maior intervalo entre eventos: ${min}min`,
         criticalThreshold: limit => `Limite crítico: intervalo de recuperação menor que ${limit}min`,
         warningThreshold: limit => `Limite de alerta: intervalo de recuperação menor que ${limit}min`,
+        longestRun: run => `Maior sequência sem pausa: ${run}`,
+        runThreshold: limit => `Limite de sequência: ${limit}`,
         tailExcluded: 'O período depois do último evento não conta',
       },
     },

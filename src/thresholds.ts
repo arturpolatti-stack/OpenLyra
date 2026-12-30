@@ -26,6 +26,9 @@ export const THRESHOLDS = {
     longStretchMin: 3 * 60,
     /** ...or this many events. Two meetings back to back on a light day are not. */
     longStretchEvents: 4,
+    /** Three events or more in this many minutes without a real pause is a warning, even when the day has a pause elsewhere. */
+    longRunWarningMin: 4 * 60,
+    longRunMinEvents: 3,
   },
   transition: { criticalGapMin: 15, warningGapMin: 10 },
   meetingSaturation: { criticalMin: 6 * 60, warningMin: 4 * 60 },

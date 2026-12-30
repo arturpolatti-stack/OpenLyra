@@ -47,8 +47,8 @@ const headlineLevel = (before: WeekAnalysis, after: WeekAnalysis): number => {
 beforeEach(() => setStorage(createMemoryStorage()))
 
 describe.each([
-  { name: 'on the same day', sameDay: true, clears: 26, softens: 1 },
-  { name: 'on any working day', sameDay: false, clears: 29, softens: 9 },
+  { name: 'on the same day', sameDay: true, clears: 28, softens: 1 },
+  { name: 'on any working day', sameDay: false, clears: 32, softens: 9 },
 ])('suggested moves $name', ({ sameDay, clears, softens }) => {
   const results = spoken.map(w => ({ ...w, moves: suggestMoves(w.events, { sameDay }) }))
 
@@ -80,8 +80,8 @@ describe.each([
 })
 
 describe.each([
-  { maxMoves: 2, clears: 36, softens: 4 },
-  { maxMoves: 3, clears: 40, softens: 1 },
+  { maxMoves: 2, clears: 40, softens: 4 },
+  { maxMoves: 3, clears: 44, softens: 1 },
 ])('plans of up to $maxMoves moves', ({ maxMoves, clears, softens }) => {
   const plans = spoken.flatMap(w => {
     const plan = suggestPlan(w.events, { maxMoves })

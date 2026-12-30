@@ -58,10 +58,14 @@ export const EN_COPY: Copy = {
           : `The longest break on ${day} is ${gapMin} min, too short to rest.`,
       warning: ({ day, gapMin }) =>
         `The longest break on ${day} is ${gapMin} min, not enough to switch off between events.`,
+      longRun: ({ day, from, to, run }) =>
+        `${day} runs from ${from} to ${to} without a real break: ${run} in one go.`,
       evidence: {
         longestGap: min => `Longest inter-event gap: ${min} min`,
         criticalThreshold: limit => `Critical threshold: <${limit} min recovery gap`,
         warningThreshold: limit => `Warning threshold: <${limit} min recovery gap`,
+        longestRun: run => `Longest run without a break: ${run}`,
+        runThreshold: limit => `Run threshold: ${limit}`,
         tailExcluded: 'Tail after the last event excluded',
       },
     },

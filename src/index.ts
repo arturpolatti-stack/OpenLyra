@@ -92,6 +92,28 @@ export {
   type SuggestMovesOptions,
   type SuggestPlanOptions,
 } from './suggestMoves'
+// "What should I do about it?" (read-only: it proposes, the person decides)
+export {
+  decide,
+  type Change,
+  type ChangeKind,
+  type ChangeSlot,
+  type DecideOptions,
+  type Held,
+  type Measure,
+  type MeasureName,
+  type Option as DecisionOption,
+  type Decision as WeekDecision,
+  type Reason as DecisionReason,
+} from './decide'
+export {
+  recordChangeAnswer,
+  getChangeAnswers,
+  resetChangeAnswers,
+  CHANGE_MEMORY_DAYS,
+  type ChangeAnswer,
+  type ChangeRecord,
+} from './changeMemory'
 export { suggestSlots, DEFAULT_SUGGESTIONS, type SuggestRequest } from './suggestSlots'
 export {
   toShareable,

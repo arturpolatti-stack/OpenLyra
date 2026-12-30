@@ -1,11 +1,42 @@
 import type { CalendarEvent, Flag } from '../types'
 import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
-import { toMinutes, timedEvents } from '../time'
+import { formatDuration, toMinutes, timedEvents } from '../time'
 import { isRestEvent } from '../eventPredicates'
-import { THRESHOLDS } from '../thresholds'
+import { THRESHOLDS, hoursLabel } from '../thresholds'
 
 const T = THRESHOLDS
+
+/** Minutes with something booked, overlaps counted once. */
+function busyMinutes(work: CalendarEvent[]): number {
+  let total = 0
+  let until = 0
+  for (const e of work) {
+    total += Math.max(0, toMinutes(e.endTime) - Math.max(until, toMinutes(e.startTime)))
+    until = Math.max(until, toMinutes(e.endTime))
+  }
+  return total
+}
+
+/** The longest stretch with less than a real pause between its events. */
+function longestWorkRun(work: CalendarEvent[]) {
+  let best = { minutes: 0, start: '', end: '', eventIds: [] as string[] }
+  let run = best
+  for (const e of work) {
+    const start = toMinutes(e.startTime)
+    const goesOn = run.end !== '' && start - toMinutes(run.end) < T.recovery.criticalGapMin
+    const from = goesOn ? run.start : e.startTime
+    const end = goesOn && toMinutes(run.end) > toMinutes(e.endTime) ? run.end : e.endTime
+    run = {
+      minutes: toMinutes(end) - toMinutes(from),
+      start: from,
+      end,
+      eventIds: [...(goesOn ? run.eventIds : []), e.id],
+    }
+    if (run.minutes > best.minutes) best = run
+  }
+  return best
+}
 
 /** Rule 03 — Insufficient Recovery */
 export function checkInsufficientRecovery(
@@ -47,6 +78,7 @@ export function checkInsufficientRecovery(
   const lastEnd = Math.min(Math.max(...work.map(e => toMinutes(e.endTime))), WORKDAY_END)
   const span = lastEnd - Math.min(toMinutes(work[0].startTime), WORKDAY_END)
   if (span < T.recovery.longStretchMin && work.length < T.recovery.longStretchEvents) return null
+  const booked = busyMinutes(work)
 
   const maxGap = interGaps.length > 0 ? Math.max(...interGaps) : 0
   const c = copy.flags.insufficientRecovery
@@ -68,7 +100,11 @@ export function checkInsufficientRecovery(
       ],
     )
   }
-  if (maxGap < T.recovery.warningGapMin) {
+  // Breaks of half an hour are enough when the work between them is light: this one looks at the hours booked, not at the clock.
+  if (
+    maxGap < T.recovery.warningGapMin &&
+    (booked >= T.recovery.longStretchMin || work.length >= T.recovery.longStretchEvents)
+  ) {
     return makeFlag(
       {
         ruleId: 'insufficient_recovery',
@@ -85,5 +121,26 @@ export function checkInsufficientRecovery(
       ],
     )
   }
+  // One good pause does not make up for four hours without any: the morning can still run on.
+  const run = longestWorkRun(work)
+  if (run.minutes >= T.recovery.longRunWarningMin && run.eventIds.length >= T.recovery.longRunMinEvents) {
+    const length = formatDuration(run.minutes)
+    return makeFlag(
+      {
+        ruleId: 'insufficient_recovery',
+        tier: 'non-negotiable',
+        severity: 'warning',
+        title: c.warningTitle,
+        detail: c.longRun({ day, from: run.start, to: run.end, run: length }),
+        eventIds: [],
+      },
+      [
+        c.evidence.longestRun(length),
+        c.evidence.runThreshold(hoursLabel(T.recovery.longRunWarningMin)),
+        c.evidence.tailExcluded,
+      ],
+    )
+  }
+
   return null
 }

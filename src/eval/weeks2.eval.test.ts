@@ -9,10 +9,7 @@ declare const process: { env: Record<string, string | undefined> }
  * Weeks the engine does not get right, and why (see weeks.eval.test.ts).
  * `engine` = the engine is wrong; `gap` = no rule covers it; `label` = contestable.
  */
-const KNOWN_MISSES: Record<string, string> = {
-  'b-weekend-work':
-    'classifier: "Release working session" is not read as work (no keyword, group of six), and the weekend rule only counts work it has evidence for',
-}
+const KNOWN_MISSES: Record<string, string> = {}
 
 describe('week benchmark, batch 2', () => {
   it('gets the same weeks wrong as the ones listed, no more and no fewer', () => {

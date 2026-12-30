@@ -27,6 +27,7 @@ export const LEARNED_KEYS = {
   lyra_insight_feedback: '“Was this useful?” answers.',
   lyra_decisions: 'What the person decided about a proposed time.',
   lyra_decision_dismissed: 'Reminders to revisit a rule that the person dismissed.',
+  lyra_change_answers: 'What the person answered when a change was proposed.',
   lyra_whatif_rules: 'The person’s own values for the what-if rules.',
   lyra_whatif_rule_changes: 'The history of changes to those rules.',
   lyra_immovable_meetings: 'Meetings learned or confirmed as fixed.',
