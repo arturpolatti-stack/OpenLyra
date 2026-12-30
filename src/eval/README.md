@@ -236,6 +236,34 @@ The same test makes every option on all 143 benchmark weeks and reads the alerts
 creates one, and each does what it says. Of the 92 weeks with something to say, `decide` clears 69,
 softens 9, lowers the number behind the alert in 5, and says that nothing in reach helps in 9.
 
+## Does it put the whole week right? (`plans.ts`)
+
+`decide` answers one alert. `planWeek` looks at all of them and says which few changes are worth making.
+18 weeks with more than one thing wrong, labelled before `planWeek` ran on them with what must be true at
+the end: which days end without an alert, how many changes are too many, what must not be touched.
+
+| | Right |
+| --- | --- |
+| First run | 16/18 |
+| Now | 16/18 |
+
+The two misses are the labels' fault and are left as they were written: both ask for a day to end clear when
+its last alert is about meetings that others run. The first run also showed plans the labels did not catch: one took
+credit for a pause that only appeared because it had put one more meeting on the day. That was fixed, and
+an alert now only counts as settled when a change took something off it.
+
+On the 143 weeks of the other sets, 43 have more than one alert. Making only the first choice of `decide`
+leaves 9 of them with no alert, and 77 of the 179 alerts of all weeks. The plan leaves 20 of them with none, and 56
+alerts. What is left is mostly meetings that others run (`held`) and changes that would ask more of people
+than the alert is worth (`costly`). What an alert is worth (`WORTH`) is a judgement, not something measured.
+
+## What should the person answer? (`invites.ts`)
+
+16 weeks with one open invite, labelled with the answers a sensible assistant could defend: accept, make
+room, propose another time, decline, or leave it to the person. First run: **16/16**. Read that with care:
+the labels, the weeks and the order of the answers come from the same author on the same day, so it shows that
+`decideInvite` does what was meant, not that people would agree.
+
 ## Is the stated confidence honest? (`confidence.ts`)
 
 When the classifier answers it also says how sure it is (`high`, or `medium`, which marks an

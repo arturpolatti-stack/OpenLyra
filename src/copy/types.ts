@@ -231,8 +231,9 @@ export interface Copy {
     collaborativeNoAttendees: string
     invitePrompt: string
   }
-  headlines: Record<RuleId, (day: string) => string>
-  fixes: Record<RuleId, string>
+  /** `double_booking` is overcommitment because two things are at the same time. */
+  headlines: Record<RuleId | 'double_booking', (day: string) => string>
+  fixes: Record<RuleId | 'double_booking', string>
   /** Fixes used when every involved event is immovable. */
   immovableFixes: Record<RuleId, string>
   /** Shown when no rule produced a surfaceable flag. */

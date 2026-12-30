@@ -97,6 +97,10 @@ sends anything.
   number before and after ("9 h of meetings become 7 h") and, when nothing helps, why each event
   has to stay. `recordChangeAnswer` tells it what the person accepted, refused or undid, and later
   choices follow. It proposes; it never changes the calendar.
+- `planWeek(week, { notBefore })`: all of the week's alerts together, in the few changes that are worth
+  making and the order to make them. What would cost people more than it is worth is left, and said.
+- `decideInvite(week, eventId, { notBefore })`: what to answer to an open invite: accept, make room for it
+  (and with which change), propose another time (and which), decline, or "your call" with the price.
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for

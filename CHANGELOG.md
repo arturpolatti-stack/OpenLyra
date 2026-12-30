@@ -7,6 +7,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- `planWeek(week, { maxChanges?, keep?, kinds?, notBefore?, stepMin?, now? })`: the few changes that settle most of the week's alerts, not only its headline, in the order to make them. Each step holds by itself and creates no alert. An alert that would cost people more than it is worth stays, and `left` says so with the change that was not worth making. On the 56 benchmark weeks with more than one alert, 28 end with none.
+- `decideInvite(week, eventId, { notBefore?, keep?, kinds?, stepMin?, now? })`: what to answer to an open invite: `accept`, `make_room` (and with which change), `propose` (and which times), `decline` or `your_call`, with the reasons as facts. It answers nothing itself.
+- `decide` takes `keep`, ids of events to leave as they are, and `held.why` can be `kept`. `Option.relief` is what other alerts that go away took off the effort.
+- Two more benchmarks, 18 weeks with several alerts (`src/eval/plans.ts`) and 16 invites (`src/eval/invites.ts`).
+
+### Fixed
+- Two events at the same time are named as that in the headline and the fix, not as a day that is “carrying too much”. `flagHeadline(flag, day, copy?)` gives the same line for any alert. A custom `Copy` needs a `double_booking` headline and fix.
+- `decide` gave an option credit for alerts it did not settle: one more meeting on a day could leave a gap that reads as a pause, and an emptier afternoon hides a late evening.
+
+### Added
 - `decide(week, { about?, kinds?, maxChanges?, maxAlternatives?, notBefore?, stepMin?, now? })`: what to do about an alert, not only what to move. It weighs moving, shortening, declining an optional or unconfirmed invite, and asking somebody else for another time, by how much each costs the person and the others. Each option is checked by analysing the week again, creates no alert, and says what it does: `clears`, `softens` or `eases` (the alert stays but the number behind it drops, e.g. 9 h of meetings to 7 h; see `measure`). What the person can do alone comes before what somebody else must agree to, and a time less than a day away counts against a meeting with others; two changes are proposed only when one is not enough. When nothing solves it, `held` says why each event stays (`fixed`, `personal`, `started`, `theirs`, `no_room`, `not_enough`, `refused`). `about` picks an alert other than the headline; `kinds` limits it to what the host can carry out. Read-only.
 - `recordChangeAnswer(changes, 'made' | 'refused' | 'undone')`, `getChangeAnswers`, `resetChangeAnswers`: what the person said to earlier proposals. A refused time is not offered again, an event refused twice is left alone for 30 days, and repeated answers shift later choices (other days, times of day, kinds of change). It never hides an alert. Kept on the device for 90 days (`CHANGE_MEMORY_DAYS`, key `lyra_change_answers`), included in the export and the erase.
 - `insufficient_recovery` warns about four hours or more over at least three events without a 20-minute pause, even when the day has a real pause at another time. New copy: `longRun`, `evidence.longestRun`, `evidence.runThreshold` (**required in a custom catalog**).

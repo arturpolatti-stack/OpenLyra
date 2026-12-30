@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { decideInvite } from '../decideInvite'
 import { decide, type ChangeKind, type Option } from '../decide'
+import { planWeek } from '../planWeek'
 import { analyzeWeek } from '../rulesEngine'
 import { createMemoryStorage, setStorage } from '../storage'
 import type { CalendarEvent, Severity, WeekAnalysis } from '../types'
 import { DECISIONS_4, eventsOf, type DecisionCase } from './decisions4'
 import { DECISIONS_5 } from './decisions5'
 import { toEvents } from './evaluateWeeks'
-import { WEEKS } from './weeks'
+import { INVITES } from './invites'
+import { PLANS } from './plans'
+import { DATES, WEEKS } from './weeks'
 import { WEEKS_2 } from './weeks2'
 import { WEEKS_3 } from './weeks3'
 
@@ -127,4 +131,64 @@ describe('every option on every benchmark week', () => {
     // Measured, not a target. See the README.
     expect(effects).toEqual({ clears: 69, softens: 9, eases: 5, none: 9 })
   }, 30_000)
+})
+
+/** Both leave a day with alerts about meetings that others run; the labels asked for what cannot be done. */
+const PLAN_MISSES = new Set(['p-personal-in-the-middle', 'p-across-town-and-late'])
+
+describe('week-plan benchmark', () => {
+  it.each(PLANS.map(w => [w.id, w] as const))('%s', (id, week) => {
+    const plan = planWeek(eventsOf(week))
+    const left = (plan?.left ?? []).map(a => (a.flag.ruleId === 'bad_week_shape' ? 'week' : a.date))
+    const missed = week.expected.clears.filter(d => left.includes(d === 'week' ? d : DATES[d]))
+    expect(missed.length > 0).toBe(PLAN_MISSES.has(id))
+    expect(plan?.steps.length ?? 0).toBeLessThanOrEqual(week.expected.most)
+    for (const title of week.expected.never ?? []) expect(plan?.steps.map(s => s.title)).not.toContain(title)
+  })
+
+  it('holds step by step on every benchmark week', () => {
+    const all = [
+      ...[...WEEKS, ...WEEKS_2, ...WEEKS_3].map(w => ({ id: w.id, events: toEvents(w) })),
+      ...[...DECISIONS_4, ...DECISIONS_5, ...PLANS].map(w => ({ id: w.id, events: eventsOf(w) })),
+    ]
+    const total = { before: 0, after: 0 }
+    const several = { weeks: 0, settled: 0 }
+    for (const { id, events } of all) {
+      const plan = planWeek(events)
+      const start = alerts(analyzeWeek(events))
+      expect(plan === null, id).toBe(start.size === 0)
+      if (!plan) continue
+      const ids = plan.steps.map(s => s.eventId)
+      expect(new Set(ids).size, id).toBe(ids.length)
+      let week = events
+      for (const step of plan.steps) {
+        const known = alerts(analyzeWeek(week))
+        week = make(week, { changes: [step] })
+        for (const [key, level] of alerts(analyzeWeek(week)))
+          expect(level, `${id}: ${step.title}: ${key}`).toBeLessThanOrEqual(known.get(key) ?? 0)
+      }
+      total.before += plan.alerts.before
+      total.after += plan.alerts.after
+      if (plan.alerts.before > 1) {
+        several.weeks++
+        if (plan.alerts.after === 0) several.settled++
+      }
+    }
+    // Measured, not a target. See the README.
+    expect({ total, several }).toEqual({
+      total: { before: 227, after: 70 },
+      several: { weeks: 56, settled: 28 },
+    })
+  }, 60_000)
+})
+
+describe('invite benchmark', () => {
+  it.each(INVITES.map(w => [w.id, w] as const))('%s', (_, week) => {
+    const events = eventsOf(week)
+    const invite = events.find(e => e.selfResponseStatus === 'needsAction')!
+    const decision = decideInvite(events, invite.id)!
+    expect(week.accept).toContain(decision.answer)
+    if (decision.answer === 'make_room')
+      expect(week.room).toEqual(expect.arrayContaining(decision.room!.changes.map(c => c.title)))
+  })
 })
