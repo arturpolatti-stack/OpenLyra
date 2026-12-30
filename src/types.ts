@@ -98,6 +98,13 @@ export interface CalendarEvent {
   /** The calendar the event comes from (any stable id the host uses). Lets two copies in different calendars be told apart from two events. */
   calendarId?: string
 
+  /**
+   * The repeating event this is one occurrence of (Google's `recurringEventId`, or any id the occurrences
+   * share), when the host has it. Only `recurringProblems` reads it; without it, the same title at the same
+   * time in several weeks counts as one series.
+   */
+  seriesId?: string
+
   // ── Structural reschedulability signals (optional; mapped from Google Calendar) ──
   isOrganizer?: boolean // the user organized this event
   selfResponseStatus?: 'accepted' | 'declined' | 'tentative' | 'needsAction'

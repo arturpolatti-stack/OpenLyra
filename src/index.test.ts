@@ -64,6 +64,7 @@ describe('public API', () => {
       'recordChangeAnswer',
       'recordDecision',
       'recordInsightFeedback',
+      'recurringProblems',
       'resetCalibration',
       'resetChangeAnswers',
       'resetConfig',

@@ -101,6 +101,9 @@ sends anything.
   making and the order to make them. What would cost people more than it is worth is left, and said.
 - `decideInvite(week, eventId, { notBefore })`: what to answer to an open invite: accept, make room for it
   (and with which change), propose another time (and which), decline, or "your call" with the price.
+- `recurringProblems(events)`: give it five or six weeks and it says what keeps going wrong: the alert that comes
+  back every Tuesday, the repeating event behind it, and the one change to the series that would have ended it,
+  replayed on each of those weeks ("settled in 5 of 6, did not fit in 1").
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for

@@ -109,6 +109,15 @@ export {
 } from './decide'
 // "What would put this week right?": all of its alerts together, in as few changes as are worth making
 export { planWeek, type LeftAlert, type PlanWeekOptions, type WeekPlan, type WeekPlanStep } from './planWeek'
+// "What keeps going wrong?": the same alert week after week, and the one change to a repeating event that would have ended it
+export {
+  recurringProblems,
+  type RecurringProblem,
+  type RecurringProblemsOptions,
+  type Series,
+  type SeriesFix,
+  type SeriesSlot,
+} from './recurring'
 // "What should I answer?": an invite nobody has answered yet, weighed against the week
 export {
   decideInvite,

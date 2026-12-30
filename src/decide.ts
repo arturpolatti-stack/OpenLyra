@@ -184,8 +184,8 @@ export const EFFORT = {
 const MAX_PEOPLE = 8
 /** The most that solving other alerts can take off an option. */
 const MAX_RELIEF = 12
-const CUTS = [15, 30]
-const SHORTEST_MIN = 30
+export const CUTS = [15, 30]
+export const SHORTEST_MIN = 30
 const LIGHT_DAY_MIN = 3 * 60
 /** Weeks analysed before settling for what was found. */
 const SINGLES_BUDGET = 120
@@ -195,7 +195,7 @@ const WEEK_PAIRS_BUDGET = 80
 const PLACES_PER_STEP = 2
 
 /** A shorter event only counts where time between events is the problem. Elsewhere it would shave a total to just under a limit. */
-const HELPED_BY_SHORTER: ReadonlySet<RuleId> = new Set([
+export const HELPED_BY_SHORTER: ReadonlySet<RuleId> = new Set([
   'insufficient_recovery',
   'impossible_transition',
   'protected_work_collapse',
@@ -295,7 +295,7 @@ function abilities(e: CalendarEvent, about: About, immovable: ReadonlySet<string
   return kinds
 }
 
-function whyHeld(e: CalendarEvent, immovable: ReadonlySet<string>, notBefore: string): Held['why'] {
+export function whyHeld(e: CalendarEvent, immovable: ReadonlySet<string>, notBefore: string): Held['why'] {
   if (`${e.date}T${e.startTime}` < notBefore) return 'started'
   if (isPersonalCommitment(e) || !isWorkEvent(e)) return 'personal'
   if (immovable.has(e.id) || hasWholeWord(e.title.toLowerCase(), DEPARTURE_KEYWORDS)) return 'fixed'
@@ -313,7 +313,12 @@ const workOn = (day: CalendarEvent[]): number =>
     .reduce((sum, e) => sum + durationMinutes(e), 0)
 
 /** What a new time asks of the event's people, given the rest of that day. */
-function moveEffort(event: CalendarEvent, to: ChangeSlot, day: CalendarEvent[], notBefore: string): number {
+export function moveEffort(
+  event: CalendarEvent,
+  to: ChangeSlot,
+  day: CalendarEvent[],
+  notBefore: string,
+): number {
   const isSoon =
     notBefore !== '' &&
     othersIn(event) > 0 &&

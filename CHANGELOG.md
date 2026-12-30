@@ -7,12 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 ## [Unreleased]
 
 ### Added
+- `recurringProblems(events, { minWeeks?, max?, keep?, stepMin? })`: alerts that come back on the same weekday over several weeks, the repeating events that cause them (tested by taking each out), and the change to one series that would have ended them, replayed on every week read. One change that settles several problems is given once.
+- `CalendarEvent.seriesId`: the repeating event an occurrence belongs to. Optional; without it the same title at the same time counts as one series.
 - `planWeek(week, { maxChanges?, keep?, kinds?, notBefore?, stepMin?, now? })`: the few changes that settle most of the week's alerts, not only its headline, in the order to make them. Each step holds by itself and creates no alert. An alert that would cost people more than it is worth stays, and `left` says so with the change that was not worth making. On the 56 benchmark weeks with more than one alert, 28 end with none.
 - `decideInvite(week, eventId, { notBefore?, keep?, kinds?, stepMin?, now? })`: what to answer to an open invite: `accept`, `make_room` (and with which change), `propose` (and which times), `decline` or `your_call`, with the reasons as facts. It answers nothing itself.
 - `decide` takes `keep`, ids of events to leave as they are, and `held.why` can be `kept`. `Option.relief` is what other alerts that go away took off the effort.
 - Two more benchmarks, 18 weeks with several alerts (`src/eval/plans.ts`) and 16 invites (`src/eval/invites.ts`).
 
 ### Fixed
+- Health appointments named after the professional or the test (“Physiotherapy”, “Dermatologist”, “Eye exam”, and the Portuguese names) are personal commitments. They were read as work, so Lyra could offer to move them.
 - Two events at the same time are named as that in the headline and the fix, not as a day that is “carrying too much”. `flagHeadline(flag, day, copy?)` gives the same line for any alert. A custom `Copy` needs a `double_booking` headline and fix.
 - `decide` gave an option credit for alerts it did not settle: one more meeting on a day could leave a gap that reads as a pause, and an emptier afternoon hides a late evening.
 

@@ -234,6 +234,8 @@ export function sanitizeEvents(events: CalendarEvent[]): CalendarEvent[] {
     else delete base.uid
     if (typeof e.calendarId === 'string') base.calendarId = cut(e.calendarId)
     else delete base.calendarId
+    if (typeof e.seriesId === 'string' && e.seriesId) base.seriesId = cut(e.seriesId)
+    else delete base.seriesId
     const details = cleanAttendeeDetails(e.attendeeDetails)
     if (details) base.attendeeDetails = details
     else delete base.attendeeDetails
