@@ -116,8 +116,8 @@ export interface Option {
 export interface Held {
   eventId: string
   title: string
-  /** `not_enough`: it could change, but that alone would not solve it. `theirs`: somebody else runs it. */
-  why: 'fixed' | 'personal' | 'started' | 'theirs' | 'no_room' | 'not_enough'
+  /** `not_enough`: it could change, but that alone would not solve it. `theirs`: somebody else runs it. `refused`: the person said no to changing it, or undid it. */
+  why: 'fixed' | 'personal' | 'started' | 'theirs' | 'no_room' | 'not_enough' | 'refused'
 }
 
 export interface Decision {
@@ -362,6 +362,7 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
   if (!alert) return null
 
   const bias = changeBias(options.now)
+  const refused = new Set<string>()
   const immovable = new Set(baseline.immovableIds)
   const aboutTheWeek = about.ruleId === 'bad_week_shape'
   const restless = about.ruleId === 'insufficient_recovery'
@@ -386,7 +387,8 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
         others: othersIn(event),
       }
       const learned = bias(change)
-      if (learned !== null) out.push({ event, change, learned, effort: effort + learned })
+      if (learned === null) refused.add(event.id)
+      else out.push({ event, change, learned, effort: effort + learned })
     }
     const start = toMinutes(event.startTime)
     const end = toMinutes(event.endTime)
@@ -635,7 +637,11 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
             .map(e => ({
               eventId: e.id,
               title: e.title,
-              why: fitted.has(e.id) ? 'not_enough' : whyHeld(e, immovable, notBefore),
+              why: refused.has(e.id)
+                ? 'refused'
+                : fitted.has(e.id)
+                  ? 'not_enough'
+                  : whyHeld(e, immovable, notBefore),
             })),
   }
 }

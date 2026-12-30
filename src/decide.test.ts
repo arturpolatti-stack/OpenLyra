@@ -133,7 +133,9 @@ describe('what the person answers', () => {
     const two = first()
     expect(isSame(one.changes[0], two.changes[0])).toBe(false)
     recordChangeAnswer(two.changes, 'undone', NOW)
-    expect(decide(clash(), { now: NOW, kinds: ['move'] })!.best).toBeNull()
+    const { best, held } = decide(clash(), { now: NOW, kinds: ['move'] })!
+    expect(best).toBeNull()
+    expect(held.map(h => h.why)).toEqual(['refused', 'theirs'])
   })
 
   it('never hides the alert, and fades', () => {
