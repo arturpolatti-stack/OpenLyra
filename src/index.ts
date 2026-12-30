@@ -81,6 +81,7 @@ export {
   type LearnedKey,
   type LearnedState,
 } from './learnedState'
+export { suggestMoves, DEFAULT_MOVES, type MoveSuggestion, type SuggestMovesOptions } from './suggestMoves'
 export { suggestSlots, DEFAULT_SUGGESTIONS, type SuggestRequest } from './suggestSlots'
 export {
   toShareable,

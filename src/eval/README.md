@@ -191,6 +191,20 @@ when it should speak), `wrong_rule`, `wrong_day`. The report also scores the
 speak/silent decision alone against a simple load rule (more than 6 hours booked,
 more than 5 events, or an overlap in a day).
 
+## Does the suggested move fix the problem? (`moves.eval.test.ts`)
+
+For the 56 weeks where the engine speaks, every move from `suggestMoves` is made and the
+week analysed again. None may create an alert.
+
+| Allowed moves | Clears the headline | Softens it | No single move helps |
+| --- | --- | --- | --- |
+| Same day | 26 | 1 | 29 |
+| Any working day of the week | 29 | 9 | 18 |
+
+"Clears" means by the engine's own rules. It does not show that a person would agree to the
+move, and these are the same hand-written weeks the rules were tuned on. Weeks where nothing
+helps are mostly full ones: a day of meetings, or a pattern that takes more than one change.
+
 ## Is the stated confidence honest? (`confidence.ts`)
 
 When the classifier answers it also says how sure it is (`high`, or `medium`, which marks an

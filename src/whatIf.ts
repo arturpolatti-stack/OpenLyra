@@ -152,7 +152,7 @@ function resolveRules(partial?: Partial<WhatIfRules>): WhatIfRules {
   return { ...DEFAULT_WHAT_IF_RULES, ...getPersonRuleOverrides(), ...partial }
 }
 
-function focusRuleCovers(rules: WhatIfRules, weekday: number): boolean {
+export function focusRuleCovers(rules: WhatIfRules, weekday: number): boolean {
   return !rules.focusDays?.length || rules.focusDays.includes(weekday)
 }
 
@@ -256,7 +256,12 @@ function windowsHit(events: CalendarEvent[], rules: WhatIfRules): string[] {
   return hit
 }
 
-function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: WhatIfRules, focusOn: boolean) {
+export function measureRules(
+  day: CalendarEvent[],
+  dayWith: CalendarEvent[],
+  rules: WhatIfRules,
+  focusOn: boolean,
+) {
   const stretchesBefore = freeStretches(day, rules)
   const stretchesAfter = freeStretches(dayWith, rules)
   const longest = (xs: number[]) => xs.reduce((a, b) => Math.max(a, b), 0)
@@ -303,22 +308,25 @@ function measureRules(day: CalendarEvent[], dayWith: CalendarEvent[], rules: Wha
 
 const SEVERITY_RANK = { warning: 1, critical: 2 } as const
 
-function surfaced(analysis: WeekAnalysis): Map<string, FlagChange> {
+/** The alerts the person would see, the worst of each kind per day. */
+export function surfaced(analysis: WeekAnalysis): Map<string, FlagChange> {
   const quieted = getQuietedRules()
-  const all: FlagChange[] = [
-    ...analysis.days.flatMap(d => d.flags.map(flag => ({ date: d.date, flag }))),
-    ...analysis.flags.map(flag => ({ date: analysis.days[0]?.date ?? '', flag })),
+  // A flag about the whole week is the same flag even when the first day of the week changes.
+  const all = [
+    ...analysis.days.flatMap(d => d.flags.map(flag => ({ date: d.date, flag, week: false }))),
+    ...analysis.flags.map(flag => ({ date: analysis.days[0]?.date ?? '', flag, week: true })),
   ].filter(({ flag }) => !suppressReason(flag) && !(flag.severity === 'warning' && quieted.has(flag.ruleId)))
   const byKey = new Map<string, FlagChange>()
   for (const item of all) {
-    const key = `${item.date}|${item.flag.ruleId}|${item.flag.kind ?? ''}`
+    const key = `${item.week ? 'week' : item.date}|${item.flag.ruleId}|${item.flag.kind ?? ''}`
     const prev = byKey.get(key)
-    if (!prev || SEVERITY_RANK[item.flag.severity] > SEVERITY_RANK[prev.flag.severity]) byKey.set(key, item)
+    if (!prev || SEVERITY_RANK[item.flag.severity] > SEVERITY_RANK[prev.flag.severity])
+      byKey.set(key, { date: item.date, flag: item.flag })
   }
   return byKey
 }
 
-function diffFlags(before: WeekAnalysis, after: WeekAnalysis) {
+export function diffFlags(before: WeekAnalysis, after: WeekAnalysis) {
   const b = surfaced(before)
   const a = surfaced(after)
   const newFlags: FlagChange[] = []
@@ -336,13 +344,13 @@ function diffFlags(before: WeekAnalysis, after: WeekAnalysis) {
 
 // ── public API ──────────────────────────────────────────────────────────────
 
-function analyze(events: CalendarEvent[], copy: Copy): WeekAnalysis {
+export function analyze(events: CalendarEvent[], copy: Copy): WeekAnalysis {
   // recordPatterns=false: a hypothetical week must not teach the engine anything.
   return runCore(events, preScanWeek(events), false, copy)
 }
 
 /** What one same-day piece of the slot does to its day: the three rules and the overlaps. */
-function dayImpact(
+export function dayImpact(
   slot: Slot,
   events: CalendarEvent[],
   pendingEvents: CalendarEvent[],
@@ -487,7 +495,7 @@ function impactOf(
   }
 }
 
-function prepare(week: CalendarEvent[], options: WhatIfOptions) {
+export function prepare(week: CalendarEvent[], options: WhatIfOptions) {
   const copy = options.copy ?? EN_COPY
   const all = sanitizeEvents(week)
   const events = all.filter(e => !isPendingInvite(e))
