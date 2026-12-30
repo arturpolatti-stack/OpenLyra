@@ -188,6 +188,56 @@ const sameChoice = (a: MoveSuggestion, b: MoveSuggestion): boolean =>
   toMinutes(a.to.startTime) < toMinutes(b.to.endTime) &&
   toMinutes(b.to.startTime) < toMinutes(a.to.endTime)
 
+interface Checks {
+  rules: WhatIfRules
+  pendingEvents: CalendarEvent[]
+}
+
+const onDay = (list: CalendarEvent[], date: string): CalendarEvent[] => list.filter(e => e.date === date)
+
+/** The week with the move made, or null when it overlaps something, cuts travel close or breaks one of the person's rules. */
+function fits(
+  event: CalendarEvent,
+  to: MoveSuggestion['to'],
+  events: CalendarEvent[],
+  baseline: WeekAnalysis,
+  { rules, pendingEvents }: Checks,
+): CalendarEvent[] | null {
+  const rest = events.filter(e => e.id !== event.id)
+  const moved: CalendarEvent = { ...event, ...to }
+  const after = [...rest, moved]
+  if (dayImpact(to, rest, pendingEvents, after, baseline, rules).conflicts.length > 0) return null
+  if (rushed(moved, onDay(rest, to.date))) return null
+  const focusOn = focusRuleCovers(rules, weekday(to.date))
+  const measured = measureRules(onDay(events, to.date), onDay(after, to.date), rules, focusOn)
+  return measured.results.some(r => r.caused) ? null : after
+}
+
+/** The events behind the headline that the person could move. */
+function movable(baseline: WeekAnalysis, notBefore: string): CalendarEvent[] {
+  const { insight } = baseline
+  const immovable = new Set(baseline.immovableIds)
+  return baseline.days
+    .filter(d =>
+      insight.ruleId === 'bad_week_shape' ? d.flags.length > 0 || d.isHeavy : d.date === insight.affectedDate,
+    )
+    .flatMap(d => timedEvents(d.events))
+    .filter(e => canMove(e, immovable) && `${e.date}T${e.startTime}` >= notBefore)
+}
+
+const usable = (step: number, notBefore: string): boolean =>
+  intIn(step, 5, 120) && (!notBefore || NOT_BEFORE_RE.test(notBefore))
+
+/** What is left on the days a change touches, or about the week. */
+const remainingOn = (then: WeekAnalysis, touched: ReadonlySet<string>): FlagChange[] =>
+  [...surfaced(then).values()].filter(c => touched.has(c.date) || c.flag.ruleId === 'bad_week_shape')
+
+const slotOf = ({ date, startTime, endTime }: CalendarEvent): MoveSuggestion['to'] => ({
+  date,
+  startTime,
+  endTime,
+})
+
 /**
  * Single moves that fix the week's headline, best first: those that clear it before those that only
  * soften it, then the same day, fewer other people, and the smallest shift (for a day without a pause, the shortest run left comes before those). Alternatives never repeat
@@ -196,24 +246,19 @@ const sameChoice = (a: MoveSuggestion, b: MoveSuggestion): boolean =>
  */
 export function suggestMoves(week: CalendarEvent[], options: SuggestMovesOptions = {}): MoveSuggestion[] {
   const { stepMin: step = 30, max = DEFAULT_MOVES, notBefore = '', sameDay = false } = options
-  if (!intIn(step, 5, 120) || !intIn(max, 1, 20) || (notBefore && !NOT_BEFORE_RE.test(notBefore))) return []
+  if (!usable(step, notBefore) || !intIn(max, 1, 20)) return []
 
   const { copy, events, pendingEvents, rules, baseline } = prepare(week, options)
   const { insight } = baseline
   if (insight.isAllClear) return []
 
-  const immovable = new Set(baseline.immovableIds)
   const aboutTheWeek = insight.ruleId === 'bad_week_shape'
-  const candidates = baseline.days
-    .filter(d => (aboutTheWeek ? d.flags.length > 0 || d.isHeavy : d.date === insight.affectedDate))
-    .flatMap(d => timedEvents(d.events))
-    .filter(e => canMove(e, immovable) && `${e.date}T${e.startTime}` >= notBefore)
+  const candidates = movable(baseline, notBefore)
 
   const effectOf = (before: WeekAnalysis, after: WeekAnalysis): MoveSuggestion['effect'] | null => {
     if (!diffFlags(before, after).clearedFlags.some(c => isHeadline(c, insight))) return null
     return [...surfaced(after).values()].some(c => isHeadline(c, insight)) ? 'softens' : 'clears'
   }
-  const onDay = (list: CalendarEvent[], date: string) => list.filter(e => e.date === date)
 
   // The recovery rule is content with one pause anywhere, so moving the last of eight meetings by an
   // hour would satisfy it and leave seven in a row. The person needs the long run broken.
@@ -245,15 +290,8 @@ export function suggestMoves(week: CalendarEvent[], options: SuggestMovesOptions
   const softens: MoveSuggestion[] = []
   for (const { event, to, days, run } of placesToTry(candidates, rules, step, notBefore, sameDay, runAfter)) {
     if (clears.length >= max) break // already in order: nothing later can rank higher
-    const rest = events.filter(e => e.id !== event.id)
-    const moved: CalendarEvent = { ...event, ...to }
-    const after = [...rest, moved]
-
-    if (dayImpact(to, rest, pendingEvents, after, baseline, rules).conflicts.length > 0) continue
-    if (rushed(moved, onDay(rest, to.date))) continue
-    const focusOn = focusRuleCovers(rules, weekday(to.date))
-    const measured = measureRules(onDay(events, to.date), onDay(after, to.date), rules, focusOn)
-    if (measured.results.some(r => r.caused)) continue
+    const after = fits(event, to, events, baseline, { rules, pendingEvents })
+    if (!after) continue
     const likely = effectOnDay(event, after, days === 0)
     if (!likely || ((run > 0 || likely === 'softens') && softens.length >= max)) continue
 
@@ -262,23 +300,147 @@ export function suggestMoves(week: CalendarEvent[], options: SuggestMovesOptions
     const onHeadline = effectOf(baseline, then)
     if (newFlags.length > 0 || !onHeadline) continue
     const effect = run > 0 ? 'softens' : onHeadline
-    const touched = new Set([event.date, to.date])
-    const remainingFlags = [...surfaced(then).values()].filter(
-      c => touched.has(c.date) || c.flag.ruleId === 'bad_week_shape',
-    )
-
     const suggestion: MoveSuggestion = {
       eventId: event.id,
       title: event.title,
-      from: { date: event.date, startTime: event.startTime, endTime: event.endTime },
+      from: slotOf(event),
       to,
       effect,
       clearedFlags,
-      remainingFlags,
+      remainingFlags: remainingOn(then, new Set([event.date, to.date])),
       others: othersIn(event),
     }
     const list = effect === 'softens' ? softens : clears
     if (!list.some(chosen => sameChoice(chosen, suggestion))) list.push(suggestion)
   }
   return [...clears, ...softens].slice(0, max)
+}
+
+export const DEFAULT_PLAN_MOVES = 2
+
+export interface SuggestPlanOptions extends Omit<SuggestMovesOptions, 'max'> {
+  /** At most this many moves (1 to 3, default 2). */
+  maxMoves?: number
+}
+
+export type PlanStep = Pick<MoveSuggestion, 'eventId' | 'title' | 'from' | 'to' | 'others'>
+
+export interface MovePlan {
+  /** In the order to make them. Stopping after any of them leaves no new alert, overlap or broken rule. */
+  steps: PlanStep[]
+  /** Of the whole plan. More than one step always `clears`. */
+  effect: MoveSuggestion['effect']
+  clearedFlags: FlagChange[]
+  remainingFlags: FlagChange[]
+}
+
+/** Places kept for a step while looking for the next one, and weeks analysed before giving up. */
+const PLACES_PER_STEP = 2
+const PLAN_BUDGET = 200
+
+/** Every group of `size` events, those that involve fewer other people first, then the least meeting time. */
+function groups(events: CalendarEvent[], size: number): CalendarEvent[][] {
+  const pick = (from: number, left: number): CalendarEvent[][] =>
+    left === 0
+      ? [[]]
+      : events.slice(from).flatMap((e, i) => pick(from + i + 1, left - 1).map(rest => [e, ...rest]))
+  const sum = (group: CalendarEvent[], of: (e: CalendarEvent) => number) =>
+    group.reduce((n, e) => n + of(e), 0)
+  return pick(0, size).sort(
+    (a, b) => sum(a, othersIn) - sum(b, othersIn) || sum(a, durationMinutes) - sum(b, durationMinutes),
+  )
+}
+
+/**
+ * The fewest moves that fix the week's headline. One move when one clears it; otherwise two (or up to
+ * `maxMoves`) that clear it together; otherwise the one that softens it. More is only asked of the
+ * person when it solves the problem. Each step is checked like a single move, on the week the steps
+ * before it leave. `null` when the week is clear, nothing helps, or the options cannot be used.
+ * Read-only. Never throws.
+ */
+export function suggestPlan(week: CalendarEvent[], options: SuggestPlanOptions = {}): MovePlan | null {
+  const { maxMoves = DEFAULT_PLAN_MOVES, stepMin: step = 30, notBefore = '', sameDay = false } = options
+  if (!intIn(maxMoves, 1, 3)) return null
+  const [single] = suggestMoves(week, { ...options, max: 1 })
+  const alone: MovePlan | null = single
+    ? {
+        steps: [
+          {
+            eventId: single.eventId,
+            title: single.title,
+            from: single.from,
+            to: single.to,
+            others: single.others,
+          },
+        ],
+        effect: single.effect,
+        clearedFlags: single.clearedFlags,
+        remainingFlags: single.remainingFlags,
+      }
+    : null
+  if (alone?.effect === 'clears' || !usable(step, notBefore)) return alone
+
+  const { copy, events, pendingEvents, rules, baseline } = prepare(week, options)
+  const { insight } = baseline
+  if (insight.isAllClear) return null
+  const aboutTheWeek = insight.ruleId === 'bad_week_shape'
+  const restless = insight.ruleId === 'insufficient_recovery'
+
+  let budget = PLAN_BUDGET
+  /** The headline is gone, and so is the long run behind it. */
+  const solved = (list: CalendarEvent[], then: WeekAnalysis): boolean =>
+    ![...surfaced(then).values()].some(c => isHeadline(c, insight)) &&
+    (!restless || longestRun(onDay(list, insight.affectedDate)) <= LONG_RUN_MIN)
+  // The headline's own day is far cheaper to analyse than the week.
+  const mayBeSolved = (list: CalendarEvent[]): boolean => {
+    if (aboutTheWeek) budget--
+    const part = aboutTheWeek ? list : onDay(list, insight.affectedDate)
+    return solved(part, analyze(part, copy))
+  }
+
+  type State = { events: CalendarEvent[]; analysis: WeekAnalysis }
+  const place = (state: State, [event, ...others]: CalendarEvent[]): State | null => {
+    let kept = 0
+    const useful = (e: CalendarEvent, to: Try['to']) =>
+      to.date === e.date && ADDED_UP.has(insight.ruleId) ? null : 0
+    for (const { to } of placesToTry([event], rules, step, notBefore, sameDay, useful)) {
+      if (budget <= 0 || kept >= PLACES_PER_STEP) return null
+      const after = fits(event, to, state.events, state.analysis, { rules, pendingEvents })
+      if (!after || (others.length === 0 && !mayBeSolved(after))) continue
+      budget--
+      const analysis = analyze(after, copy)
+      if (diffFlags(state.analysis, analysis).newFlags.length > 0) continue
+      const next = { events: after, analysis }
+      if (others.length === 0) {
+        if (solved(after, analysis)) return next
+        continue
+      }
+      kept++
+      const done = place(next, others)
+      if (done) return done
+    }
+    return null
+  }
+
+  const candidates = movable(baseline, notBefore)
+  for (let size = 2; size <= maxMoves; size++) {
+    for (const group of groups(candidates, size)) {
+      if (budget <= 0) return alone
+      // If the day is not fixed without these events at all, no other time for them fixes it.
+      if (!mayBeSolved(events.filter(e => !group.some(g => g.id === e.id)))) continue
+      const done = place({ events, analysis: baseline }, group)
+      if (!done) continue
+      const steps = group.map((event): PlanStep => {
+        const to = slotOf(done.events.find(e => e.id === event.id)!)
+        return { eventId: event.id, title: event.title, from: slotOf(event), to, others: othersIn(event) }
+      })
+      return {
+        steps,
+        effect: 'clears',
+        clearedFlags: diffFlags(baseline, done.analysis).clearedFlags,
+        remainingFlags: remainingOn(done.analysis, new Set(steps.flatMap(s => [s.from.date, s.to.date]))),
+      }
+    }
+  }
+  return alone
 }

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { analyzeWeek } from '../rulesEngine'
 import { createMemoryStorage, setStorage } from '../storage'
-import { suggestMoves } from '../suggestMoves'
+import { suggestMoves, suggestPlan } from '../suggestMoves'
 import type { CalendarEvent, Severity, WeekAnalysis } from '../types'
 import { toEvents } from './evaluateWeeks'
 import { WEEKS } from './weeks'
@@ -75,6 +75,36 @@ describe.each([
   // Measured, not a target: a change here is a change in what people are offered. See the README.
   it(`help in ${clears + softens} of the ${spoken.length} weeks with something to say`, () => {
     const count = (effect: string) => results.filter(r => r.moves[0]?.effect === effect).length
+    expect({ clears: count('clears'), softens: count('softens') }).toEqual({ clears, softens })
+  })
+})
+
+describe.each([
+  { maxMoves: 2, clears: 36, softens: 4 },
+  { maxMoves: 3, clears: 40, softens: 1 },
+])('plans of up to $maxMoves moves', ({ maxMoves, clears, softens }) => {
+  const plans = spoken.flatMap(w => {
+    const plan = suggestPlan(w.events, { maxMoves })
+    return plan ? [{ ...w, plan }] : []
+  })
+
+  it('solve the problem, and no step on the way creates an alert', () => {
+    for (const { id, events, plan } of plans) {
+      const before = analyzeWeek(events)
+      let week = events
+      for (const step of plan.steps) {
+        const known = alerts(analyzeWeek(week))
+        week = week.map((e): CalendarEvent => (e.id === step.eventId ? { ...e, ...step.to } : e))
+        for (const [key, level] of alerts(analyzeWeek(week)))
+          expect(level, `${id}: ${key}`).toBeLessThanOrEqual(known.get(key) ?? 0)
+      }
+      if (plan.effect === 'clears') expect(headlineLevel(before, analyzeWeek(week)), id).toBe(0)
+      else expect(plan.steps, id).toHaveLength(1)
+    }
+  })
+
+  it(`help in ${clears + softens} weeks`, () => {
+    const count = (effect: string) => plans.filter(p => p.plan.effect === effect).length
     expect({ clears: count('clears'), softens: count('softens') }).toEqual({ clears, softens })
   })
 })

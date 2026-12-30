@@ -200,10 +200,14 @@ week analysed again. None may create an alert.
 | --- | --- | --- | --- |
 | Same day | 26 | 1 | 29 |
 | Any working day of the week | 29 | 9 | 18 |
+| Up to two moves (`suggestPlan`) | 36 | 4 | 16 |
+| Up to three moves | 40 | 1 | 15 |
 
 "Clears" means by the engine's own rules. It does not show that a person would agree to the
 move, and these are the same hand-written weeks the rules were tuned on. Weeks where nothing
-helps are mostly full ones: a day of meetings, or a pattern that takes more than one change.
+helps are mostly days of fixed meetings, evenings and weekends that repeat, and weeks that are full
+throughout. Moving things does not solve those. For a plan, the week is also analysed after each
+step: none may create an alert, so a person can stop halfway.
 
 ## Is the stated confidence honest? (`confidence.ts`)
 

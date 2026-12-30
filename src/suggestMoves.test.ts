@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
-import { suggestMoves } from './suggestMoves'
+import { suggestMoves, suggestPlan } from './suggestMoves'
 import { analyzeWeek } from './rulesEngine'
 import { whatIf } from './whatIf'
 import { createMemoryStorage, getStorage, setStorage } from './storage'
@@ -159,5 +159,75 @@ describe('an alert about the whole week', () => {
     expect(analyzeWeek(week).flags.map(f => f.ruleId)).toEqual(['bad_week_shape'])
     const impact = whatIf(week, { date: '2026-05-31', startTime: '10:00', endTime: '10:30' })
     expect([...impact.newFlags, ...impact.clearedFlags]).toEqual([])
+  })
+})
+
+describe('suggestPlan', () => {
+  /** Seven hours of meetings: one fewer still leaves a day of them. */
+  const full = (more: Partial<CalendarEvent> = {}) => [
+    ev('Strategy', '08:00', '10:30', more),
+    ev('Product', '11:30', '14:00', {
+      attendees: ['me@example.com', 'a@example.com', 'b@example.com'],
+      ...more,
+    }),
+    ev('Planning', '15:00', '17:00', more),
+  ]
+  const apply = (week: CalendarEvent[], steps: { eventId: string; to: object }[]) =>
+    steps.reduce((now, s) => now.map(e => (e.id === s.eventId ? { ...e, ...s.to } : e)), week)
+
+  it('asks for one move when one is enough', () => {
+    const plan = suggestPlan(clash())
+    const [move] = suggestMoves(clash())
+    expect(plan?.effect).toBe('clears')
+    expect(plan?.steps).toEqual([
+      { eventId: move.eventId, title: move.title, from: move.from, to: move.to, others: move.others },
+    ])
+  })
+
+  it('finds two that solve what one only softens, with the fewest other people', () => {
+    expect(suggestMoves(full())[0].effect).toBe('softens')
+    const plan = suggestPlan(full())!
+    expect(plan.effect).toBe('clears')
+    expect(plan.steps.map(s => s.eventId)).toEqual(['Strategy', 'Planning'])
+    expect(plan.clearedFlags.map(c => c.flag.ruleId)).toContain('meeting_saturation')
+    expect(analyzeWeek(apply(full(), plan.steps)).insight.isAllClear).toBe(true)
+  })
+
+  it('falls back to the move that helps when a second one is not allowed', () => {
+    const plan = suggestPlan(full(), { maxMoves: 1 })!
+    expect(plan.effect).toBe('softens')
+    expect(plan.steps).toHaveLength(1)
+  })
+
+  it('never puts one step on top of another', () => {
+    const week = [ev('Overseas', '21:00', '21:45'), ev('Vendor', '21:45', '22:30')]
+    const [a, b] = suggestPlan(week, { sameDay: true })!.steps
+    expect(a.to.date).toBe(b.to.date)
+    expect(a.to.startTime >= b.to.endTime || b.to.startTime >= a.to.endTime).toBe(true)
+  })
+
+  it('does not move what is not the person’s, or anything into the past', () => {
+    expect(suggestPlan(full({ isOrganizer: false }))).toBeNull()
+    expect(suggestPlan(full(), { notBefore: `${MON}T18:00` })).toBeNull()
+    for (const { to } of suggestPlan(full(), { notBefore: `${MON}T07:00` })!.steps)
+      expect(to.date > MON).toBe(true)
+  })
+
+  it('is null for a clear week or options it cannot use', () => {
+    expect(suggestPlan([])).toBeNull()
+    expect(suggestPlan([ev('Sync', '10:00', '11:00')])).toBeNull()
+    for (const maxMoves of [0, 4, 1.5, NaN]) expect(suggestPlan(full(), { maxMoves })).toBeNull()
+    expect(suggestPlan(full(), { notBefore: 'today' })).toBeNull()
+    expect(suggestPlan(full(), { stepMin: 0 })).toBeNull()
+  })
+
+  it('does not change the week or teach the engine', () => {
+    const week = full()
+    const copy = structuredClone(week)
+    analyzeWeek(week)
+    const stored = JSON.stringify(getStorage())
+    suggestPlan(week)
+    expect(week).toEqual(copy)
+    expect(JSON.stringify(getStorage())).toBe(stored)
   })
 })

@@ -6,6 +6,7 @@ describe('public API', () => {
     expect(Object.keys(api).sort()).toEqual([
       'DEFAULT_MAX_QUESTIONS',
       'DEFAULT_MOVES',
+      'DEFAULT_PLAN_MOVES',
       'DEFAULT_SUGGESTIONS',
       'DEFAULT_WHAT_IF_RULES',
       'EN_COPY',
@@ -71,6 +72,7 @@ describe('public API', () => {
       'skipClassQuestion',
       'slotsFromText',
       'suggestMoves',
+      'suggestPlan',
       'suggestSlots',
       'syncImmovabilityToBackend',
       'toShareable',
