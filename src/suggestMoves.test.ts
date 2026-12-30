@@ -111,10 +111,10 @@ describe('suggestMoves', () => {
       hours.map(h => ev(`Review ${h}`, `${String(h).padStart(2, '0')}:00`, `${h + 1}:00`))
     const [six] = suggestMoves(wall([9, 10, 11, 12, 13, 14]), { sameDay: true })
     expect(six).toMatchObject({ from: { startTime: '12:00' }, effect: 'clears' })
-    // Eight in a row: a pause in the middle helps, but long runs stay, and it says so.
+    // Eight in a row: four and four is the best one move can do. Still long, and it says so.
     const [eight] = suggestMoves(wall([9, 10, 11, 12, 13, 14, 15, 16]), { sameDay: true })
     expect(eight).toMatchObject({
-      from: { startTime: '12:00' },
+      from: { startTime: '13:00' },
       to: { startTime: '17:00' },
       effect: 'softens',
     })
