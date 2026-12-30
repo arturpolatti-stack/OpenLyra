@@ -8,7 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ### Added
 - `planWeek(week, { maxChanges?, keep?, kinds?, notBefore?, stepMin?, now? })`: the few changes that settle most of the week's alerts, not only its headline, in the order to make them. Each step holds by itself and creates no alert. An alert that would cost people more than it is worth stays, and `left` says so with the change that was not worth making. On the 56 benchmark weeks with more than one alert, 28 end with none.
-- `decideInvite(week, eventId, { notBefore?, keep?, stepMin?, now? })`: what to answer to an open invite: `accept`, `make_room` (and with which change), `propose` (and which times), `decline` or `your_call`, with the reasons as facts. It answers nothing itself.
+- `decideInvite(week, eventId, { notBefore?, keep?, kinds?, stepMin?, now? })`: what to answer to an open invite: `accept`, `make_room` (and with which change), `propose` (and which times), `decline` or `your_call`, with the reasons as facts. It answers nothing itself.
 - `decide` takes `keep`, ids of events to leave as they are, and `held.why` can be `kept`. `Option.relief` is what other alerts that go away took off the effort.
 - Two more benchmarks, 18 weeks with several alerts (`src/eval/plans.ts`) and 16 invites (`src/eval/invites.ts`).
 

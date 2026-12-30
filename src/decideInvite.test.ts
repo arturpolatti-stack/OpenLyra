@@ -61,6 +61,13 @@ describe('decideInvite', () => {
     expect(decision.times.length).toBeGreaterThan(0) // the other way stays open
   })
 
+  it('makes room only in the ways it is told', () => {
+    const maybe = event('Brand sync', '10:00', '11:00', { selfResponseStatus: 'tentative' })
+    const week = [maybe, invite('10:00', '11:00', { attendees: people(12) })]
+    expect(answer(week)).toMatchObject({ answer: 'make_room', room: { changes: [{ kind: 'decline' }] } })
+    expect(answer(week, { kinds: ['move', 'shorten'] })?.answer).toBe('your_call')
+  })
+
   it('asks for another time before moving a big meeting', () => {
     const own = event('Quarter planning', '10:00', '11:00', { attendees: people(7), isOrganizer: true })
     const decision = answer([own, invite('10:00', '10:30', { attendees: people(2) })])!

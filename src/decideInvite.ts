@@ -57,7 +57,7 @@ export interface InviteDecision {
 
 export type DecideInviteOptions = Pick<
   DecideOptions,
-  'rules' | 'copy' | 'notBefore' | 'now' | 'keep' | 'stepMin'
+  'rules' | 'copy' | 'notBefore' | 'now' | 'keep' | 'stepMin' | 'kinds'
 >
 
 /** From this many other people on, one more or less in the room changes nothing for the meeting. */
@@ -80,7 +80,7 @@ export function decideInvite(
   eventId: string,
   options: DecideInviteOptions = {},
 ): InviteDecision | null {
-  const { notBefore = '', keep = [], stepMin = 30 } = options
+  const { notBefore = '', keep = [], stepMin = 30, kinds = ['move', 'shorten', 'decline'] } = options
   if (!usable(stepMin, notBefore)) return null
   const { pendingEvents, baseline, copy } = prepare(week, options)
   const invite = pendingEvents.find(e => e.id === eventId)
@@ -170,7 +170,7 @@ export function decideInvite(
     )
     const decision = decide(accepted, {
       ...options,
-      kinds: ['move', 'shorten', 'decline'],
+      kinds: kinds.filter(k => k !== 'ask'),
       about: { ruleId: worst.flag.ruleId, date: worst.date },
       keep: [...keep, event.id],
       maxAlternatives: 5,
