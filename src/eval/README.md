@@ -264,6 +264,26 @@ room, propose another time, decline, or leave it to the person. First run: **16/
 the labels, the weeks and the order of the answers come from the same author on the same day, so it shows that
 `decideInvite` does what was meant, not that people would agree.
 
+## What keeps going wrong? (`recurring.ts`)
+
+14 calendars of six weeks, labelled with what somebody who had lived them would say: the weekday, a good first
+answer, and what must not be touched. Four of them must stay silent (a problem that happened once, one that is
+over, an ordinary month, two personal things at once).
+
+| | Right |
+| --- | --- |
+| First run | 8/14 |
+| Now | 14/14 |
+
+The first run is the number to quote. Its six misses had three causes, all fixed: other people were asked for
+what the person could do alone, a daily meeting that clashed on three days gave three answers instead of one, and
+a physiotherapy appointment was read as work that can be moved. That last one was a gap in the vocabulary, not
+in this question: 'Dermatologist', 'Orthodontist' and others had it too. The words added are health professions
+and tests; `physio` was left out because batch 5 contains it.
+
+Repeating every fix on past weeks says what would have happened with the same events. It does not say that
+people would have kept to the new time.
+
 ## Is the stated confidence honest? (`confidence.ts`)
 
 When the classifier answers it also says how sure it is (`high`, or `medium`, which marks an

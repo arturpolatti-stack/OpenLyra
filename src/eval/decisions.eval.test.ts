@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { decideInvite } from '../decideInvite'
 import { decide, type ChangeKind, type Option } from '../decide'
 import { planWeek } from '../planWeek'
+import { recurringProblems } from '../recurring'
 import { analyzeWeek } from '../rulesEngine'
 import { createMemoryStorage, setStorage } from '../storage'
 import type { CalendarEvent, Severity, WeekAnalysis } from '../types'
@@ -10,7 +11,8 @@ import { DECISIONS_5 } from './decisions5'
 import { toEvents } from './evaluateWeeks'
 import { INVITES } from './invites'
 import { PLANS } from './plans'
-import { DATES, WEEKS } from './weeks'
+import { RECURRING, type RecurringCase } from './recurring'
+import { DATES, WEEKS, type Day } from './weeks'
 import { WEEKS_2 } from './weeks2'
 import { WEEKS_3 } from './weeks3'
 
@@ -190,5 +192,48 @@ describe('invite benchmark', () => {
     expect(week.accept).toContain(decision.answer)
     if (decision.answer === 'make_room')
       expect(week.room).toEqual(expect.arrayContaining(decision.room!.changes.map(c => c.title)))
+  })
+})
+
+/** Six weeks in a row, the last one the week the other sets are in. */
+function monthOf(month: RecurringCase): CalendarEvent[] {
+  return Array.from({ length: 6 }, (_, at) => {
+    const lines = Object.fromEntries(
+      (Object.keys(DATES) as Day[]).map(day => [
+        day,
+        [
+          ...(month.every[day] ?? []).filter(
+            line => !Object.entries(month.skipped ?? {}).some(([t, w]) => line.includes(t) && w.includes(at)),
+          ),
+          ...(month.only?.[at]?.[day] ?? []),
+        ],
+      ]),
+    )
+    return eventsOf({ id: `${month.id}-${at}`, days: lines }).map(e => ({
+      ...e,
+      date: new Date(Date.parse(`${e.date}T00:00:00Z`) - (5 - at) * 7 * 86_400_000)
+        .toISOString()
+        .slice(0, 10),
+    }))
+  }).flat()
+}
+
+describe('recurring-problem benchmark', () => {
+  const dayOf = (day: Day) => new Date(`${DATES[day]}T00:00:00Z`).getUTCDay()
+
+  it.each(RECURRING.map(m => [m.id, m] as const))('%s', (_, month) => {
+    const found = recurringProblems(monthOf(month))
+    if (month.expected === 'none') {
+      expect(found).toEqual([])
+      return
+    }
+    const { days, fixes, never = [] } = month.expected
+    const on = found.flatMap(p => [p.weekday, ...p.alsoSettles.map(a => a.weekday)])
+    expect([...new Set(on)].sort()).toEqual(days.map(dayOf).sort())
+    const [first] = found
+    if (fixes.length === 0) expect(first.fix).toBeNull()
+    else expect(fixes).toContain(first.fix && `${first.fix.kind}:${first.fix.series.title}`)
+    for (const { fix, alternatives } of found)
+      for (const f of [fix, ...alternatives]) expect(never).not.toContain(f?.series.title)
   })
 })
