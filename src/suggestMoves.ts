@@ -10,7 +10,7 @@
  * Read-only: it moves nothing and teaches the engine nothing.
  */
 
-import type { CalendarEvent, Insight, WeekAnalysis } from './types'
+import type { CalendarEvent, Insight, RuleId, WeekAnalysis } from './types'
 import { gapBetween, durationMinutes, timedEvents, toMinutes } from './time'
 import { DEPARTURE_KEYWORDS } from './keywords'
 import { hasWholeWord } from './textMatch'
@@ -133,6 +133,9 @@ function isHeadline(change: FlagChange, insight: Insight): boolean {
   return insight.ruleId === 'bad_week_shape' || change.date === insight.affectedDate
 }
 
+/** These only add up the day (events, meeting hours): another time on the same day changes nothing. */
+const ADDED_UP: ReadonlySet<RuleId> = new Set(['fragmentation', 'meeting_saturation'])
+
 interface Try {
   event: CalendarEvent
   to: MoveSuggestion['to']
@@ -217,6 +220,7 @@ export function suggestMoves(week: CalendarEvent[], options: SuggestMovesOptions
   const restless = insight.ruleId === 'insufficient_recovery'
   const runNow = restless ? longestRun(onDay(events, insight.affectedDate)) : 0
   const runAfter = (event: CalendarEvent, to: MoveSuggestion['to']): number | null => {
+    if (to.date === event.date && ADDED_UP.has(insight.ruleId)) return null
     if (!restless) return 0
     const day = onDay(events, insight.affectedDate).filter(e => e.id !== event.id)
     if (to.date === insight.affectedDate) day.push({ ...event, ...to })
