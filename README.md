@@ -89,6 +89,9 @@ sends anything.
   move is tried and the whole week analysed again; only those that clear or soften the
   headline, raise nothing else and keep the person's rules come back. An empty list means
   no single move helps, and the host should say so. It never moves anything.
+- `suggestPlan(week, { notBefore })`: the fewest changes that fix the headline. One move when one
+  clears it; otherwise two that clear it together (`maxMoves: 3` allows a third); otherwise the
+  one that helps. Every step is safe on its own, so stopping halfway leaves the week no worse.
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for
