@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 
 ## [Unreleased]
 
+### Added
+- `suggestMoves(week, { sameDay?, notBefore?, stepMin?, max? })`: which one change would fix the week's headline? It tries the events behind the headline at every time they could go and analyses the week again for each. Only a move that clears or softens the headline, creates no other alert, overlaps nothing and keeps the person's rules is returned, best first (clears before softens, same day, fewer other people, smallest shift). It leaves alone other people's invites, fixed meetings, personal commitments and departures (a flight, a train), and keeps 30 minutes between different addresses. `[]` means no single move helps. Pass `notBefore` (the current local time) so nothing moves into the past. Read-only. On the 56 benchmark weeks with something to say, a move on the same day clears the headline in 26; any working day clears 30 and softens 8 (`src/eval/moves.eval.test.ts`).
+
+### Fixed
+- `whatIf` and `compareSlots`: a week-level alert is no longer reported as new and cleared at once when the slot adds an earlier day to the week.
+
 ### Changed
 - `impossible_transition` now covers personal commitments (the dentist, the school run) when both events have an address and there are less than 15 minutes between them. It used to skip them, so a meeting across town that ended when the dentist began raised nothing. Meals, workouts and events without an address stay out, and personal commitments never raise the milder warning. The fix keeps the personal commitment and names the other event as the one to move (`copy.structural.keepPersonal`, required in a custom catalog). **Hosts that suggest moving an affected event themselves should not pick the personal one; the new export `isPersonalCommitment(event)` says which one that is.** The rule still compares addresses as text and does not estimate travel time.
 

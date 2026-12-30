@@ -85,6 +85,10 @@ sends anything.
   empty list is a valid answer. Pass the week merged from every calendar the
   person uses, so a commitment in another calendar is respected. It proposes; it
   never books.
+- `suggestMoves(week, { notBefore })`: the one change that fixes the week's headline. Each
+  move is tried and the whole week analysed again; only those that clear or soften the
+  headline, raise nothing else and keep the person's rules come back. An empty list means
+  no single move helps, and the host should say so. It never moves anything.
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for

@@ -14,6 +14,7 @@
  */
 
 const cache = new Map<string, RegExp>()
+const wholeCache = new Map<string, RegExp>()
 
 /** Strips combining marks: "reunião" → "reuniao". */
 export const foldAccents = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '')
@@ -34,6 +35,15 @@ function wordStart(keyword: string): RegExp {
   return re
 }
 
+function wholeWord(word: string): RegExp {
+  let re = wholeCache.get(word)
+  if (!re) {
+    re = new RegExp(`${START}${escapeRegExp(foldAccents(word))}${END}`, 'u')
+    wholeCache.set(word, re)
+  }
+  return re
+}
+
 /** First keyword of the list (in list order) found at a word start, or null. */
 export function findKeyword(text: string, keywords: readonly string[]): string | null {
   const folded = foldAccents(text)
@@ -47,5 +57,5 @@ export function hasKeyword(text: string, keywords: readonly string[]): boolean {
 /** True when `word` appears as a complete word (not just a prefix of one). */
 export function hasWholeWord(text: string, words: readonly string[]): boolean {
   const folded = foldAccents(text)
-  return words.some(w => new RegExp(`${START}${escapeRegExp(foldAccents(w))}${END}`, 'u').test(folded))
+  return words.some(w => wholeWord(w).test(folded))
 }

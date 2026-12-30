@@ -5,6 +5,7 @@ describe('public API', () => {
   it('exposes exactly the supported runtime surface', () => {
     expect(Object.keys(api).sort()).toEqual([
       'DEFAULT_MAX_QUESTIONS',
+      'DEFAULT_MOVES',
       'DEFAULT_SUGGESTIONS',
       'DEFAULT_WHAT_IF_RULES',
       'EN_COPY',
@@ -69,6 +70,7 @@ describe('public API', () => {
       'setStorage',
       'skipClassQuestion',
       'slotsFromText',
+      'suggestMoves',
       'suggestSlots',
       'syncImmovabilityToBackend',
       'toShareable',

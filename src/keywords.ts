@@ -643,6 +643,28 @@ export const HARDCODED_IMMOVABLE_PATTERNS: string[] = [
   'revisao de desempenho',
 ]
 
+/** Journeys that leave at a set time (compared as whole words: "Training" is not a train). Never suggested as the event to move. */
+export const DEPARTURE_KEYWORDS: string[] = [
+  'flight',
+  'boarding',
+  'airport',
+  'train',
+  'voo',
+  'embarque',
+  'aeroporto',
+  'trem',
+  'comboio',
+  'vuelo',
+  'aeropuerto',
+  'tren',
+  'flug',
+  'flughafen',
+  'zug',
+  'volo',
+  'treno',
+  'aéroport',
+]
+
 // ─── Suggestions ───────────────────────────────────────────────────────────
 
 /** Titles too generic to tell Lyra anything (compared whole, lowercased). */
