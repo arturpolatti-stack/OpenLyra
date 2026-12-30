@@ -393,7 +393,7 @@ export const DECISIONS_4: readonly DecisionCase[] = [
 
 const LINE = /^(\d{2}:\d{2})-(\d{2}:\d{2}) (.+?)(?: \((\d+)\))?((?: \[\w+\])*)(?: \{(.+)\})?$/
 
-export function eventsOf(week: DecisionCase): CalendarEvent[] {
+export function eventsOf(week: Pick<DecisionCase, 'id' | 'days'>): CalendarEvent[] {
   return (Object.entries(week.days) as Array<[Day, readonly string[]]>).flatMap(([day, lines]) =>
     lines.map((line, i): CalendarEvent => {
       const m = LINE.exec(line)
@@ -410,7 +410,7 @@ export function eventsOf(week: DecisionCase): CalendarEvent[] {
         attendees: Array.from({ length: Number(people ?? 0) }, (_, n) => `p${n}@example.com`),
         isOrganizer: has('mine'),
         isOptional: has('optional'),
-        selfResponseStatus: has('maybe') ? 'tentative' : 'accepted',
+        selfResponseStatus: has('invite') ? 'needsAction' : has('maybe') ? 'tentative' : 'accepted',
       }
     }),
   )

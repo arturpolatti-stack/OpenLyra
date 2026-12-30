@@ -106,6 +106,16 @@ export {
   type Decision as WeekDecision,
   type Reason as DecisionReason,
 } from './decide'
+// "What would put this week right?": all of its alerts together, in as few changes as are worth making
+export { planWeek, type LeftAlert, type PlanWeekOptions, type WeekPlan, type WeekPlanStep } from './planWeek'
+// "What should I answer?": an invite nobody has answered yet, weighed against the week
+export {
+  decideInvite,
+  type DecideInviteOptions,
+  type InviteAnswer,
+  type InviteDecision,
+  type InviteReason,
+} from './decideInvite'
 export {
   recordChangeAnswer,
   getChangeAnswers,

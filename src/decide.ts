@@ -109,6 +109,8 @@ export interface Option {
   remainingFlags: FlagChange[]
   /** What it asks of people, in points. Only good for comparing options of one decision. */
   effort: number
+  /** What was taken off `effort` because other alerts go away too. */
+  relief: number
   reasons: Reason[]
 }
 
@@ -116,8 +118,8 @@ export interface Option {
 export interface Held {
   eventId: string
   title: string
-  /** `not_enough`: it could change, but that alone would not solve it. `theirs`: somebody else runs it. `refused`: the person said no to changing it, or undid it. */
-  why: 'fixed' | 'personal' | 'started' | 'theirs' | 'no_room' | 'not_enough' | 'refused'
+  /** `not_enough`: it could change, but that alone would not solve it. `theirs`: somebody else runs it. `refused`: the person said no to changing it, or undid it. `kept`: the caller asked for it to stay (`keep`). */
+  why: 'fixed' | 'personal' | 'started' | 'theirs' | 'no_room' | 'not_enough' | 'refused' | 'kept'
 }
 
 export interface Decision {
@@ -136,6 +138,8 @@ export interface DecideOptions extends WhatIfOptions {
   notBefore?: string
   /** What may be proposed. Default: everything. A host that cannot answer invites leaves out `decline`. */
   kinds?: readonly ChangeKind[]
+  /** Ids of events to leave exactly as they are. */
+  keep?: readonly string[]
   /** At most this many changes in one option (1 or 2, default 2). */
   maxChanges?: number
   /** At most this many options besides the best (0 to 5, default 2). */
@@ -342,6 +346,18 @@ function moveEffort(event: CalendarEvent, to: ChangeSlot, day: CalendarEvent[], 
 const solvedPoints = (c: FlagChange): number =>
   c.flag.severity === 'critical' ? EFFORT.criticalSolved : EFFORT.warningSolved
 
+/**
+ * Whether these changes are what settled an alert. A rule can fall silent for the wrong reason: one more
+ * meeting may leave a gap that reads as a pause, and an emptier afternoon hides a late evening. Only taking
+ * something off the day counts, and for a late evening only touching the evening.
+ */
+export function settledBy({ flag, date }: FlagChange, changes: readonly Change[]): boolean {
+  if (flag.ruleId === 'bad_week_shape') return true
+  return flag.ruleId === 'late_day_spill'
+    ? changes.some(c => flag.eventIds.includes(c.eventId))
+    : changes.some(c => c.from.date === date)
+}
+
 const usesPlace = (kind: ChangeKind): boolean => kind === 'move' || kind === 'ask'
 
 const EFFECT_ORDER = { clears: 0, softens: 1, eases: 2 } as const
@@ -357,6 +373,7 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
     maxChanges = 2,
     maxAlternatives = 2,
     kinds = ['move', 'shorten', 'decline', 'ask'],
+    keep = [],
   } = options
   if (!usable(step, notBefore) || !intIn(maxChanges, 1, 2) || !intIn(maxAlternatives, 0, 5)) return null
 
@@ -376,7 +393,7 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
   const measureNow = measureOf(about, alert.flag, events, baseline)
   const causes = behind(baseline, about)
   const able = causes
-    .filter(e => `${e.date}T${e.startTime}` >= notBefore)
+    .filter(e => `${e.date}T${e.startTime}` >= notBefore && !keep.includes(e.id))
     .map(event => ({ event, can: abilities(event, about, immovable).filter(k => kinds.includes(k)) }))
     .filter(({ can }) => can.length > 0)
 
@@ -486,9 +503,12 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
 
   function toOption(made: Attempt[], list: CalendarEvent[], then: WeekAnalysis, effect: Effect): Option {
     const { clearedFlags } = diffFlags(baseline, then)
-    const extra = clearedFlags.filter(c => !isHeadline(c, about))
-    const relief = extra.reduce((n, c) => n + solvedPoints(c), 0)
     const changes = made.map(a => a.change)
+    const extra = clearedFlags.filter(c => !isHeadline(c, about) && settledBy(c, changes))
+    const relief = Math.min(
+      extra.reduce((n, c) => n + solvedPoints(c), 0),
+      MAX_RELIEF,
+    )
     const measure = measured(list, then)
     const goesTo = changes.filter(c => c.to && usesPlace(c.kind))
     const reasons: Reason[] = []
@@ -510,10 +530,8 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
         then,
         new Set(changes.flatMap(c => [c.from.date, c.to?.date ?? c.from.date])),
       ),
-      effort:
-        made.reduce((n, a) => n + a.effort, 0) +
-        EFFORT.secondChange * (made.length - 1) -
-        Math.min(relief, MAX_RELIEF),
+      effort: made.reduce((n, a) => n + a.effort, 0) + EFFORT.secondChange * (made.length - 1) - relief,
+      relief,
       reasons,
     }
   }
@@ -644,11 +662,13 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
             .map(e => ({
               eventId: e.id,
               title: e.title,
-              why: refused.has(e.id)
-                ? 'refused'
-                : fitted.has(e.id)
-                  ? 'not_enough'
-                  : whyHeld(e, immovable, notBefore),
+              why: keep.includes(e.id)
+                ? 'kept'
+                : refused.has(e.id)
+                  ? 'refused'
+                  : fitted.has(e.id)
+                    ? 'not_enough'
+                    : whyHeld(e, immovable, notBefore),
             })),
   }
 }
