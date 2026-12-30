@@ -8,6 +8,7 @@ export { analyzeWeek, analyzeWeekAsync, type AnalyzeOptions } from './rulesEngin
 export type * from './types'
 
 // Wording (i18n)
+export { flagHeadline } from './insights'
 export { EN_COPY, PT_BR_COPY, type Copy, type FlagCopy } from './copy'
 
 // Storage the engine learns into

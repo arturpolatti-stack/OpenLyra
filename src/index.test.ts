@@ -42,6 +42,7 @@ describe('public API', () => {
       'exceptionFor',
       'exportLearnedState',
       'exportRulesFile',
+      'flagHeadline',
       'focusWindow',
       'forgetDecision',
       'getChangeAnswers',

@@ -225,6 +225,7 @@ export const EN_COPY: Copy = {
 
   headlines: {
     overcommitment: day => `${day} is carrying too much.`,
+    double_booking: day => `${day} has two things at the same time.`,
     fragmentation: day => `${day} is cut into too many pieces.`,
     insufficient_recovery: day => `${day} has no room to breathe.`,
     impossible_transition: day => `${day} leaves too little time between two events.`,
@@ -239,6 +240,7 @@ export const EN_COPY: Copy = {
 
   fixes: {
     overcommitment: 'Move one event that can wait to next week, or drop it.',
+    double_booking: 'Move one of them, or say you can’t be there.',
     fragmentation: 'Group the smaller events into one 30-min block, or move some to another day.',
     insufficient_recovery: 'Block a 45-min break in the middle of the day before something fills it.',
     impossible_transition: 'Add 30 min of travel buffer or move the second event.',

@@ -5,11 +5,16 @@
  */
 
 import type { CalendarEvent, Flag, Insight } from './types'
-import type { Copy } from './copy'
+import { EN_COPY, type Copy } from './copy'
 import type { ImmovabilityAssessment } from './meetingImmovability'
 import { isPersonalCommitment } from './eventPredicates'
 
 export type AssessImmovability = (event: CalendarEvent) => ImmovabilityAssessment
+
+/** What to call an alert in one line. Two things at once is said as that, not as “too much”. */
+export function flagHeadline(flag: Pick<Flag, 'ruleId' | 'kind'>, day: string, copy: Copy = EN_COPY): string {
+  return copy.headlines[flag.kind ?? flag.ruleId]?.(day) ?? copy.unknownRule.headline(day)
+}
 
 function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
   const day = copy.dayLabel(date)
@@ -17,10 +22,10 @@ function buildInsight(flag: Flag, date: string, copy: Copy): Insight {
     ruleId: flag.ruleId,
     severity: flag.severity,
     confidence: flag.confidence,
-    headline: copy.headlines[flag.ruleId]?.(day) ?? copy.unknownRule.headline(day),
+    headline: flagHeadline(flag, day, copy),
     body: flag.detail,
     evidence: flag.evidence,
-    fix: copy.fixes[flag.ruleId] ?? copy.unknownRule.fix,
+    fix: copy.fixes[flag.kind ?? flag.ruleId] ?? copy.unknownRule.fix,
     affectedDate: date,
     affectedEventIds: flag.eventIds,
   }

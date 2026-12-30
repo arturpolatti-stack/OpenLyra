@@ -13,6 +13,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follo
 - Two more benchmarks, 18 weeks with several alerts (`src/eval/plans.ts`) and 16 invites (`src/eval/invites.ts`).
 
 ### Fixed
+- Two events at the same time are named as that in the headline and the fix, not as a day that is “carrying too much”. `flagHeadline(flag, day, copy?)` gives the same line for any alert. A custom `Copy` needs a `double_booking` headline and fix.
 - `decide` gave an option credit for alerts it did not settle: one more meeting on a day could leave a gap that reads as a pause, and an emptier afternoon hides a late evening.
 
 ### Added
