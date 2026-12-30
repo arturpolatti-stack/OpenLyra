@@ -199,7 +199,7 @@ week analysed again. None may create an alert.
 | Allowed moves | Clears the headline | Softens it | No single move helps |
 | --- | --- | --- | --- |
 | Same day | 26 | 1 | 29 |
-| Any working day of the week | 30 | 8 | 18 |
+| Any working day of the week | 29 | 9 | 18 |
 
 "Clears" means by the engine's own rules. It does not show that a person would agree to the
 move, and these are the same hand-written weeks the rules were tuned on. Weeks where nothing

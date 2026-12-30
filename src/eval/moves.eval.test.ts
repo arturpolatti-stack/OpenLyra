@@ -48,7 +48,7 @@ beforeEach(() => setStorage(createMemoryStorage()))
 
 describe.each([
   { name: 'on the same day', sameDay: true, clears: 26, softens: 1 },
-  { name: 'on any working day', sameDay: false, clears: 30, softens: 8 },
+  { name: 'on any working day', sameDay: false, clears: 29, softens: 9 },
 ])('suggested moves $name', ({ sameDay, clears, softens }) => {
   const results = spoken.map(w => ({ ...w, moves: suggestMoves(w.events, { sameDay }) }))
 
@@ -61,7 +61,8 @@ describe.each([
         const was = headlineLevel(before, before)
         const now = headlineLevel(before, after)
         if (move.effect === 'clears') expect(now, id).toBe(0)
-        else expect(now, id).toBeGreaterThan(0)
+        // The recovery rule can be satisfied while a long run of work stays: that only counts as softer.
+        else if (before.insight.ruleId !== 'insufficient_recovery') expect(now, id).toBeGreaterThan(0)
         expect(now, id).toBeLessThan(was)
 
         const known = alerts(before)

@@ -106,6 +106,21 @@ describe('suggestMoves', () => {
     expect(suggestMoves(clash(), { notBefore: `${MON}T10:15` })).toEqual([])
   })
 
+  it('breaks up a day without a pause instead of satisfying the rule at its edge', () => {
+    const wall = (hours: number[]) =>
+      hours.map(h => ev(`Review ${h}`, `${String(h).padStart(2, '0')}:00`, `${h + 1}:00`))
+    const [six] = suggestMoves(wall([9, 10, 11, 12, 13, 14]), { sameDay: true })
+    expect(six).toMatchObject({ from: { startTime: '12:00' }, effect: 'clears' })
+    // Eight in a row: a pause in the middle helps, but long runs stay, and it says so.
+    const [eight] = suggestMoves(wall([9, 10, 11, 12, 13, 14, 15, 16]), { sameDay: true })
+    expect(eight).toMatchObject({
+      from: { startTime: '12:00' },
+      to: { startTime: '17:00' },
+      effect: 'softens',
+    })
+    expect(eight.remainingFlags.map(f => f.flag.ruleId)).toContain('meeting_saturation')
+  })
+
   it('leaves half an hour to travel between two addresses', () => {
     const week = [
       ev('Client visit', '09:00', '10:00', { location: 'Rua Augusta 10' }),
