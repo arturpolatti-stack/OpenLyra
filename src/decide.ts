@@ -159,6 +159,8 @@ export const EFFORT = {
   personShorter: 2,
   external: 2,
   otherDay: 6,
+  /** Other people hear of the new time less than a day before it. */
+  shortNotice: 8,
   eachDayFurther: 1,
   hourOfShift: 0.5,
   beforeNine: 2,
@@ -307,7 +309,11 @@ const workOn = (day: CalendarEvent[]): number =>
     .reduce((sum, e) => sum + durationMinutes(e), 0)
 
 /** What a new time asks of the event's people, given the rest of that day. */
-function moveEffort(event: CalendarEvent, to: ChangeSlot, day: CalendarEvent[]): number {
+function moveEffort(event: CalendarEvent, to: ChangeSlot, day: CalendarEvent[], notBefore: string): number {
+  const isSoon =
+    notBefore !== '' &&
+    othersIn(event) > 0 &&
+    Date.parse(`${to.date}T${to.startTime}Z`) - Date.parse(`${notBefore.slice(0, 16)}Z`) < DAY_MS
   const start = toMinutes(to.startTime)
   const end = toMinutes(to.endTime)
   const days = Math.abs(Date.parse(to.date) - Date.parse(event.date)) / DAY_MS
@@ -323,6 +329,7 @@ function moveEffort(event: CalendarEvent, to: ChangeSlot, day: CalendarEvent[]):
     EFFORT.person * people(event) +
     EFFORT.external * externals(event) +
     (days > 0 ? EFFORT.otherDay + EFFORT.eachDayFurther * (days - 1) : 0) +
+    (isSoon ? EFFORT.shortNotice : 0) +
     EFFORT.hourOfShift * hours * (days > 0 ? 0.5 : 1) +
     (start < 9 * 60 ? EFFORT.beforeNine : 0) +
     (end > 18 * 60 ? EFFORT.afterSix : 0) +
@@ -416,7 +423,7 @@ export function decide(week: CalendarEvent[], options: DecideOptions = {}): Deci
         for (let at = toMinutes(rules.dayStart); at + length <= toMinutes(rules.dayEnd); at += step) {
           if ((date === event.date && at === start) || `${date}T${clock(at)}` < notBefore) continue
           const to = { date, startTime: clock(at), endTime: clock(at + length) }
-          add(goes, extra + moveEffort(event, to, day), to)
+          add(goes, extra + moveEffort(event, to, day, notBefore), to)
         }
       }
     }

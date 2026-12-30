@@ -94,6 +94,17 @@ describe('decide', () => {
     expect(held.map(h => h.why)).toEqual(['started', 'started'])
   })
 
+  it('does not call people to a meeting two hours from now when tomorrow would do', () => {
+    // Wednesday’s full day, read on Monday morning.
+    const day = wall().map(e => ({ ...e, date: '2026-06-03' }))
+    const first = (extra: Partial<CalendarEvent>) =>
+      decide(
+        day.map(e => (e.title === 'One' ? { ...e, ...extra } : e)),
+        { notBefore: '2026-06-01T07:30' },
+      )!.best!.changes[0].to!.date
+    expect(first({})).toBe('2026-06-02')
+  })
+
   it('looks after a day that is not the headline', () => {
     const late = [event('Release call', '20:30', '22:00', { date: '2026-06-04' })]
     const week = [...wall(), event('Five', '18:00', '19:00'), ...late]
