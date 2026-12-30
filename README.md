@@ -92,6 +92,11 @@ sends anything.
 - `suggestPlan(week, { notBefore })`: the fewest changes that fix the headline. One move when one
   clears it; otherwise two that clear it together (`maxMoves: 3` allows a third); otherwise the
   one that helps. Every step is safe on its own, so stopping halfway leaves the week no worse.
+- `decide(week, { notBefore })`: the full decision. Move, shorten, decline or ask for another time,
+  whichever fixes the alert at the least cost to the person and to others, with alternatives, the
+  number before and after ("9 h of meetings become 7 h") and, when nothing helps, why each event
+  has to stay. `recordChangeAnswer` tells it what the person accepted, refused or undid, and later
+  choices follow. It proposes; it never changes the calendar.
 - `toShareable(compareSlots(...))`: the version that is safe to tell an outside
   assistant (`free`, `costs` or `blocked` and the minutes of focus lost; no titles).
 - `classQuestions` and `classQuestionsAsync`: "What kind of event is this?" for

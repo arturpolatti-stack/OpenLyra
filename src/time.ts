@@ -2,6 +2,7 @@
  * Time and formatting helpers shared by the rules.
  */
 
+import { memo } from './memo'
 import type { CalendarEvent } from './types'
 import { THRESHOLDS } from './thresholds'
 
@@ -14,12 +15,18 @@ export function durationMinutes(event: CalendarEvent): number {
   return Math.max(0, toMinutes(event.endTime) - toMinutes(event.startTime))
 }
 
+/** By "locale date": formatting a date is slow, and an analysis names the same few days over and over. */
+const weekdayIn = memo(key => {
+  const [locale, date] = key.split(' ')
+  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+})
+
 /**
  * Weekday name of a calendar date (`YYYY-MM-DD`). Computed in UTC so the
  * result never depends on the device's time zone or DST rules.
  */
 export function weekdayName(date: string, locale: string): string {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString(locale, { weekday: 'long', timeZone: 'UTC' })
+  return weekdayIn(`${locale} ${date}`)
 }
 
 export function formatDuration(minutes: number): string {

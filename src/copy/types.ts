@@ -44,6 +44,7 @@ export interface FlagCopy {
     }
   }
   insufficientRecovery: {
+    longRun: (p: { day: string; from: string; to: string; run: string }) => string
     criticalTitle: string
     warningTitle: string
     critical(p: { day: string; gapMin: number }): string
@@ -52,6 +53,8 @@ export interface FlagCopy {
       longestGap(min: number): string
       criticalThreshold(limitMin: number): string
       warningThreshold(limitMin: number): string
+      longestRun: (run: string) => string
+      runThreshold: (limit: string) => string
       tailExcluded: string
     }
   }

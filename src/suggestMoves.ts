@@ -60,27 +60,28 @@ export interface MoveSuggestion {
   others: number
 }
 
-const NOT_BEFORE_RE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/
-const DAY_MS = 86_400_000
+export const NOT_BEFORE_RE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/
+export const DAY_MS = 86_400_000
 
-const clock = (min: number): string =>
+export const clock = (min: number): string =>
   `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
-const intIn = (v: number, min: number, max: number): boolean => Number.isInteger(v) && v >= min && v <= max
+export const intIn = (v: number, min: number, max: number): boolean =>
+  Number.isInteger(v) && v >= min && v <= max
 
 /** Monday to Sunday of the week `date` is in. */
-function weekOf(date: string): string[] {
+export function weekOf(date: string): string[] {
   const at = Date.parse(`${date}T00:00:00Z`)
   const monday = at - ((new Date(at).getUTCDay() + 6) % 7) * DAY_MS
   return Array.from({ length: 7 }, (_, i) => new Date(monday + i * DAY_MS).toISOString().slice(0, 10))
 }
 
-const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay()
+export const weekday = (date: string): number => new Date(`${date}T00:00:00Z`).getUTCDay()
 
-const othersIn = (e: CalendarEvent): number => Math.max(0, e.attendees.length - 1)
+export const othersIn = (e: CalendarEvent): number => Math.max(0, e.attendees.length - 1)
 
 /** The person can move it: their own work, not somebody else's invite, a fixed meeting, a flight or half of a night. */
-function canMove(e: CalendarEvent, immovable: ReadonlySet<string>): boolean {
+export function canMove(e: CalendarEvent, immovable: ReadonlySet<string>): boolean {
   return (
     isWorkEvent(e) &&
     !isPersonalCommitment(e) &&
@@ -112,10 +113,11 @@ function rushed(moved: CalendarEvent, day: CalendarEvent[]): boolean {
   })
 }
 
-const { criticalGapMin: PAUSE_MIN, longStretchMin: LONG_RUN_MIN } = THRESHOLDS.recovery
+const { criticalGapMin: PAUSE_MIN } = THRESHOLDS.recovery
+export const LONG_RUN_MIN = THRESHOLDS.recovery.longStretchMin
 
 /** The longest the day goes on without a pause, in minutes from the first start to the last end. */
-function longestRun(day: CalendarEvent[]): number {
+export function longestRun(day: CalendarEvent[]): number {
   let longest = 0
   let start = 0
   let end = -Infinity
@@ -128,13 +130,13 @@ function longestRun(day: CalendarEvent[]): number {
 }
 
 /** The headline as it stands in a flag list: same rule, and same day unless it is about the week. */
-function isHeadline(change: FlagChange, insight: Insight): boolean {
+export function isHeadline(change: FlagChange, insight: Pick<Insight, 'ruleId' | 'affectedDate'>): boolean {
   if (change.flag.ruleId !== insight.ruleId) return false
   return insight.ruleId === 'bad_week_shape' || change.date === insight.affectedDate
 }
 
 /** These only add up the day (events, meeting hours): another time on the same day changes nothing. */
-const ADDED_UP: ReadonlySet<RuleId> = new Set(['fragmentation', 'meeting_saturation'])
+export const ADDED_UP: ReadonlySet<RuleId> = new Set(['fragmentation', 'meeting_saturation'])
 
 interface Try {
   event: CalendarEvent
@@ -188,15 +190,16 @@ const sameChoice = (a: MoveSuggestion, b: MoveSuggestion): boolean =>
   toMinutes(a.to.startTime) < toMinutes(b.to.endTime) &&
   toMinutes(b.to.startTime) < toMinutes(a.to.endTime)
 
-interface Checks {
+export interface Checks {
   rules: WhatIfRules
   pendingEvents: CalendarEvent[]
 }
 
-const onDay = (list: CalendarEvent[], date: string): CalendarEvent[] => list.filter(e => e.date === date)
+export const onDay = (list: CalendarEvent[], date: string): CalendarEvent[] =>
+  list.filter(e => e.date === date)
 
 /** The week with the move made, or null when it overlaps something, cuts travel close or breaks one of the person's rules. */
-function fits(
+export function fits(
   event: CalendarEvent,
   to: MoveSuggestion['to'],
   events: CalendarEvent[],
@@ -213,26 +216,45 @@ function fits(
   return measured.results.some(r => r.caused) ? null : after
 }
 
-/** The events behind the headline that the person could move. */
-function movable(baseline: WeekAnalysis, notBefore: string): CalendarEvent[] {
-  const { insight } = baseline
-  const immovable = new Set(baseline.immovableIds)
+/** The events behind an alert: those the week-shape or the late-evening rule names, or those of the week's heavy days; otherwise the day's. */
+export function behind(
+  baseline: WeekAnalysis,
+  about: Pick<Insight, 'ruleId' | 'affectedDate'>,
+): CalendarEvent[] {
+  const aboutTheWeek = about.ruleId === 'bad_week_shape'
+  // Clearing the afternoon would hide a late evening, not end it: that alert is only about the evening.
+  const flags = aboutTheWeek
+    ? baseline.flags
+    : about.ruleId === 'late_day_spill'
+      ? (baseline.days.find(d => d.date === about.affectedDate)?.flags ?? []).filter(
+          f => f.ruleId === about.ruleId,
+        )
+      : []
+  const named = new Set(flags.flatMap(f => f.eventIds))
   return baseline.days
     .filter(d =>
-      insight.ruleId === 'bad_week_shape' ? d.flags.length > 0 || d.isHeavy : d.date === insight.affectedDate,
+      aboutTheWeek ? named.size > 0 || d.isHeavy || d.flags.length > 0 : d.date === about.affectedDate,
     )
     .flatMap(d => timedEvents(d.events))
-    .filter(e => canMove(e, immovable) && `${e.date}T${e.startTime}` >= notBefore)
+    .filter(e => named.size === 0 || named.has(e.id))
 }
 
-const usable = (step: number, notBefore: string): boolean =>
+/** The events behind the headline that the person could move. */
+function movable(baseline: WeekAnalysis, notBefore: string): CalendarEvent[] {
+  const immovable = new Set(baseline.immovableIds)
+  return behind(baseline, baseline.insight).filter(
+    e => canMove(e, immovable) && `${e.date}T${e.startTime}` >= notBefore,
+  )
+}
+
+export const usable = (step: number, notBefore: string): boolean =>
   intIn(step, 5, 120) && (!notBefore || NOT_BEFORE_RE.test(notBefore))
 
 /** What is left on the days a change touches, or about the week. */
-const remainingOn = (then: WeekAnalysis, touched: ReadonlySet<string>): FlagChange[] =>
+export const remainingOn = (then: WeekAnalysis, touched: ReadonlySet<string>): FlagChange[] =>
   [...surfaced(then).values()].filter(c => touched.has(c.date) || c.flag.ruleId === 'bad_week_shape')
 
-const slotOf = ({ date, startTime, endTime }: CalendarEvent): MoveSuggestion['to'] => ({
+export const slotOf = ({ date, startTime, endTime }: CalendarEvent): MoveSuggestion['to'] => ({
   date,
   startTime,
   endTime,
@@ -339,7 +361,7 @@ const PLACES_PER_STEP = 2
 const PLAN_BUDGET = 200
 
 /** Every group of `size` events, those that involve fewer other people first, then the least meeting time. */
-function groups(events: CalendarEvent[], size: number): CalendarEvent[][] {
+export function groups(events: CalendarEvent[], size: number): CalendarEvent[][] {
   const pick = (from: number, left: number): CalendarEvent[][] =>
     left === 0
       ? [[]]

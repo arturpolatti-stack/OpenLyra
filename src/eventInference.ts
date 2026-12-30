@@ -7,7 +7,12 @@
  */
 
 import type { CalendarEvent, EventClass, EventNature, InferenceConfidence } from './types'
-import { INFERENCE_KEYWORDS as KW, LOCATION_KEYWORDS, VIDEO_LINK_PATTERN } from './keywords'
+import {
+  INFERENCE_KEYWORDS as KW,
+  LOCATION_KEYWORDS,
+  LOOSE_SOCIAL_KEYWORDS,
+  VIDEO_LINK_PATTERN,
+} from './keywords'
 import { findKeyword } from './textMatch'
 import { loadCorrections, saveCorrection, correctionTitleKey } from './corrections'
 import { loadLearnedWords, learnedClassFor, OVERRULE_SUPPORT, type LearnedWords } from './learnedWords'
@@ -57,6 +62,22 @@ const evidenceFirst = (signals: string[]): string[] => [
   ...signals.filter(sig => /^(title|calendar|context):/.test(sig)),
   ...signals.filter(sig => !/^(title|calendar|context):/.test(sig)),
 ]
+
+/** "Catch-up with Rui" at 3pm on a Tuesday is a meeting; on a Saturday, or at a café, it is not. */
+function isWorkCatchUp(event: CalendarEvent, socialWord: string): boolean {
+  const { highStakesDayStartHour: from, highStakesDayEndHour: to } = THRESHOLDS.inference
+  const hour = startHour(event)
+  const weekday = new Date(`${event.date}T00:00:00Z`).getUTCDay()
+  return (
+    LOOSE_SOCIAL_KEYWORDS.includes(socialWord) &&
+    (event.attendees?.length ?? 0) >= 2 &&
+    weekday >= 1 &&
+    weekday <= 5 &&
+    hour >= from &&
+    hour <= to &&
+    locationClass(event)?.cls !== 'social'
+  )
+}
 
 /** The class a place names (an airport, a gym, a clinic), when its words say one. */
 function locationClass(event: CalendarEvent): { cls: EventClass; word: string } | null {
@@ -114,7 +135,9 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   if (hour >= 8 && hour <= 12) add('deep-work', 1, 'time:morning')
 
   // ── COLLABORATIVE ──────────────────────────────────────────────────────────
-  const colKw = matchKw(t, 'collaborative')
+  const socialWord = matchKw(t, 'social')
+  const looseCatchUp = socialWord !== null && isWorkCatchUp(event, socialWord)
+  const colKw = matchKw(t, 'collaborative') ?? (looseCatchUp ? socialWord : null)
   if (colKw) add('collaborative', 2, `title:${colKw}`)
   if (attendees >= 2) add('collaborative', 3, `attendees:${attendees}`)
   else if (attendees === 1) add('collaborative', 1, `attendees:${attendees}`)
@@ -127,7 +150,7 @@ function scoreAllClasses(event: CalendarEvent): Record<EventClass, ClassScore> {
   else if (dur <= 30) add('administrative', 1, 'duration:short')
 
   // ── SOCIAL ─────────────────────────────────────────────────────────────────
-  const socKw = matchKw(t, 'social')
+  const socKw = looseCatchUp ? null : socialWord
   if (socKw) add('social', 3, `title:${socKw}`)
   if (socKw && hour >= 12 && hour <= 14) add('social', 1, 'time:lunch')
   if (socKw && hour >= 18) add('social', 1, 'time:evening')

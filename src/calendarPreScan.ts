@@ -12,6 +12,7 @@
 // tinyld: lightweight statistical language detector used as a fallback when
 // keyword matching finds nothing. Imported statically so detection works from
 // the very first call.
+import { memo } from './memo'
 import { detect as tinyldDetect } from 'tinyld'
 
 import type { CalendarEvent, EventPreScan, Language, WeekPreScan } from './types'
@@ -24,7 +25,7 @@ export type { EventPreScan, Language, WeekPreScan }
 
 const SUPPORTED_LANGUAGES = new Set<Language>(['en', 'pt', 'es', 'fr', 'de', 'it'])
 
-function detectLanguages(title: string): Language[] {
+const detectLanguages = memo((title: string): Language[] => {
   const lower = title.toLowerCase()
   const found: Language[] = []
 
@@ -43,15 +44,15 @@ function detectLanguages(title: string): Language[] {
   }
 
   return ['unknown']
-}
+})
 
-function normalizeTitle(title: string): string {
+const normalizeTitle = memo((title: string): string => {
   let result = title
   for (const [pattern, replacement] of NORMALIZE_MAP) {
     result = result.replace(pattern, replacement)
   }
   return result
-}
+})
 
 // ─── Entry points ─────────────────────────────────────────────────────────────
 
@@ -131,5 +132,8 @@ export async function preScanWeekAsync(
   }
 
   // Fallback: regex-based normalization
-  return buildWeekPreScan(events, titles.map(normalizeTitle))
+  return buildWeekPreScan(
+    events,
+    titles.map(t => normalizeTitle(t)),
+  )
 }

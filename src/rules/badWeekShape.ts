@@ -2,7 +2,7 @@ import type { CalendarEvent, Flag, DayAnalysis } from '../types'
 import type { RuleContext } from './context'
 import { makeFlag } from '../flags'
 import { durationMinutes, formatDuration, timedEvents, toMinutes } from '../time'
-import { isWorkEvent } from '../eventPredicates'
+import { isEvidencedWork } from '../eventPredicates'
 import { THRESHOLDS, hoursLabel } from '../thresholds'
 
 const T = THRESHOLDS
@@ -12,26 +12,27 @@ function isWeekend(date: string): boolean {
   return weekday === 0 || weekday === 6
 }
 
-/**
- * Work we have a reason to call work. A solo block the classifier only guessed was deep work
- * from its length and time of day (`assumption`) is not enough to say someone works on a
- * Saturday evening: it may as well be a match or a book.
- */
-function isEvidencedWork(e: CalendarEvent): boolean {
-  return isWorkEvent(e) && e.nature?.assumption !== true
-}
-
 function workMinutes(day: DayAnalysis): number {
   return timedEvents(day.events)
     .filter(isEvidencedWork)
     .reduce((sum, e) => sum + durationMinutes(e), 0)
 }
 
-function endsInEvening(day: DayAnalysis): boolean {
-  return timedEvents(day.events)
+const eveningWork = (day: DayAnalysis): CalendarEvent[] =>
+  timedEvents(day.events)
     .filter(isEvidencedWork)
-    .some(e => toMinutes(e.endTime) > T.weekShape.eveningEndMin)
-}
+    .filter(e => toMinutes(e.endTime) > T.weekShape.eveningEndMin)
+
+const ids = (events: CalendarEvent[]): string[] => events.map(e => e.id)
+
+export type WeekShapeMeasure = 'heavy_days' | 'weekend_minutes' | 'evening_days'
+
+/** The numbers the rule reads, for telling whether a change made the week better. */
+export const weekShape = (days: DayAnalysis[]): Record<WeekShapeMeasure, number> => ({
+  heavy_days: days.filter(d => d.isHeavy).length,
+  weekend_minutes: days.filter(d => isWeekend(d.date)).reduce((sum, d) => sum + workMinutes(d), 0),
+  evening_days: days.filter(d => eveningWork(d).length > 0).length,
+})
 
 const clock = (min: number): string =>
   `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
@@ -95,14 +96,14 @@ export function checkBadWeekShape(days: DayAnalysis[], { copy }: RuleContext): F
         severity: 'warning',
         title: c.weekendTitle,
         detail: c.weekend({ days: weekendLabels, work }),
-        eventIds: [],
+        eventIds: weekendDays.flatMap(d => ids(timedEvents(d.events).filter(isEvidencedWork))),
       },
       [c.evidence.weekendWork(work), c.evidence.weekendThreshold(hoursLabel(T.weekShape.weekendWorkMin))],
     )
   }
 
   // Work running into the evening on several days
-  const eveningDays = days.filter(d => endsInEvening(d))
+  const eveningDays = days.filter(d => eveningWork(d).length > 0)
   if (eveningDays.length >= T.weekShape.eveningDays) {
     const labels = eveningDays.map(d => copy.dayLabel(d.date))
     return makeFlag(
@@ -112,7 +113,7 @@ export function checkBadWeekShape(days: DayAnalysis[], { copy }: RuleContext): F
         severity: 'warning',
         title: c.eveningsTitle,
         detail: c.evenings({ days: labels }),
-        eventIds: [],
+        eventIds: eveningDays.flatMap(d => ids(eveningWork(d))),
       },
       [
         c.evidence.eveningDays(labels),

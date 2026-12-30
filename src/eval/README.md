@@ -193,21 +193,48 @@ more than 5 events, or an overlap in a day).
 
 ## Does the suggested move fix the problem? (`moves.eval.test.ts`)
 
-For the 56 weeks where the engine speaks, every move from `suggestMoves` is made and the
+For the 57 weeks where the engine speaks, every move from `suggestMoves` is made and the
 week analysed again. None may create an alert.
 
 | Allowed moves | Clears the headline | Softens it | No single move helps |
 | --- | --- | --- | --- |
-| Same day | 26 | 1 | 29 |
-| Any working day of the week | 29 | 9 | 18 |
-| Up to two moves (`suggestPlan`) | 36 | 4 | 16 |
-| Up to three moves | 40 | 1 | 15 |
+| Same day | 28 | 1 | 28 |
+| Any working day of the week | 32 | 9 | 16 |
+| Up to two moves (`suggestPlan`) | 40 | 4 | 13 |
+| Up to three moves | 44 | 1 | 12 |
 
 "Clears" means by the engine's own rules. It does not show that a person would agree to the
 move, and these are the same hand-written weeks the rules were tuned on. Weeks where nothing
 helps are mostly days of fixed meetings, evenings and weekends that repeat, and weeks that are full
 throughout. Moving things does not solve those. For a plan, the week is also analysed after each
 step: none may create an alert, so a person can stop halfway.
+
+## Does it choose what a person would? (`decisions4.ts`, `decisions5.ts`)
+
+The tables above ask whether a change works. These two sets ask whether it is the *right* change:
+50 weeks, each with the changes a sensible person would accept (move, shorten, decline or ask) and
+the events that must be left alone. 14 of the weeks deserve silence. Labels were written before the
+engine ran on them and have not been changed since.
+
+| | Speaks or stays silent correctly, for the right reason | First choice acceptable | `suggestPlan`'s first choice |
+| --- | --- | --- | --- |
+| First set, first run | 18/26 | 14/20 | 10/20 |
+| First set, now | 25/26 | 19/20 | 12/20 |
+| Second set, first run | 21/24 | 15/16 | 12/16 |
+| Second set, now | 23/24 | 16/16 | 12/16 |
+
+The engine was corrected on the first set, and the second was written after that. **The second
+set's first run is the number to quote.** It is still an optimistic one: the same author wrote the
+weeks, the labels and the rules. `suggestPlan` can only move events, so it cannot be right on weeks
+where the answer is to decline or ask.
+
+The two misses left are listed in `decisions.eval.test.ts`. One is on purpose: a three-hour solo
+block on a Saturday with no work word in its title stays unmentioned, because it may be a match or
+a book.
+
+The same test makes every option on all 143 benchmark weeks and reads the alerts again: none
+creates one, and each does what it says. Of the 92 weeks with something to say, `decide` clears 69,
+softens 9, lowers the number behind the alert in 5, and says that nothing in reach helps in 9.
 
 ## Is the stated confidence honest? (`confidence.ts`)
 
@@ -395,7 +422,8 @@ Two things worth knowing:
 - The weekend rule first raised a false alarm on a four-hour "Football match", read as deep
   work from its length alone. Ignoring guesses made from circumstance removed it, and cost
   `b-weekend-work` ("Release working session" is not recognised as work), which is back to
-  missed. Staying silent is the safe side of that trade.
+  missed. Staying silent is the safe side of that trade. (It is found since: a group of three or
+  more people is evidence of work even when the title is not.)
 
 Batches 1 and 2 have now been used to find and shape these changes, and batch 3 is the spec,
 so **none of the three is an unseen set any more**. The next honest number needs a batch 4

@@ -13,11 +13,14 @@
  * Callers pass lowercased text.
  */
 
+import { memo } from './memo'
+
 const cache = new Map<string, RegExp>()
+const finders = new WeakMap<readonly string[], (folded: string) => string | null>()
 const wholeCache = new Map<string, RegExp>()
 
 /** Strips combining marks: "reunião" → "reuniao". */
-export const foldAccents = (s: string): string => s.normalize('NFD').replace(/\p{M}/gu, '')
+export const foldAccents = memo((s: string): string => s.normalize('NFD').replace(/\p{M}/gu, ''))
 
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
@@ -46,8 +49,12 @@ function wholeWord(word: string): RegExp {
 
 /** First keyword of the list (in list order) found at a word start, or null. */
 export function findKeyword(text: string, keywords: readonly string[]): string | null {
-  const folded = foldAccents(text)
-  return keywords.find(k => wordStart(k).test(folded)) ?? null
+  let find = finders.get(keywords)
+  if (!find) {
+    find = memo(folded => keywords.find(k => wordStart(k).test(folded)) ?? null)
+    finders.set(keywords, find)
+  }
+  return find(foldAccents(text))
 }
 
 export function hasKeyword(text: string, keywords: readonly string[]): boolean {

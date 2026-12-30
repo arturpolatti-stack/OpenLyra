@@ -30,9 +30,6 @@ export const STAKES_KEYWORDS = [
   'apresentação',
   'apresentacao',
   'pitch',
-  'review',
-  'revisão',
-  'revisao',
   'doctor',
   'médico',
   'medico',
@@ -63,8 +60,22 @@ export const STAKES_KEYWORDS = [
   'term sheet',
 ]
 
-// Context-dependent stakes: only high-stakes when at an external location or cross-domain attendees
-export const CONTEXTUAL_STAKES_KEYWORDS = ['workshop', 'planning', 'planejamento']
+// Context-dependent stakes: only high-stakes when at an external location or cross-domain attendees.
+// A bare "review" is routine work ("Copy review", "Code review"); a client, board or budget review counts by its other word.
+export const CONTEXTUAL_STAKES_KEYWORDS = [
+  'workshop',
+  'planning',
+  'planejamento',
+  'review',
+  'revisão',
+  'revisao',
+]
+
+/** People who make a dinner or a drink part of the job. */
+export const BUSINESS_GUEST_KEYWORDS = ['client', 'cliente', 'customer', 'investor', 'investidor']
+
+/** Social words that colleagues also use for a meeting: with other people, on a weekday, in working hours, they mean one. */
+export const LOOSE_SOCIAL_KEYWORDS = ['catch up', 'catch-up']
 
 /** Titles of preparation for another event: the prep is not itself the high-stakes event. */
 export const PREP_KEYWORDS = ['prep', 'rehears', 'ensaio', 'ensayo', 'dry run', 'dry-run']

@@ -4,6 +4,7 @@ import * as api from './index'
 describe('public API', () => {
   it('exposes exactly the supported runtime surface', () => {
     expect(Object.keys(api).sort()).toEqual([
+      'CHANGE_MEMORY_DAYS',
       'DEFAULT_MAX_QUESTIONS',
       'DEFAULT_MOVES',
       'DEFAULT_PLAN_MOVES',
@@ -30,6 +31,7 @@ describe('public API', () => {
       'confirmImmovable',
       'correctDecision',
       'createMemoryStorage',
+      'decide',
       'deleteImmovabilityDataFromBackend',
       'describeClassQuestion',
       'describeComparison',
@@ -41,6 +43,7 @@ describe('public API', () => {
       'exportRulesFile',
       'focusWindow',
       'forgetDecision',
+      'getChangeAnswers',
       'getConfig',
       'getDecisions',
       'getImmovableList',
@@ -55,9 +58,11 @@ describe('public API', () => {
       'parseRulesFile',
       'proposeRelaxation',
       'pullImmovabilityFromBackend',
+      'recordChangeAnswer',
       'recordDecision',
       'recordInsightFeedback',
       'resetCalibration',
+      'resetChangeAnswers',
       'resetConfig',
       'resetCorrections',
       'resetDecisions',
